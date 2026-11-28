@@ -21,6 +21,8 @@ For documentation-only, naming, version or publication changes, read [documentat
 
 Before Linux work, read the [active proposal](openspec/changes/linux-platform-support/proposal.md), [design](openspec/changes/linux-platform-support/design.md), [tasks](openspec/changes/linux-platform-support/tasks.md) and [Linux evidence](docs/VERIFICATION.md#linux-port-status).
 
+For Plasma changes, also read the [Plasma requirements](openspec/specs/plasma-desktop/spec.md) and [installed KDE checks](docs/VERIFICATION.md#kde-plasma-beta23).
+
 ## Shared rules
 
 - Use TypeScript/JavaScript for new application logic, UI, tooling and tests. Retain native Windows code and the frozen C# interoperability fixture where removing them would weaken features or compatibility; do not add another application language without a concrete platform requirement.

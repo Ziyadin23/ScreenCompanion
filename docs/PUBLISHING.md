@@ -4,6 +4,10 @@
 
 `main` develops the Electron/TypeScript application under `desktop/`. The current source version is **0.5.0-beta.23**. Read the version from the [manifest](../desktop/package.json). Keep download links on the published release when reserving the next source version. [Release status](../README.md#release-status)
 
+Local beta.23 was built from `c2cdc53` for Fedora 44 and Windows 11. The five
+delivered files and both portable ZIP entries matched their build outputs.
+[Beta.23 handoff and hashes](VERIFICATION.md#beta23-local-handoff)
+
 Beta.22 includes diagnostic copying on the desktop failure surfaces and the
 Linux Settings shortcut-copy fix. The Fedora RPM passed installed clipboard
 and startup checks. See the [qualification](VERIFICATION.md#diagnostic-copy-in-beta22-2026-11-28)

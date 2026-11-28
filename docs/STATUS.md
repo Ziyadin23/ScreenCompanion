@@ -5,7 +5,8 @@ Snapshot updated **2026-11-28 UTC**. Application source is **0.5.0-beta.23**. Th
 Beta.23 adds KDE Plasma support to the local Fedora RPM. The app uses the
 system screen chooser, saves settings in the desktop wallet and exposes seven
 actions in Plasma shortcut settings. The panel saves its size in logical pixels
-on Plasma. [Fedora setup](USER_GUIDE.md#linux-setup-and-controls) · [Linux verification](VERIFICATION.md#linux-port-status)
+on Plasma. Both operating systems passed their local package checks.
+[Fedora setup](USER_GUIDE.md#linux-setup-and-controls) · [KDE verification](VERIFICATION.md#kde-plasma-beta23) · [Local handoff](VERIFICATION.md#beta23-local-handoff)
 
 Beta.22 adds **Copy diagnostic details** in Answer, Question, Settings shortcut
 recovery and startup. Linux Settings now waits for the clipboard before

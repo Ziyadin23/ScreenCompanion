@@ -943,11 +943,28 @@ was skipped. The Fedora x86-64 RPM is 95,891,401 bytes with SHA-256
 | First setup and restart | On the final RPM, the first Save opened KDE's wallet creation dialog. KDE's Secret Service stored the encryption key, and SC wrote the encrypted settings to `sc.linux.key`. The same profile reopened after restart with byte-identical settings. An earlier beta.23 check also reopened an existing direct `kwallet6` vault. |
 | Locked wallet | Declining the KDE unlock prompt produced `STARTUP-KEYRING`. Escape closed SC. After unlocking, SC opened the original profile and its encrypted settings matched byte for byte. |
 | Panel and keyboard | On the final RPM, Enter sent the typed question, Settings Back restored the answer, and launching SC after Hide restored the draft and keyboard focus. A real KWin resize changed the panel from 420 × 140 to 444 × 164 logical pixels. The manually selected size survived Settings Back and a same-profile restart. |
+| Plasma shortcut | In KDE Shortcuts, the test selected SC's installed desktop entry and assigned Ctrl+Alt+I to **Open Question**. Plasma saved the binding. Pressing those keys restored the running app and focused Question. |
 | Fedora installation | DNF installed the local RPM using the KDE portal and KWallet. The isolated package database excluded the Hyprland portal and GNOME Keyring. Package verification and desktop entry validation passed. All seven actions resolved to the installed executable. Erasing the package removed the desktop entry and its launcher. |
 | Shared appearance | In Chromium previews at 758 × 680, the Windows and Plasma variants of Answer and Question rendered identical pixels. Both exposed the same panel and send controls. Setup and Commands displayed instructions for their own operating system. |
+| Windows startup | The matching installer and portable EXE each opened first-run Setup in a Windows 11 standard account with an empty key field. |
+| Windows workflow | The packaged test restored the Question draft and keyboard focus after Hide and reopen. Settings Back discarded the appearance draft. Opening Settings left the temporary Question editor and cleared its unsent text. |
 
 The two virtual displays exercise chooser selection and pixel routing.
 Physical dual-monitor qualification remains with [issue #14](https://github.com/Ziyadin23/ScreenCompanion/issues/14).
+
+### Beta.23 local handoff
+
+The RPM, Windows installer, portable EXE, portable ZIP and README from
+`c2cdc53` matched their copies in the local handoff. The ZIP contains the
+matching portable EXE and README.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `SC-Setup-v0.5.0-beta.23.exe` | 115,180,230 | `3f72f55d65eb2dab77234ec3ab93752caaed8eba5cf29d77ddce5e133e61bf18` |
+| `SC-v0.5.0-beta.23-README.txt` | 14,706 | `9ce4c997286f2f0f75818f406417eb538c9671094307ccb52eceab68ec5b2939` |
+| `SC-v0.5.0-beta.23-x86_64.rpm` | 95,891,401 | `f64a20294f5a1b730856c720a92beff0384de40362ca007783366b1e257ff223` |
+| `SC-v0.5.0-beta.23.exe` | 104,587,364 | `25a22c025975b1a0473255cb2774f754fa0324160f81dc8f3b4f6a35be48419d` |
+| `SC-v0.5.0-beta.23.zip` | 104,311,524 | `101ca329c1c31e12cda693baff0284de6aebaddf27ca95867e6f898305996083` |
 
 ### Hyprland qualification history
 
