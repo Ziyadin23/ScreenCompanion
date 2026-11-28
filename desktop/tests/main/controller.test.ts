@@ -91,9 +91,13 @@ describe('production lifecycle with injected native boundaries', () => {
   it('keeps Linux Setup hidden when the user hides it during Save', async () => {
     const f = fixture(null, 'Thorough', 'linux');
     await f.controller.initialize();
+    f.controller.restore();
     const save = f.delaySave();
     const setup = f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-key' });
     await save.started;
+    f.controller.onAction('visibility');
+    f.controller.restore();
+    expect(f.controller.getState().visible).toBe(true);
     f.controller.onAction('visibility');
     expect(f.controller.getState()).toMatchObject({ surface: 'setup', visible: false });
     save.resolve();

@@ -52,11 +52,12 @@ describe('Linux platform behavior with synthetic desktop boundaries', () => {
   it('restores a duplicate launch and queues a compositor action until initialization completes', async () => {
     const f = fixture(), activate = vi.fn(), action = vi.fn();
     expect(await f.platform.acquireInstance(activate)).toBe(true);
-    f.launch(['sc']); f.launch(['sc', '--action=capture']);
-    expect(activate).toHaveBeenCalledOnce(); expect(action).not.toHaveBeenCalled();
+    f.launch(['sc', '--action=capture']); f.launch(['sc']);
+    expect(activate).not.toHaveBeenCalled(); expect(action).not.toHaveBeenCalled();
     await f.platform.applyShortcuts(defaultSettings('synthetic'), false, action);
     expect(action).not.toHaveBeenCalled(); f.platform.startActionDispatch?.(action);
     expect(action).toHaveBeenCalledExactlyOnceWith('capture');
+    expect(action).toHaveBeenCalledBefore(activate);
     f.platform.dispose(); f.launch(['sc']); expect(activate).toHaveBeenCalledOnce();
   });
   it('crops the selected frame using the existing floor/ceiling pixel contract', async () => {

@@ -69,12 +69,16 @@ function desktopAction(argv: string[]): DesktopAction | undefined {
 export function createLinuxPlatform(options: LinuxOptions): DesktopPlatform {
   let action: ((value: DesktopAction) => void) | undefined, activate: (() => void) | undefined;
   let disposed = false;
-  const pending: DesktopAction[] = [];
+  type Launch = DesktopAction | 'restore';
+  const pending: Launch[] = [];
+  function dispatch(next: Launch): void {
+    if (next === 'restore') activate?.();
+    else action?.(next);
+  }
   function onSecondInstance(_event: unknown, argv: string[]): void {
     if (disposed) return;
-    const next = desktopAction(argv);
-    if (!next) activate?.();
-    else if (action) action(next);
+    const next = desktopAction(argv) ?? 'restore';
+    if (action) dispatch(next);
     else pending.push(next);
   }
   return {
@@ -89,7 +93,7 @@ export function createLinuxPlatform(options: LinuxOptions): DesktopPlatform {
       options.app.on('second-instance', onSecondInstance);
       return true;
     },
-    startActionDispatch(onAction) { action = onAction; for (const next of pending.splice(0)) onAction(next); },
+    startActionDispatch(onAction) { action = onAction; for (const next of pending.splice(0)) dispatch(next); },
     startCaptureProtection() {}, protectWindow: () => 'Failed',
     activeMonitor: unavailable, monitorForWindow: unavailable,
     captureMonitor: async () => options.capture(),

@@ -127,6 +127,7 @@ export class ApplicationController {
         if (this.exiting) return;
         this.vaultState = 'missing'; this.state.setupLegacyNotice = notice;
         this.state.surface = 'setup'; this.state.visible = true;
+        if (this.state.platform === 'linux' && this.pendingActivation) this.restore();
         this.deps.platform.startActionDispatch?.(this.onAction);
         this.publish();
         return;
@@ -184,6 +185,14 @@ export class ApplicationController {
   restore(): void {
     if (this.exiting) return;
     if (!this.state.ready) {
+      if (this.state.platform === 'linux' && (this.vaultState === 'missing' || this.vaultState === 'saving')) {
+        this.pendingActivation = false;
+        this.hiddenByUser = false;
+        this.state.visible = true;
+        this.publish();
+        this.deps.host.activate?.();
+        return;
+      }
       this.pendingActivation = true;
       if (this.vaultState === 'missing') { this.state.visible = true; this.publish(); }
       return;
