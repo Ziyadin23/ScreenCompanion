@@ -40,7 +40,8 @@ const captureTest = process.argv.includes('--capture-test-only');
 const linux = process.platform === 'linux';
 const linuxDesktop = linux ? detectLinuxDesktop(process.env) : undefined;
 const plasma = linuxDesktop === 'plasma';
-const preferKWallet = plasma && app.commandLine.getSwitchValue('password-store') !== 'gnome-libsecret';
+// On fresh Plasma profiles, Secret Service can ask KDE to create its default wallet.
+const preferKWallet = plasma && app.commandLine.getSwitchValue('password-store') === 'kwallet6';
 const platformName = linux ? 'linux' : 'windows';
 const preview = synthetic || (captureTest && process.platform !== 'win32' && !linux);
 const version = packageManifest.version;

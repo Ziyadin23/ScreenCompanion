@@ -306,14 +306,14 @@ afterEach(async () => {
   await rm(profile, { recursive: true, force: true });
 });
 
-it.skipIf(platform !== 'linux')('uses KWallet for a fresh Plasma profile and reopens it from either desktop', async () => {
+it.skipIf(platform !== 'linux')('uses explicitly selected direct KWallet for a fresh profile and reopens it from either desktop', async () => {
   exerciseKeyring = true;
   const legacy = join(profile, 'SC', 'sc.linux.key');
   const wallet = join(profile, 'SC', 'sc.linux.kwallet6.key');
   await rm(legacy);
   vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
   vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', 'stale-test-signature');
-  getSwitchValue.mockReturnValue('basic');
+  getSwitchValue.mockImplementation(name => name === 'password-store' ? 'kwallet6' : '');
   vi.resetModules();
   await import('../../src/main/index');
   expect(keyring()).toBe('kwallet6');
@@ -333,12 +333,12 @@ it.skipIf(platform !== 'linux')('uses KWallet for a fresh Plasma profile and reo
   }
 });
 
-it.skipIf(platform !== 'linux')('uses an explicitly selected Secret Service for first setup on Plasma and remembers it', async () => {
+it.skipIf(platform !== 'linux')('uses the desktop Secret Service for a fresh Plasma profile and remembers it', async () => {
   exerciseKeyring = true;
   vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
   const vault = join(profile, 'SC', 'sc.linux.key');
   await rm(vault);
-  getSwitchValue.mockImplementation(name => name === 'password-store' ? 'gnome-libsecret' : '');
+  getSwitchValue.mockReturnValue('basic');
   vi.resetModules();
   await import('../../src/main/index');
   expect(keyring()).toBe('gnome-libsecret');
@@ -347,7 +347,7 @@ it.skipIf(platform !== 'linux')('uses an explicitly selected Secret Service for 
   const bytes = await readFile(vault);
   expect(bytes.subarray(0, 22).toString()).toBe('SSK3v11gnome-libsecret');
   await close();
-  getSwitchValue.mockReturnValue('');
+  getSwitchValue.mockImplementation(name => name === 'password-store' ? 'kwallet6' : '');
   await boot();
   expect(keyring()).toBe('gnome-libsecret');
   expect(await readFile(vault)).toEqual(bytes);
@@ -374,6 +374,7 @@ it.skipIf(platform !== 'linux')('preserves a legacy vault published during Plasm
   await createSettingsStore({ ...cryptor, protectData: value => Buffer.concat([Buffer.from('v11gnome-libsecret:'), value]) }, profile, { platform }).save(defaultSettings('synthetic-libsecret-key'));
   const bytes = await readFile(legacy);
   await rm(legacy);
+  getSwitchValue.mockImplementation(name => name === 'password-store' ? 'kwallet6' : '');
   beforeAcquireInstance = () => { writeFileSync(legacy, bytes); };
   const exitCode = process.exitCode;
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
