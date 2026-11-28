@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '../../src/contracts/defaults';
+import { detectLinuxDesktop } from '../../src/contracts/linux-desktop';
 import { createLinuxPlatform } from '../../src/platform';
 
 function fixture() {
@@ -16,10 +17,20 @@ function fixture() {
 }
 
 describe('Linux platform behavior with synthetic desktop boundaries', () => {
+  it.each([
+    [{ XDG_CURRENT_DESKTOP: 'kDe:Plasma', HYPRLAND_INSTANCE_SIGNATURE: 'stale' }, 'plasma'],
+    [{ XDG_CURRENT_DESKTOP: 'Hyprland', KDE_FULL_SESSION: 'true' }, 'hyprland'],
+    [{ XDG_CURRENT_DESKTOP: 'GNOME', HYPRLAND_INSTANCE_SIGNATURE: 'stale' }, 'other'],
+    [{ DESKTOP_SESSION: 'plasmawayland' }, 'plasma'],
+    [{ HYPRLAND_INSTANCE_SIGNATURE: 'current' }, 'hyprland'],
+    [{}, 'other']
+  ])('recognizes the desktop for %j', (env, desktop) => expect(detectLinuxDesktop(env)).toBe(desktop));
   it('routes the explicit screenshot shortcut separately from a custom focus-only input action', async () => {
     const f = fixture(), action = vi.fn(); await f.platform.acquireInstance(() => {});
     f.launch(['sc', '--action=input-with-screenshot']);
-    await f.platform.applyShortcuts(defaultSettings('synthetic'), false, action); f.platform.ready?.();
+    const settings = defaultSettings('synthetic');
+    settings.Capture = settings.Visibility = { Key: 123, Modifiers: 0 };
+    await f.platform.applyShortcuts(settings, false, action); f.platform.ready?.();
     expect(action).toHaveBeenCalledExactlyOnceWith('input-with-screenshot');
     f.launch(['sc', '--action=input']); expect(action).toHaveBeenLastCalledWith('input'); f.platform.dispose();
   });

@@ -164,12 +164,11 @@
         "at-spi2-core",
         "libuuid",
         "libsecret",
-        "gnome-keyring",
         "curl",
         "pipewire",
         "wl-clipboard",
         "xdg-desktop-portal",
-        "xdg-desktop-portal-hyprland"
+        "((xdg-desktop-portal-kde and kf6-kwallet) or (xdg-desktop-portal-hyprland and gnome-keyring))"
       ]
     },
     "portable": {

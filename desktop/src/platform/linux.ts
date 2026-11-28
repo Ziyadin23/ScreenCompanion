@@ -2,7 +2,6 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { DesktopAction, CapturedFrame, DesktopPlatform, HttpTransport } from '../contracts';
 import { LINUX_ACTIONS } from '../contracts/linux-actions';
-import { validateShortcuts } from './shortcuts';
 
 const runHyprctl = promisify(execFile);
 const hyprctlOptions = { timeout: 500, maxBuffer: 1024 * 1024 };
@@ -96,7 +95,7 @@ export function createLinuxPlatform(options: LinuxOptions): DesktopPlatform {
       const bottom = Math.min(height, Math.max(top + 1, Math.ceil((r.y + r.height) * height)));
       return image.crop({ x: left, y: top, width: right - left, height: bottom - top }).toJPEG(95);
     },
-    async applyShortcuts(settings, _recording, onAction) { validateShortcuts(settings); action = onAction; },
+    async applyShortcuts(_settings, _recording, onAction) { action = onAction; },
     attachPanel: () => () => {}, setHoverInputHeight() {}, setPanelResizeEnabled() {}, beginMove() {}, beginResize() {}, cancelPanelInteraction() {},
     chooseColor: async () => null, setOwnedDialogsVisible() {}, closeOwnedDialogs() {},
     protectData: options.cryptor.protectData, unprotectData: options.cryptor.unprotectData,

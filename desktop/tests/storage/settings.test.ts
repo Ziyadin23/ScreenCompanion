@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { DEFAULT_APPEARANCE, LEGACY_APPEARANCE, defaultSettings } from '../../src/contracts/defaults';
-import { createLinuxCryptor, createSettingsStore, SettingsError, validateSettings } from '../../src/storage';
+import { createLinuxCryptor, createSettingsStore, selectLinuxPasswordStore, SettingsError, validateSettings } from '../../src/storage';
 import { MAX_MODEL_PIPELINES } from '../../src/contracts/model-pipelines';
 vi.mock('node:fs/promises', { spy: true });
 
@@ -184,6 +184,42 @@ describe('SSK3 settings', () => {
 });
 
 describe('copy-only migration and panel size', () => {
+  it('keeps Windows shortcut restrictions out of Linux settings saves', async () => {
+    const data = defaultSettings('synthetic-secret');
+    data.Capture = data.Test = { Key: 123, Modifiers: 0 };
+    const store = createSettingsStore(encryption(), root, { platform: 'linux' });
+    await expect(store.save(data)).resolves.toBeUndefined();
+    expect((await store.load())?.Capture).toEqual(data.Capture);
+    expect(() => validateSettings(data, 'windows')).toThrow('valid, different shortcut');
+    data.Capture = { Key: 0, Modifiers: 0 };
+    await expect(store.save(data)).rejects.toThrow('Stored shortcut fields are invalid');
+  });
+  it.skipIf(process.platform !== 'linux')('rejects an invalid or unreadable legacy path before selecting a different vault', async () => {
+    const path = join(root, 'SC', 'sc.linux.key');
+    const wallet = join(root, 'SC', 'sc.linux.kwallet6.key');
+    const crypt = encryption();
+    const configured = await rawVault(wallet, defaultSettings('synthetic-kwallet'), crypt);
+    await fs.symlink(join(root, 'missing'), path);
+    expect(() => selectLinuxPasswordStore(root, true)).toThrow(SettingsError);
+    await expect(createSettingsStore(crypt, root, { platform: 'linux' }).load()).rejects.toBeInstanceOf(SettingsError);
+    expect(await fs.readFile(wallet)).toEqual(configured);
+    await fs.rm(path);
+    const saved = await rawVault(path, defaultSettings('synthetic-libsecret'), crypt);
+    expect(selectLinuxPasswordStore(root, true)).toBe('gnome-libsecret');
+    vi.mocked(fs.open).mockRejectedValueOnce(Object.assign(new Error('Permission denied'), { code: 'EACCES' }));
+    await expect(createSettingsStore(crypt, root, { platform: 'linux' }).load()).rejects.toBeInstanceOf(SettingsError);
+    expect(await fs.readFile(path)).toEqual(saved);
+  });
+  it('rejects weak fallback ciphertext even when Electron reports a secure backend', async () => {
+    const encrypted = Buffer.from('v10weak');
+    const decryptString = vi.fn(() => 'weak');
+    const crypt = createLinuxCryptor({ isEncryptionAvailable: () => true, getSelectedStorageBackend: () => 'kwallet6',
+      encryptString: () => encrypted, decryptString }, 'kwallet6');
+    expect(() => crypt.protectData(Buffer.from('synthetic-secret'))).toThrow('keyring encryption failed');
+    expect(encrypted).toEqual(Buffer.alloc(encrypted.length));
+    expect(() => crypt.unprotectData(Buffer.from('v10weak'))).toThrow('require keyring encryption');
+    expect(decryptString).not.toHaveBeenCalled();
+  });
   it.each(['basic_text', 'unknown', ''])('does not write settings with the %s Linux storage backend', async backend => {
     const crypt = createLinuxCryptor({ isEncryptionAvailable: () => true, getSelectedStorageBackend: () => backend,
       encryptString: () => Buffer.from('weak'), decryptString: () => 'weak' });
