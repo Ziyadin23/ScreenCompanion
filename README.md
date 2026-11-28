@@ -30,9 +30,9 @@ the original file inside the portable ZIP. It still lists beta.6 as the public
 download. See the [beta.16 release notes](docs/releases/v0.5.0-beta.16.md) and
 [previous beta.6 release notes](docs/releases/v0.5.0-beta.6.md).
 
-**Linux is available as source only**, targeting Fedora 44 x86-64 with Hyprland
-Wayland. No Linux RPM has been published, and target desktop checks remain open.
-See the [Linux verification limits](docs/VERIFICATION.md#linux-port-status).
+The local Linux candidate targets **Fedora 44 x86-64 on KDE Plasma or Hyprland
+Wayland**. To try it, install the local RPM or build it from source. The public
+downloads above are for Windows. [Linux verification](docs/VERIFICATION.md#linux-port-status)
 
 ## Quick start
 
@@ -67,26 +67,23 @@ Existing ScreenCompanion settings migrate without removing the original encrypte
 file. See [setup and migration](docs/USER_GUIDE.md#setup-and-migration) and
 [updates](docs/USER_GUIDE.md#application-updates).
 
-### Linux (unpublished port)
+### Fedora 44 x86-64 on Wayland
 
-The Linux port requires Fedora 44 x86-64, Hyprland Wayland, PipeWire,
-`xdg-desktop-portal-hyprland` and an unlocked Secret Service keyring. SC shows
-the unlock instruction next to the API key during setup. If Save still fails
-after the keyring is ready, restart SC and enter the key again. Use
-**Question** for text-only input without opening the screen-sharing prompt. For a
-screenshot, use **Capture screen**, or **Ctrl+Enter / Send with screenshot** while
-typing, then select a monitor in the system prompt. Cancel in the prompt to
-return to your previous answer and any unsent question. Reopen SC to restore a hidden
-window. Use **Settings → Commands** to copy any of the seven SC commands for
-your Hyprland bindings. Linux uses a separate encrypted
-settings vault and manual RPM updates. HTTPS API requests can use Basic proxy
-authentication from a matching process proxy setting. See the [proxy guidance](docs/USER_GUIDE.md#works-on-a-hotspot-but-fails-on-university-wi-fi).
+1. Close SC. From the folder containing the local package, run
+   `sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm`. Launch **SC** from the
+   application menu.
+2. Choose a service, enter its API key and select **Save**. On Plasma, unlock
+   KWallet when asked. An existing Linux profile uses its original keyring.
+3. Open **Question** and press **Enter** to send text. For a screenshot, use
+   **Capture screen**, or **Ctrl+Enter** while typing. Choose a monitor in the
+   system screen-sharing dialog. Cancel to return to your draft and last answer.
+4. To assign a Plasma shortcut, open **System Settings → Keyboard → Shortcuts**.
+   Choose **Add New → Application → SC** if SC is missing. Choose an action,
+   enter your keys under **Custom shortcuts** and select **Apply**. Reopen SC
+   from the menu to restore a hidden window.
 
-On Fedora 44 with nested Hyprland, installed beta.19 passed monitor selection
-and cancellation on one virtual display, all seven compositor shortcuts, and
-relaunch with the draft preserved. The full beta.13 to beta.19 RPM upgrade kept
-encrypted settings. Capture on two physical monitors still needs verification.
-See [Linux setup, prerequisites and limits](docs/USER_GUIDE.md#linux-setup-and-controls).
+On Hyprland, use **Settings → Commands** to copy the launch commands for your
+bindings. Install a newer RPM to update either desktop. [Linux setup and controls](docs/USER_GUIDE.md#linux-setup-and-controls)
 
 ## Shortcuts
 
@@ -103,7 +100,7 @@ These are the default shortcuts for the Windows beta.
 
 Expand **Settings → Answer & shortcuts → Keyboard shortcuts** to change them.
 The tray menu also offers Show/Hide, Settings, Capture test and Exit. Linux uses
-window controls and optional Hyprland bindings.
+window controls and shortcuts assigned in Plasma or Hyprland.
 
 ## Panel and settings
 

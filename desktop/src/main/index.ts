@@ -40,6 +40,7 @@ const captureTest = process.argv.includes('--capture-test-only');
 const linux = process.platform === 'linux';
 const linuxDesktop = linux ? detectLinuxDesktop(process.env) : undefined;
 const plasma = linuxDesktop === 'plasma';
+const preferKWallet = plasma && app.commandLine.getSwitchValue('password-store') !== 'gnome-libsecret';
 const platformName = linux ? 'linux' : 'windows';
 const preview = synthetic || (captureTest && process.platform !== 'win32' && !linux);
 const version = packageManifest.version;
@@ -54,8 +55,8 @@ if (linux) {
   app.commandLine.appendSwitch('ozone-platform', 'wayland');
   app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
   try {
-    if (preview || captureTest) linuxPasswordStore = plasma ? 'kwallet6' : 'gnome-libsecret';
-    else if (localData) linuxPasswordStore = selectLinuxPasswordStore(localData, plasma);
+    if (preview || captureTest) linuxPasswordStore = preferKWallet ? 'kwallet6' : 'gnome-libsecret';
+    else if (localData) linuxPasswordStore = selectLinuxPasswordStore(localData, preferKWallet);
     if (linuxPasswordStore) app.commandLine.appendSwitch('password-store', linuxPasswordStore);
   } catch { /* Startup reports a settings error after the app acquires the instance lock. */ }
 }
@@ -541,7 +542,7 @@ async function boot(): Promise<void> {
   if (!await platform.acquireInstance(() => { if (controller) controller.restore(); else activationPending = true; })) { app.quit(); return; }
   if (closing) return;
   if (linux && !preview && !captureTest && localData &&
-      (!linuxPasswordStore || selectLinuxPasswordStore(localData, plasma) !== linuxPasswordStore)) throw new SettingsError();
+      (!linuxPasswordStore || selectLinuxPasswordStore(localData, preferKWallet) !== linuxPasswordStore)) throw new SettingsError();
   platform.startCaptureProtection(); diagnostics.event('PROCESSSTARTED');
   const store: SettingsStore = preview || captureTest ? createPreviewStore() : createSettingsStore(platform, localData ?? (() => { throw new AppError('PROFILEMISSING', 'The local application settings directory is unavailable.'); })(), { platform: platformName, linuxPasswordStore, windowSizeSignal: panelSizeLifetime.signal });
   const area = screen.getPrimaryDisplay().workArea;

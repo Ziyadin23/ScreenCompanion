@@ -41,13 +41,14 @@ let startupRendererFailure: 'load' | 'crash' | null;
 let exerciseKeyring: boolean;
 let beforeAcquireInstance: (() => void) | undefined;
 const appendSwitch = vi.fn<(name: string, value: string) => void>();
+const getSwitchValue = vi.fn<(name: string) => string>(() => '');
 const keyring = () => appendSwitch.mock.calls.filter(([name]) => name === 'password-store').at(-1)?.[1];
 const hyprlandGeometryRead = vi.fn();
 
 const ipc = new Map<string, (event: unknown, value: unknown) => Promise<unknown>>();
 const app = Object.assign(new EventEmitter(), {
   isPackaged: false, whenReady: async () => {}, getPath: () => profile,
-  setDesktopName() {}, setAppUserModelId() {}, commandLine: { appendSwitch },
+  setDesktopName() {}, setAppUserModelId() {}, commandLine: { appendSwitch, getSwitchValue },
   quit() {
     let prevented = false;
     app.emit('before-quit', { preventDefault: () => { prevented = true; } });
@@ -285,6 +286,7 @@ beforeEach(async () => {
   exerciseKeyring = false;
   beforeAcquireInstance = undefined;
   appendSwitch.mockClear();
+  getSwitchValue.mockReset().mockReturnValue('');
   hyprlandGeometryRead.mockClear();
   captureVisibility.mockClear();
   clipboardText = 'Unrelated clipboard text';
@@ -306,6 +308,7 @@ it.skipIf(platform !== 'linux')('uses KWallet for a fresh Plasma profile and reo
   await rm(legacy);
   vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
   vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', 'stale-test-signature');
+  getSwitchValue.mockReturnValue('basic');
   vi.resetModules();
   await import('../../src/main/index');
   expect(keyring()).toBe('kwallet6');
@@ -315,6 +318,7 @@ it.skipIf(platform !== 'linux')('uses KWallet for a fresh Plasma profile and reo
   expect(bytes.subarray(0, 15).toString()).toBe('SSK3v11kwallet6');
   await expect(readFile(legacy)).rejects.toMatchObject({ code: 'ENOENT' });
 
+  getSwitchValue.mockReturnValue('gnome-libsecret');
   for (const desktop of ['Hyprland', 'KDE']) {
     await close();
     vi.stubEnv('XDG_CURRENT_DESKTOP', desktop);
@@ -322,6 +326,26 @@ it.skipIf(platform !== 'linux')('uses KWallet for a fresh Plasma profile and reo
     expect(keyring()).toBe('kwallet6');
     expect(await readFile(wallet)).toEqual(bytes);
   }
+});
+
+it.skipIf(platform !== 'linux')('uses an explicitly selected Secret Service for first setup on Plasma and remembers it', async () => {
+  exerciseKeyring = true;
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
+  const vault = join(profile, 'SC', 'sc.linux.key');
+  await rm(vault);
+  getSwitchValue.mockImplementation(name => name === 'password-store' ? 'gnome-libsecret' : '');
+  vi.resetModules();
+  await import('../../src/main/index');
+  expect(keyring()).toBe('gnome-libsecret');
+  await vi.waitFor(async () => expect((await invoke('getState') as AppState).surface).toBe('setup'));
+  await invoke('setup', { apiKey: 'synthetic-secret-service', provider: 'OpenAI' });
+  const bytes = await readFile(vault);
+  expect(bytes.subarray(0, 22).toString()).toBe('SSK3v11gnome-libsecret');
+  await close();
+  getSwitchValue.mockReturnValue('');
+  await boot();
+  expect(keyring()).toBe('gnome-libsecret');
+  expect(await readFile(vault)).toEqual(bytes);
 });
 
 it.skipIf(platform !== 'linux')('reopens the original libsecret vault on Plasma with no rewrite', async () => {

@@ -1,32 +1,31 @@
 # SC user guide
 
-This guide covers the Windows beta.16 controls and the Linux source port. See the [Windows downloads](../README.md#release-status) and [beta.16 release notes](releases/v0.5.0-beta.16.md). Earlier releases have versioned guides for [Windows beta.6](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.5.0-beta.6/docs/USER_GUIDE.md) and the [stable C# v0.4.14](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.4.14/docs/USER_GUIDE.md).
+This guide covers the published Windows beta.16 and the local Fedora beta.23. See the [Windows downloads](../README.md#release-status) and [beta.16 release notes](releases/v0.5.0-beta.16.md). Earlier releases have versioned guides for [Windows beta.6](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.5.0-beta.6/docs/USER_GUIDE.md) and the [stable C# v0.4.14](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.4.14/docs/USER_GUIDE.md).
 
 ## Linux setup and controls
 
-The Linux port targets Fedora 44 x86-64, Hyprland on Wayland, PipeWire and
-`xdg-desktop-portal-hyprland`. The installed beta.19 passed capture and
-cancellation through the Hyprland chooser on one synthetic output. Physical
-multi-monitor qualification remains open. Fedora container install, reinstall and
-removal passed with the Hyprland repository enabled. Fedora 44 base repositories
-do not provide the Hyprland portal package: install Hyprland and its matching
-portal from a trusted repository before installing SC. The test used the
-third-party sdegler/hyprland COPR already configured on the development machine.
-Other Linux desktops and package formats are not qualified. An
-unlocked Secret Service keyring is required; SC refuses insecure `basic_text`
-storage. Setup shows the unlock instruction with the API key field. If saved
-settings cannot be opened, dismiss the message, start or unlock the keyring,
-and restart SC. Existing bytes are retained. If the first Setup save fails,
-start or unlock the keyring and select **Save** again. If Save still fails,
-restart SC and enter your API key again. Linux uses
-`$XDG_CONFIG_HOME/SC/sc.linux.key` (normally `~/.config/SC/sc.linux.key`) and
-does not migrate Windows DPAPI files.
+Use a Fedora 44 x86-64 Wayland session with PipeWire. On Plasma, SC uses the KDE
+screen-sharing portal and KWallet. On Hyprland, install the matching portal and
+GNOME Keyring. The Hyprland portal comes from a separate Fedora repository.
 
-If portal capture fails on a multi-GPU or headless setup, the Hyprland portal's
-`screencopy { force_shm = true }` option can avoid DMA-BUF compatibility issues;
-restart that portal after changing its configuration. The captured frame uses
-its selected monitor's pixel dimensions and frame-local coordinates; global
-monitor offsets are not exposed by this capture path.
+Close any running copy of SC. In the folder containing the local RPM, run
+`sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm`. Open **SC** from the
+application menu, choose your API service, enter its key and select **Save**.
+If Plasma asks to create or unlock a wallet, follow the KWallet prompt.
+Setup saves the key without sending a model request.
+
+SC saves its encrypted settings in `$XDG_CONFIG_HOME/SC` (usually
+`~/.config/SC`). A new Plasma profile uses `sc.linux.kwallet6.key`.
+Earlier Linux profiles use `sc.linux.key` and their original Secret Service
+keyring, including after a switch to Plasma. If setup cannot save, unlock
+the keyring and select **Save** again. If SC cannot open existing settings,
+unlock the original keyring and restart SC. If necessary, reopen SC in the
+desktop session where you first saved the settings.
+
+If you use Secret Service with KWallet disabled on Plasma, close SC before the
+first save and start `/opt/SC/io.github.ziyadin23.sc --password-store=gnome-libsecret`.
+Save setup once. Future launches from the menu use that same keyring. An
+existing profile always opens with its original backend.
 
 After setup, hover over the panel or focus its controls with the keyboard to reveal
 **Capture screen**, **Question**, **Settings**, **Hide** and **Exit**. Choose Capture screen, or use Ctrl+Enter / Send with screenshot from Question, then select one monitor in
@@ -35,10 +34,26 @@ and initial video. Enter / Send in Question sends only text and does not open
 the portal. Cancellation or failure makes no provider request and retains the
 prior answer and any unsent question. SC hides its window while capturing, but
 SC windows can appear in recordings or screen shares; Linux does not provide a
-recording-exclusion guarantee. The panel controls work without a tray or
-Hyprland bindings. If you hide SC, reopen the installed app to show the
+recording-exclusion guarantee. You can use the panel controls before assigning
+keyboard shortcuts. If you hide SC, reopen the installed app to show the
 existing window. SC keeps the unsent question or Settings edits on that
 window when you reopen it.
+
+### KDE Plasma shortcuts
+
+1. Open **System Settings → Keyboard → Shortcuts**. If SC is missing, choose
+   **Add New → Application** and select **SC**.
+2. Expand **Open Question**. Under **Custom shortcuts**, select **Add** and
+   press the keys you want to use. Select **Apply**.
+3. Assign keys to other actions as needed. **Question with screenshot** opens
+   Question, or sends the focused draft with a screenshot. **Show or hide SC**
+   restores the last surface. **Open Settings** opens the shared preferences.
+
+SC lists all seven actions under **Settings → Commands**. Use the same panel
+controls on Plasma and Windows to ask a question, read or copy the answer,
+and change its appearance. KWin controls window placement on Plasma.
+
+### Hyprland bindings
 
 To bind Ctrl+Alt+Space to screen capture and Ctrl+Enter to Question with screenshot,
 use the example that matches your Hyprland configuration file.
@@ -79,7 +94,9 @@ yourself under a tiling rule, Back and Save return it to floating. A size rule
 applied when the panel reopens preserves your saved dimensions. Hyprland sets
 the size of tiled or fullscreen windows. Question grows a short floating panel
 to 180 logical pixels high when space allows. Escape restores the answer size.
-Update by manually installing a newer Linux RPM.
+Install a newer Linux RPM to update. If Hyprland capture fails on a multi-GPU
+or headless setup, try the portal option `screencopy { force_shm = true }`
+and restart the Hyprland portal. [Linux capture verification](VERIFICATION.md#linux-port-status)
 
 ## Setup and migration
 

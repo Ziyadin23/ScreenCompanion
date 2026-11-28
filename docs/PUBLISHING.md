@@ -126,8 +126,10 @@ builds an RPM without the Windows native addon. The Linux file list excludes
 exclusion and for the production entry points. To exercise the exclusion, run
 `npm run preview:astryx -- build` before `npm run package:rpm`.
 
-The target requires Hyprland Wayland, PipeWire, its desktop portal and an
-unlocked Secret Service keyring. The RPM installs `wl-clipboard` for the
+The Fedora target uses Wayland and PipeWire. The RPM accepts the KDE portal
+with KWallet or the Hyprland portal with GNOME Keyring. New Plasma profiles use
+KWallet. Existing Linux profiles continue to use the keyring where they were
+created. The RPM installs `wl-clipboard` for the
 native startup error dialog's Copy action. The RPM uses the
 `io.github.ziyadin23.sc` desktop identity and manual updates;
 it does not run the Windows updater. Before publication verify installation,

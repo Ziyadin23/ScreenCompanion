@@ -19,7 +19,7 @@ const object = (value: unknown): value is Record<string, unknown> => !!value && 
 type LinuxPasswordStore = 'gnome-libsecret' | 'kwallet6';
 const linuxVault = { 'gnome-libsecret': 'sc.linux.key', kwallet6: 'sc.linux.kwallet6.key' } as const;
 
-export function selectLinuxPasswordStore(localAppData: string, plasma: boolean): LinuxPasswordStore {
+export function selectLinuxPasswordStore(localAppData: string, preferKWallet: boolean): LinuxPasswordStore {
   // The legacy vault takes precedence even on Plasma; its key is in Secret Service.
   for (const backend of ['gnome-libsecret', 'kwallet6'] as const) {
     try {
@@ -29,7 +29,7 @@ export function selectLinuxPasswordStore(localAppData: string, plasma: boolean):
       if (!hasCode(error, 'ENOENT')) throw new SettingsError();
     }
   }
-  return plasma ? 'kwallet6' : 'gnome-libsecret';
+  return preferKWallet ? 'kwallet6' : 'gnome-libsecret';
 }
 
 /** Electron's basic_text backend and v10 fallback ciphertext do not use a keyring. */

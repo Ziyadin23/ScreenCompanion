@@ -1,4 +1,4 @@
-export type LinuxDesktop = 'plasma' | 'hyprland' | 'other';
+import type { LinuxDesktop } from './index';
 
 export function detectLinuxDesktop(env: NodeJS.ProcessEnv): LinuxDesktop {
   const current = env.XDG_CURRENT_DESKTOP?.toLowerCase().split(':').map(value => value.trim()) ?? [];

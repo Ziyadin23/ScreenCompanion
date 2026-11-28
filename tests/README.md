@@ -206,8 +206,10 @@ The [2026-11-03 beta.7 full matrix](../docs/VERIFICATION.md#windows-full-ui-matr
 passed all 37 cases in one run, with no skips or retries, exit 0.
 
 The Windows runner rejects non-Windows hosts. Linux GUI checks run only in an
-isolated headless compositor with synthetic data and an isolated profile; target
-qualification requires Hyprland. Record those results separately. Earlier Windows UI results are preserved in [test-run history](../docs/history/test-runs.md#earlier-electron-ui-runs). Native UI cases exercise shortcuts, Settings Save/Back, owned color-dialog visibility, Alt-drag, resizing, copyable output and hover scrolling while JavaScript is busy.
+isolated compositor with synthetic data and an isolated profile. Use KWin,
+the KDE portal and KWallet for Plasma qualification. Use Hyprland, its portal
+and Secret Service for Hyprland qualification. Record which compositor,
+screen-sharing backend and wallet each run exercised. Earlier Windows UI results are preserved in [test-run history](../docs/history/test-runs.md#earlier-electron-ui-runs). Native UI cases exercise shortcuts, Settings Save/Back, owned color-dialog visibility, Alt-drag, resizing, copyable output and hover scrolling while JavaScript is busy.
 Synthetic mode makes no model request and cannot load a real vault or capture.
 Close other SC instances before shortcut/native tests; clean up all test-owned
 windows, hooks, hotkeys and temporary vaults.
