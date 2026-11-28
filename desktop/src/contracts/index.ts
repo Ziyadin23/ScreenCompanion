@@ -45,7 +45,7 @@ export interface HttpTransport { send(request: HttpRequest, signal?: AbortSignal
 export interface ImageCropper { crop(jpeg: Buffer, region: NormalizedRegion): Promise<Buffer> }
 export interface DesktopPlatform extends HttpTransport, ImageCropper {
   readonly captureSelection?: 'portal';
-  ready?(): void;
+  startActionDispatch?(onAction: (action: DesktopAction) => void): void;
   acquireInstance(onActivate: () => void): Promise<boolean>;
   startCaptureProtection(): void;
   protectWindow(handle: Buffer): CaptureProtectionResult;

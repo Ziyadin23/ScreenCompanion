@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PROVIDERS, type VaultData } from '../../src/contracts';
+import { PROVIDERS, type DesktopAction, type VaultData } from '../../src/contracts';
 import { defaultModels, defaultSettings } from '../../src/contracts/defaults';
 import { modelPipeline, rememberModelPipeline } from '../../src/contracts/model-pipelines';
 import { ShortcutRestoreError } from '../../src/platform/shortcuts';
@@ -68,6 +68,55 @@ describe('production lifecycle with injected native boundaries', () => {
     expect(state.answer).not.toContain('Hyprland');
     expect(f.save).toHaveBeenCalledOnce();
     expect(f.run).not.toHaveBeenCalled();
+  });
+  it('dispatches visibility and Exit during Linux Setup without running actions that need saved settings', async () => {
+    const f = fixture(null, 'Thorough', 'linux', 'production', 'plasma');
+    let dispatch: ((action: DesktopAction) => void) | undefined;
+    f.platform.startActionDispatch = vi.fn(onAction => { dispatch = onAction; });
+    const exit = vi.spyOn(f.host, 'exit');
+    await f.controller.initialize();
+    expect(dispatch).toBeTypeOf('function');
+    for (const action of ['capture', 'input', 'input-with-screenshot', 'settings', 'test'] as const) dispatch!(action);
+    expect(f.controller.getState()).toMatchObject({ surface: 'setup', visible: true, ready: false });
+    expect(f.run).not.toHaveBeenCalled();
+    expect(f.platform.captureMonitor).not.toHaveBeenCalled();
+    dispatch!('visibility');
+    expect(f.controller.getState().visible).toBe(false);
+    dispatch!('visibility');
+    expect(f.controller.getState().visible).toBe(true);
+    dispatch!('exit');
+    expect(exit).toHaveBeenCalledOnce();
+    expect(f.save).not.toHaveBeenCalled();
+  });
+  it('keeps Linux Setup hidden when the user hides it during Save', async () => {
+    const f = fixture(null, 'Thorough', 'linux');
+    await f.controller.initialize();
+    const save = f.delaySave();
+    const setup = f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-key' });
+    await save.started;
+    f.controller.onAction('visibility');
+    expect(f.controller.getState()).toMatchObject({ surface: 'setup', visible: false });
+    save.resolve();
+    await setup;
+    expect(f.controller.getState()).toMatchObject({ surface: 'answer', visible: false, ready: true });
+  });
+  it('does not resume initialization after Exit interrupts Linux Setup', async () => {
+    const f = fixture(null, 'Thorough', 'linux');
+    await f.controller.initialize();
+    const startup = deferred<void>();
+    f.applyShortcuts.mockReturnValueOnce(startup.promise);
+    const setup = f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-key' });
+    await vi.waitFor(() => expect(f.applyShortcuts).toHaveBeenCalled());
+    f.controller.onAction('exit');
+    startup.resolve();
+    await expect(setup).resolves.toBeUndefined();
+    expect(f.controller.getState()).toMatchObject({ surface: 'setup', ready: false });
+  });
+  it('uses Linux capture-test guidance in key-free preview state', async () => {
+    const f = fixture(null, 'Thorough', 'linux', 'captureTest', 'plasma');
+    await f.controller.initialize();
+    expect(f.controller.getState().answer).toContain('Capture test shortcut');
+    expect(f.controller.getState().answer).not.toMatch(/Windows|Ctrl\+/);
   });
   it.each(['Thorough', 'Direct'] as const)('answers text-only with %s selected without consulting capture services', async mode => {
     const f = fixture(undefined, mode); Object.assign(f.platform, { captureSelection: 'portal' });

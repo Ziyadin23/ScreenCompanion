@@ -442,6 +442,14 @@ describe('text-only question recovery', () => {
 });
 
 describe('answer and temporary input', () => {
+  it('describes the Plasma Capture test action and Escape without displaying Windows bindings', async () => {
+    fixture({ platform: 'linux', linuxDesktop: 'plasma', surface: 'captureTest' });
+    render(<App />);
+    const panel = await screen.findByTestId('answer-text');
+    expect(panel.textContent).toContain('Capture test shortcut');
+    expect(panel.textContent).toContain('Esc');
+    expect(panel.textContent).not.toMatch(/Windows|Ctrl\+/);
+  });
   it.each([
     ['Capture screen', { type: 'capture' }], ['Question', { type: 'showInput' }],
     ['Settings', { type: 'settings' }], ['Hide', { type: 'toggleVisibility' }], ['Exit', { type: 'exit' }]

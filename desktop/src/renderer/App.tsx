@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppCommand, AppState, ResizeEdge } from '../contracts';
+import { linuxCaptureTestText } from '../contracts/linux-actions';
 import { Settings } from './Settings';
 import { Setup } from './Setup';
 import { Theme } from '@astryxdesign/core/theme';
@@ -21,7 +22,7 @@ const PANEL_ACTIONS: { label: string; icon: IconName; command: AppCommand; reque
 ];
 
 function captureTestText(state: AppState): string {
-  if (state.platform === 'linux') return 'SC windows can appear in recordings and screen shares on Linux. Check the actual recording or received stream. Use the window controls to return or exit.';
+  if (state.platform === 'linux') return linuxCaptureTestText(state.linuxDesktop);
   const status = state.captureProtection === 'Excluded' ? 'Windows capture exclusion requested. Verify each recording or stream.' :
     state.captureProtection === 'ContentHidden' ? 'This Windows version may show a blank panel in captures. Test each recording or stream.' :
       'Windows capture exclusion failed; this panel may appear in recordings or streams.';

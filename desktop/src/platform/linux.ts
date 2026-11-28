@@ -62,25 +62,34 @@ interface LinuxOptions {
   cryptor: Pick<DesktopPlatform, 'protectData' | 'unprotectData'>; transport: HttpTransport;
 }
 const unavailable = (): never => { throw new Error('Wayland monitor selection is handled by the screen-sharing portal.'); };
+function desktopAction(argv: string[]): DesktopAction | undefined {
+  const value = argv.find(arg => arg.startsWith('--action='))?.slice('--action='.length) as DesktopAction | undefined;
+  return value && Object.hasOwn(LINUX_ACTIONS, value) ? value : undefined;
+}
 export function createLinuxPlatform(options: LinuxOptions): DesktopPlatform {
   let action: ((value: DesktopAction) => void) | undefined, activate: (() => void) | undefined;
-  let initialized = false, disposed = false;
+  let disposed = false;
   const pending: DesktopAction[] = [];
-  function route(argv: string[], restore: boolean): void {
-    const value = argv.find(arg => arg.startsWith('--action='))?.slice('--action='.length) as DesktopAction | undefined;
-    if (value && Object.hasOwn(LINUX_ACTIONS, value)) {
-      if (initialized && action) action(value); else pending.push(value);
-    } else if (restore) activate?.();
+  function onSecondInstance(_event: unknown, argv: string[]): void {
+    if (disposed) return;
+    const next = desktopAction(argv);
+    if (!next) activate?.();
+    else if (action) action(next);
+    else pending.push(next);
   }
-  const onSecondInstance = (_event: unknown, argv: string[]): void => { if (!disposed) route(argv, true); };
   return {
     captureSelection: 'portal',
     async acquireInstance(onActivate) {
       activate = onActivate;
       if (!options.app.requestSingleInstanceLock()) return false;
-      options.app.on('second-instance', onSecondInstance); route(options.argv, false); return true;
+      const first = desktopAction(options.argv);
+      if (first === 'exit') return false;
+      // A cold visibility launch shows SC just like the application launcher.
+      if (first && first !== 'visibility') pending.push(first);
+      options.app.on('second-instance', onSecondInstance);
+      return true;
     },
-    ready() { initialized = true; for (const next of pending.splice(0)) action?.(next); },
+    startActionDispatch(onAction) { action = onAction; for (const next of pending.splice(0)) onAction(next); },
     startCaptureProtection() {}, protectWindow: () => 'Failed',
     activeMonitor: unavailable, monitorForWindow: unavailable,
     captureMonitor: async () => options.capture(),
@@ -95,7 +104,7 @@ export function createLinuxPlatform(options: LinuxOptions): DesktopPlatform {
       const bottom = Math.min(height, Math.max(top + 1, Math.ceil((r.y + r.height) * height)));
       return image.crop({ x: left, y: top, width: right - left, height: bottom - top }).toJPEG(95);
     },
-    async applyShortcuts(_settings, _recording, onAction) { action = onAction; },
+    async applyShortcuts() {},
     attachPanel: () => () => {}, setHoverInputHeight() {}, setPanelResizeEnabled() {}, beginMove() {}, beginResize() {}, cancelPanelInteraction() {},
     chooseColor: async () => null, setOwnedDialogsVisible() {}, closeOwnedDialogs() {},
     protectData: options.cryptor.protectData, unprotectData: options.cryptor.unprotectData,

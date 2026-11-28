@@ -28,6 +28,11 @@ export function linuxCommand(action: DesktopAction): string {
 
 export const LINUX_CONTROL_NOTICE = 'In Question, Enter sends text only. Reopen SC to restore a hidden window. SC windows can appear in recordings.';
 
+export function linuxCaptureTestText(desktop?: LinuxDesktop): string {
+  const shortcut = desktop === 'plasma' ? `your ${PLASMA_ACTION_LABELS.test} shortcut` : 'the --action=test command';
+  return `SC windows can appear in recordings and screen shares on Linux. Check the actual recording or received stream.\n\nPress Esc or use ${shortcut} to hide this panel.`;
+}
+
 export const PLASMA_SHORTCUT_GUIDANCE = 'Open System Settings → Keyboard → Shortcuts. If SC is missing, choose Add New → Application and select SC. Expand an action, choose Add under Custom shortcuts, and press your keys. Select Apply to save your shortcuts.';
 
 export function linuxShortcutHelp(desktop: LinuxDesktop = 'hyprland'): string {
