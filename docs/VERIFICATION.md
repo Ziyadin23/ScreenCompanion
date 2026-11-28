@@ -11,6 +11,9 @@ recordings and local state belong outside this repository.
 
 ## Current candidate and open gates
 
+The beta.23 qualification uses Fedora 44 KDE Plasma on Wayland.
+[KDE Plasma results](#kde-plasma-beta23)
+
 The beta.22 checks cover keyboard copying of a displayed failure code and report ID, plus the result of copying a Linux shortcut command from Settings. [Beta.22 diagnostic copy](#diagnostic-copy-in-beta22-2026-11-28)
 
 Local beta.20 passed installed Linux shortcut help and the beta.19 to
@@ -918,6 +921,35 @@ application code are unchanged. These are synthetic transport checks and make
 no provider requests.
 
 ## Linux port status
+
+The current Fedora target includes KDE Plasma Wayland and Hyprland Wayland.
+The dated Hyprland results below cover that compositor. Plasma uses KWin,
+the KDE screen-sharing portal and the session wallet. [Fedora setup](USER_GUIDE.md#linux-setup-and-controls)
+
+### KDE Plasma beta.23
+
+The installed Plasma checks use KWin and the KDE portal 6.8.3, KWallet 6.32
+and an isolated session with two 1280 × 900 virtual displays. A local provider
+fixture returns synthetic answers and records the selected image dimensions.
+
+The final beta.23 product revision is `c2cdc53`. Type checking, lint, bundle
+generation and 1,445 tests in 40 files passed on Fedora. One Windows-only test
+was skipped. The Fedora x86-64 RPM is 95,891,401 bytes with SHA-256
+`f64a20294f5a1b730856c720a92beff0384de40362ca007783366b1e257ff223`.
+
+| Check | Observation |
+| --- | --- |
+| Screen sharing | On the final RPM, selecting either display in the KDE chooser returned its own blue or red test image. Both JPEGs were 1280 × 900. Cancelling a Ctrl+Enter request preserved the answer and unsent question. The provider received no extra request, and PipeWire released the video streams. |
+| First setup and restart | On the final RPM, the first Save opened KDE's wallet creation dialog. KDE's Secret Service stored the encryption key, and SC wrote the encrypted settings to `sc.linux.key`. The same profile reopened after restart with byte-identical settings. An earlier beta.23 check also reopened an existing direct `kwallet6` vault. |
+| Locked wallet | Declining the KDE unlock prompt produced `STARTUP-KEYRING`. Escape closed SC. After unlocking, SC opened the original profile and its encrypted settings matched byte for byte. |
+| Panel and keyboard | On the final RPM, Enter sent the typed question, Settings Back restored the answer, and launching SC after Hide restored the draft and keyboard focus. A real KWin resize changed the panel from 420 × 140 to 444 × 164 logical pixels. The manually selected size survived Settings Back and a same-profile restart. |
+| Fedora installation | DNF installed the local RPM using the KDE portal and KWallet. The isolated package database excluded the Hyprland portal and GNOME Keyring. Package verification and desktop entry validation passed. All seven actions resolved to the installed executable. Erasing the package removed the desktop entry and its launcher. |
+| Shared appearance | In Chromium previews at 758 × 680, the Windows and Plasma variants of Answer and Question rendered identical pixels. Both exposed the same panel and send controls. Setup and Commands displayed instructions for their own operating system. |
+
+The two virtual displays exercise chooser selection and pixel routing.
+Physical dual-monitor qualification remains with [issue #14](https://github.com/Ziyadin23/ScreenCompanion/issues/14).
+
+### Hyprland qualification history
 
 The Fedora 44 x86-64 Hyprland Wayland port is under development. On 2026-11-01,
 the latest source passed `npm run verify`: **1,301 tests in 32 files**, type

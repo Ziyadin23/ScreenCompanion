@@ -214,6 +214,14 @@ Synthetic mode makes no model request and cannot load a real vault or capture.
 Close other SC instances before shortcut/native tests; clean up all test-owned
 windows, hooks, hotkeys and temporary vaults.
 
+For an installed Plasma check, start with an empty test profile. Select
+**Save** in Setup and complete KDE's wallet prompt. Restart SC and check that
+the profile reopens. In **System Settings → Keyboard → Shortcuts**, add SC,
+assign **Open Question** and press the assigned keys while another test window
+has focus. For screen sharing, put a different test image on each virtual
+display. Check the selected image and size, then cancel a new request and
+check that the provider received nothing. [Plasma verification](../docs/VERIFICATION.md#kde-plasma-beta23)
+
 Every resize edge on answer/input and the Settings competing-shortcut workflow
 have single-monitor Windows 11 evidence in the dated map above; they belong to
 the UI suite, separately from native harness contention assertions. The two

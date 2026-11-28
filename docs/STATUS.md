@@ -2,6 +2,11 @@
 
 Snapshot updated **2026-11-28 UTC**. Application source is **0.5.0-beta.23**. The latest published Windows prerelease is **v0.5.0-beta.16**. It follows beta.6. The latest stable release is the previous C# application, **v0.4.14**. See [downloads](../README.md#release-status), [beta.16 release notes](releases/v0.5.0-beta.16.md) and the [source manifest](../desktop/package.json).
 
+Beta.23 adds KDE Plasma support to the local Fedora RPM. The app uses the
+system screen chooser, saves settings in the desktop wallet and exposes seven
+actions in Plasma shortcut settings. The panel saves its size in logical pixels
+on Plasma. [Fedora setup](USER_GUIDE.md#linux-setup-and-controls) · [Linux verification](VERIFICATION.md#linux-port-status)
+
 Beta.22 adds **Copy diagnostic details** in Answer, Question, Settings shortcut
 recovery and startup. Linux Settings now waits for the clipboard before
 confirming a shortcut copy. [Beta.22 verification](VERIFICATION.md#diagnostic-copy-in-beta22-2026-11-28)

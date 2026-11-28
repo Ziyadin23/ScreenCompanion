@@ -14,18 +14,18 @@ application menu, choose your API service, enter its key and select **Save**.
 If Plasma asks to create or unlock a wallet, follow the KWallet prompt.
 Setup saves the key without sending a model request.
 
-SC saves its encrypted settings in `$XDG_CONFIG_HOME/SC` (usually
-`~/.config/SC`). A new Plasma profile uses `sc.linux.kwallet6.key`.
-Earlier Linux profiles use `sc.linux.key` and their original Secret Service
-keyring, including after a switch to Plasma. If setup cannot save, unlock
-the keyring and select **Save** again. If SC cannot open existing settings,
-unlock the original keyring and restart SC. If necessary, reopen SC in the
-desktop session where you first saved the settings.
+SC uses the desktop's Secret Service to store the encryption key. On Fedora
+Plasma, KDE can create the wallet the first time you select **Save**. An
+existing wallet may ask you to unlock it. SC saves the encrypted settings in
+`$XDG_CONFIG_HOME/SC/sc.linux.key` (usually `~/.config/SC/sc.linux.key`).
+A profile created through the direct KWallet interface keeps its
+`sc.linux.kwallet6.key` file and continues to use that interface.
 
-If you use Secret Service with KWallet disabled on Plasma, close SC before the
-first save and start `/opt/SC/io.github.ziyadin23.sc --password-store=gnome-libsecret`.
-Save setup once. Future launches from the menu use that same keyring. An
-existing profile always opens with its original backend.
+If setup cannot save, open or unlock your desktop wallet and select **Save**
+again. If you dismissed the wallet prompt and Save still fails, close SC,
+reopen it and enter your key again. If SC cannot open existing settings after a desktop change, unlock
+the wallet where you first saved them and restart SC. You can reopen SC in
+the original desktop session to use that wallet.
 
 After setup, hover over the panel or focus its controls with the keyboard to reveal
 **Capture screen**, **Question**, **Settings**, **Hide** and **Exit**. Choose Capture screen, or use Ctrl+Enter / Send with screenshot from Question, then select one monitor in
