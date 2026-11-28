@@ -4,6 +4,14 @@ import { PROVIDERS } from '../../src/contracts';
 import { defaultModels } from '../../src/contracts/defaults';
 
 describe('synthetic preview bridge', () => {
+  it('shows the installed Plasma shortcut instructions after Setup', async () => {
+    const { api } = previewBridge('setup', 'linux', 'plasma');
+    await api.setup({ provider: 'OpenAI', apiKey: 'synthetic-key' });
+    expect(await api.getState()).toMatchObject({
+      linuxDesktop: 'plasma', surface: 'answer', answer: expect.stringContaining('Add New → Application')
+    });
+  });
+
   it.each(PROVIDERS)('opens Settings with the service selected in %s setup', async (provider) => {
     const { api } = previewBridge('setup');
     const apiKey = 'synthetic-setup-only';

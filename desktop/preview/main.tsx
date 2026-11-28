@@ -14,9 +14,11 @@ import { previewBridge } from './bridge';
 
 const params = new URLSearchParams(location.search);
 const surface = params.get('surface');
+const desktop = params.get('desktop');
 const bridge = previewBridge(
   surface === 'setup' || surface === 'answer' || surface === 'input' ? surface : 'settings',
-  params.get('platform') === 'linux' ? 'linux' : 'windows'
+  params.get('platform') === 'linux' ? 'linux' : 'windows',
+  desktop === 'plasma' || desktop === 'hyprland' || desktop === 'other' ? desktop : undefined
 );
 window.sc = bridge.api;
 

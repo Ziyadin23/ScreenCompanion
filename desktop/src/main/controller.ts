@@ -6,7 +6,7 @@ import { applyModelEdits, screenModelError } from '../contracts/model-selection'
 import { applyPreferenceEdits, customInstructionError } from '../contracts/settings-preferences';
 import { applyModelPipelineUpdates, rememberModelPipeline } from '../contracts/model-pipelines';
 import { commandsText, SHORTCUT_FIELDS, shortcutsByAction } from '../contracts/shortcut-display';
-import { LINUX_SHORTCUT_HELP } from '../contracts/linux-actions';
+import { linuxShortcutHelp } from '../contracts/linux-actions';
 import { ShortcutRestoreError } from '../platform/shortcuts';
 import { PipelineFailure } from '../pipeline/trace';
 import { AppError, type Diagnostics } from './diagnostics';
@@ -28,6 +28,7 @@ export interface ControllerDependencies {
   validateSettings(settings: VaultData): void; version: string;
   mode?: 'production' | 'captureTest' | 'synthetic'; captureDelayMs?: number;
   platformName?: 'windows' | 'linux';
+  linuxDesktop?: AppState['linuxDesktop'];
   executableDirectory?: string; defaultPipelineMode?: PipelineMode;
 }
 type SettingsValues = SettingsDraft['values'];
@@ -83,6 +84,7 @@ export class ApplicationController {
       appearance: { ...defaults.Appearance }, shortcuts: shortcutsByAction(defaults), captureProtection: 'Failed',
       version: deps.version, setupLegacyNotice: false, updates: disabledUpdates(), settingsSession: 0, settingsRevision: 0, settingsFocusRevision: 0, settingsDirty: false, settingsSaving: false,
       settingsKeyPresence: null, settingsModels: null, settingsModelPipelines: null, shortcutRecovery: null };
+    if (this.state.platform === 'linux' && deps.linuxDesktop) this.state.linuxDesktop = deps.linuxDesktop;
   }
   getState(): AppState { return structuredClone(this.state); }
   setUpdateState(state: UpdateState): void { this.state.updates = { ...state }; this.publish(); }
@@ -144,7 +146,7 @@ export class ApplicationController {
     this.state.appearance = { ...this.settings.Appearance }; this.state.shortcuts = shortcutsByAction(this.settings);
     if (!this.settings.CommandsShown || showCommands) {
       this.settings.CommandsShown = true;
-      this.state.answer = this.state.platform === 'linux' ? LINUX_SHORTCUT_HELP : commandsText(this.state.shortcuts);
+      this.state.answer = this.state.platform === 'linux' ? linuxShortcutHelp(this.state.linuxDesktop) : commandsText(this.state.shortcuts);
       this.state.visible = true;
     }
     if (this.state.platform === 'linux' && !this.state.visible) { this.state.visible = true; this.state.surface = 'input'; }

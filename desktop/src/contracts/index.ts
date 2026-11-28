@@ -28,6 +28,7 @@ export interface VaultData {
 }
 export type AppAction = 'capture' | 'test' | 'visibility' | 'settings' | 'exit' | 'input';
 export type DesktopAction = AppAction | 'input-with-screenshot';
+export type LinuxDesktop = 'plasma' | 'hyprland' | 'other';
 export interface PixelBounds { x: number; y: number; width: number; height: number }
 export interface PanelSize { Width: number; Height: number }
 export interface NormalizedRegion { x: number; y: number; width: number; height: number }
@@ -105,6 +106,7 @@ export interface UpdateState {
 }
 export interface AppState {
   platform: 'windows' | 'linux';
+  linuxDesktop?: LinuxDesktop;
   ready: boolean; surface: Surface; visible: boolean; busy: boolean; answer: string;
   error: DisplayError | null; appearance: AppearanceSettings; shortcuts: Record<AppAction, HotkeyBinding>;
   captureProtection: CaptureProtectionResult; version: string; setupLegacyNotice: boolean;

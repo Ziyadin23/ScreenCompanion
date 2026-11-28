@@ -56,6 +56,19 @@ describe('production lifecycle with injected native boundaries', () => {
     f.controller.onAction('input-with-screenshot'); expect(f.host.inputAction).toHaveBeenLastCalledWith(true);
     expect(f.platform.captureMonitor).not.toHaveBeenCalled(); expect(f.run).not.toHaveBeenCalled();
   });
+  it('shows the native Plasma shortcut instructions after first-run Setup', async () => {
+    const f = fixture(null, 'Thorough', 'linux', 'production', 'plasma');
+    await f.controller.initialize();
+    await f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-key' });
+    const state = f.controller.getState();
+    expect(state).toMatchObject({ linuxDesktop: 'plasma', visible: true, surface: 'answer' });
+    expect(state.answer).toContain('System Settings → Keyboard → Shortcuts');
+    expect(state.answer).toContain('Add New → Application');
+    expect(state.answer).toContain('Question with screenshot');
+    expect(state.answer).not.toContain('Hyprland');
+    expect(f.save).toHaveBeenCalledOnce();
+    expect(f.run).not.toHaveBeenCalled();
+  });
   it.each(['Thorough', 'Direct'] as const)('answers text-only with %s selected without consulting capture services', async mode => {
     const f = fixture(undefined, mode); Object.assign(f.platform, { captureSelection: 'portal' });
     f.platform.captureMonitor = vi.fn(async () => { throw new Error('Must not open the portal'); });

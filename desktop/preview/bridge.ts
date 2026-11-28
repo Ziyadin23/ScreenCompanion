@@ -1,6 +1,6 @@
 import type { ApiProvider, AppState, DesktopApi, SettingsDraft, Surface } from '../src/contracts';
 import { defaultModels, defaultSettings } from '../src/contracts/defaults';
-import { LINUX_ACTION_NAMES, linuxCommand } from '../src/contracts/linux-actions';
+import { LINUX_ACTION_NAMES, linuxCommand, linuxShortcutHelp } from '../src/contracts/linux-actions';
 import { applyModelPipelineUpdates, rememberModelPipeline } from '../src/contracts/model-pipelines';
 import { shortcutsByAction } from '../src/contracts/shortcut-display';
 import { version } from '../package.json';
@@ -15,7 +15,7 @@ function setupDraft(provider: ApiProvider): SettingsDraft {
 }
 
 /** In-memory review fixture. No filesystem, network, or credential-storage path. */
-export function previewBridge(surface: Surface = 'settings', platform: AppState['platform'] = 'windows') {
+export function previewBridge(surface: Surface = 'settings', platform: AppState['platform'] = 'windows', linuxDesktop?: AppState['linuxDesktop']) {
   let draft = setupDraft('OpenAI');
   let state: AppState = {
     platform, ready: true, surface, visible: true, busy: false, settingsSession: surface === 'settings' ? 1 : 0, settingsRevision: 0, settingsFocusRevision: 0, settingsDirty: false, settingsSaving: false,
@@ -26,22 +26,25 @@ export function previewBridge(surface: Surface = 'settings', platform: AppState[
     captureProtection: 'Failed', version, setupLegacyNotice: false,
     updates: { status: 'disabled', version: null, progress: null, message: 'Synthetic preview. Updates are disabled.' }
   };
+  if (platform === 'linux' && linuxDesktop) state.linuxDesktop = linuxDesktop;
   const listeners = new Set<(state: AppState) => void>();
   function emit(patch: Partial<AppState>) {
     const settingsSession = state.settingsSession + (patch.surface === 'settings' && state.surface !== 'settings' ? 1 : 0);
     state = { ...state, settingsSession, ...patch };
     for (const listener of listeners) listener(structuredClone(state));
   }
-  function applyDraft(next: SettingsDraft) {
+  function applyDraft(next: SettingsDraft, answer = state.answer) {
     draft = next;
-    emit({ surface: 'answer', settingsRevision: state.settingsRevision + 1, settingsDirty: false,
+    emit({ surface: 'answer', answer, settingsRevision: state.settingsRevision + 1, settingsDirty: false,
       settingsKeyPresence: draft.keyPresence, settingsModels: draft.values.Models, settingsModelPipelines: draft.values.ModelPipelines,
       appearance: { ...draft.values.Appearance }, shortcuts: shortcutsByAction(draft.values) });
   }
   const ownsSettings = (session: number) => state.surface === 'settings' && session === state.settingsSession;
   const api: DesktopApi = {
     getState: async () => structuredClone(state),
-    setup: async ({ provider }) => { applyDraft(setupDraft(provider)); },
+    setup: async ({ provider }) => {
+      applyDraft(setupDraft(provider), state.platform === 'linux' ? linuxShortcutHelp(state.linuxDesktop) : state.answer);
+    },
     command: async (command) => {
       if (command.type === 'copyDiagnostic') throw new Error('No diagnostic is shown in the preview.');
       if (command.type === 'copyLinuxCommand') {

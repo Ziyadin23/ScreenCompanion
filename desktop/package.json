@@ -113,6 +113,41 @@
       "category": "Utility",
       "executableName": "io.github.ziyadin23.sc",
       "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Actions": "capture;input;input-with-screenshot;settings;visibility;test;exit;"
+        },
+        "desktopActions": {
+          "capture": {
+            "Name": "Capture and answer",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=capture"
+          },
+          "input": {
+            "Name": "Open Question",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=input"
+          },
+          "input-with-screenshot": {
+            "Name": "Question with screenshot",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=input-with-screenshot"
+          },
+          "settings": {
+            "Name": "Open Settings",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=settings"
+          },
+          "visibility": {
+            "Name": "Show or hide SC",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=visibility"
+          },
+          "test": {
+            "Name": "Capture test",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=test"
+          },
+          "exit": {
+            "Name": "Exit SC",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=exit"
+          }
+        }
+      },
       "artifactName": "SC-v${version}-${arch}.${ext}"
     },
     "rpm": {
