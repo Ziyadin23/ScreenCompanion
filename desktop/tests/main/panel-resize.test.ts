@@ -1,4 +1,5 @@
 import { EventEmitter, once } from 'node:events';
+import { writeFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -38,6 +39,7 @@ let instanceOwner: symbol | null;
 let exitFromTray: (() => void) | undefined;
 let startupRendererFailure: 'load' | 'crash' | null;
 let exerciseKeyring: boolean;
+let beforeAcquireInstance: (() => void) | undefined;
 const appendSwitch = vi.fn<(name: string, value: string) => void>();
 const keyring = () => appendSwitch.mock.calls.filter(([name]) => name === 'password-store').at(-1)?.[1];
 const hyprlandGeometryRead = vi.fn();
@@ -213,6 +215,7 @@ vi.mock('../../src/platform', async () => {
     const instance = Symbol();
     return { ...createPreviewPlatform(), ...cryptor,
       acquireInstance: async () => {
+        beforeAcquireInstance?.();
         if (instanceOwner) return false;
         instanceOwner = instance;
         return true;
@@ -280,6 +283,7 @@ beforeEach(async () => {
   exitFromTray = undefined;
   startupRendererFailure = null;
   exerciseKeyring = false;
+  beforeAcquireInstance = undefined;
   appendSwitch.mockClear();
   hyprlandGeometryRead.mockClear();
   captureVisibility.mockClear();
@@ -332,6 +336,37 @@ it.skipIf(platform !== 'linux')('reopens the original libsecret vault on Plasma 
     expect(await readFile(legacy)).toEqual(bytes);
     await close();
   }
+});
+
+it.skipIf(platform !== 'linux')('preserves a legacy vault published during Plasma startup and opens it after restart', async () => {
+  exerciseKeyring = true;
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
+  const legacy = join(profile, 'SC', 'sc.linux.key');
+  await createSettingsStore({ ...cryptor, protectData: value => Buffer.concat([Buffer.from('v11gnome-libsecret:'), value]) }, profile, { platform }).save(defaultSettings('synthetic-libsecret-key'));
+  const bytes = await readFile(legacy);
+  await rm(legacy);
+  beforeAcquireInstance = () => { writeFileSync(legacy, bytes); };
+  const exitCode = process.exitCode;
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    vi.resetModules();
+    const exited = once(app, 'quit');
+    await import('../../src/main/index');
+    expect(keyring()).toBe('kwallet6');
+    await vi.waitFor(() => expect(panel.startupIpc.has('sc:getStartupReport') && panel.isVisible()).toBe(true));
+    const event = { sender: panel.webContents, senderFrame: panel.webContents.mainFrame };
+    const report = panel.startupIpc.get('sc:getStartupReport')!(event, undefined) as DisplayError;
+    expect(report.code).toBe('STARTUP-KEYRING');
+    expect(await readFile(legacy)).toEqual(bytes);
+    await expect(readFile(join(profile, 'SC', 'sc.linux.kwallet6.key'))).rejects.toMatchObject({ code: 'ENOENT' });
+    panel.startupIpc.get('sc:command')!(event, { type: 'exit' });
+    await exited;
+  } finally { process.exitCode = exitCode; log.mockRestore(); }
+  await close();
+  beforeAcquireInstance = undefined;
+  await boot();
+  expect(keyring()).toBe('gnome-libsecret');
+  expect(await readFile(legacy)).toEqual(bytes);
 });
 
 it.skipIf(platform !== 'linux')('fits and remembers Plasma panel dimensions without querying Hyprland', async ({ signal }) => {
