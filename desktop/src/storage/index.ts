@@ -176,11 +176,12 @@ async function atomicWrite(path: string, contents: Buffer, signal?: AbortSignal)
   } finally { await fs.unlink(temporary).catch(() => {}); }
 }
 
-export function createSettingsStore(platform: Pick<WindowsPlatform, 'protectData' | 'unprotectData'>, localAppData: string, options: { platform?: 'windows' | 'linux'; linuxPasswordStore?: LinuxPasswordStore; windowSizeSignal?: AbortSignal } = {}): SettingsStore {
+export function createSettingsStore(platform: Pick<WindowsPlatform, 'protectData' | 'unprotectData'>, localAppData: string, options: { platform?: 'windows' | 'linux'; linuxPasswordStore?: LinuxPasswordStore; logicalWindowSize?: boolean; windowSizeSignal?: AbortSignal } = {}): SettingsStore {
   const linux = options.platform === 'linux';
   const current = join(localAppData, 'SC', linux ? linuxVault[options.linuxPasswordStore ?? 'gnome-libsecret'] : 'sc.user.key');
   const legacy = join(localAppData, 'ScreenCompanion', 'screencompanion.user.key');
   const sizePath = join(localAppData, 'SC', 'window-size.json');
+  const logicalSizePath = linux && options.logicalWindowSize ? join(localAppData, 'SC', 'window-size.plasma.json') : null;
   const legacySize = join(localAppData, 'ScreenCompanion', 'window-size.json');
   let sizeWrites: Promise<void> = Promise.resolve();
   async function migrate(): Promise<void> {
@@ -230,15 +231,18 @@ export function createSettingsStore(platform: Pick<WindowsPlatform, 'protectData
     async loadWindowSize() {
       let bytes: Buffer | undefined;
       try {
-        bytes = await boundedRead(linux || await exists(sizePath) ? sizePath : legacySize, 4096);
+        const logical = logicalSizePath && await exists(logicalSizePath);
+        const path = logical ? logicalSizePath : (linux || await exists(sizePath) ? sizePath : legacySize);
+        bytes = await boundedRead(path, 4096);
         const value: unknown = JSON.parse(bytes.toString('utf8'));
-        return object(value) && validSize(value as unknown as PanelSize) ? { Width: value.Width as number, Height: value.Height as number } : null;
+        if (!object(value) || !validSize(value as unknown as PanelSize)) return null;
+        return { Width: value.Width as number, Height: value.Height as number, ...(logical ? { logical: true } : {}) };
       } catch { return null; } finally { bytes?.fill(0); }
     },
     async saveWindowSize(size) {
       if (!validSize(size)) return false;
       const bytes = Buffer.from(JSON.stringify({ Width: size.Width, Height: size.Height }));
-      const write = sizeWrites.then(() => atomicWrite(sizePath, bytes, options.windowSizeSignal));
+      const write = sizeWrites.then(() => atomicWrite(logicalSizePath ?? sizePath, bytes, options.windowSizeSignal));
       sizeWrites = write.catch(() => {});
       try { await write; return true; } catch { return false; } finally { bytes.fill(0); }
     },

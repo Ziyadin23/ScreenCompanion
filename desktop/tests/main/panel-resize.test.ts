@@ -67,6 +67,9 @@ class TestWindow extends EventEmitter {
   private maximum = { width: Infinity, height: Infinity };
   private visible = false;
   private hasMapped = false;
+  maximized = false;
+  minimized = false;
+  fullscreen = false;
   private startup = false;
   readonly webContents = Object.assign(new EventEmitter(), {
     mainFrame: { url: '' }, send() {}, setWindowOpenHandler() {}, invalidate() {},
@@ -84,7 +87,7 @@ class TestWindow extends EventEmitter {
     this.compositorSize = { width, height };
     this.minimum = { width: minWidth, height: minHeight };
   }
-  getBounds() { return { ...this.bounds }; }
+  getBounds() { return process.env.XDG_CURRENT_DESKTOP === 'KDE' ? { ...this.bounds, x: 0, y: 0 } : { ...this.bounds }; }
   getNormalBounds() { return { ...this.normalBounds }; }
   getContentBounds() { return this.getBounds(); }
   getNativeWindowHandle() { return Buffer.alloc(8); }
@@ -120,7 +123,9 @@ class TestWindow extends EventEmitter {
   isDestroyed() { return this.destroyed; }
   destroy() { this.destroyed = true; this.emit('closed'); }
   close() { this.destroy(); }
-  isMaximized() { return this.hasMapped; }
+  isMaximized() { return process.env.XDG_CURRENT_DESKTOP === 'KDE' ? this.maximized : this.hasMapped; }
+  isMinimized() { return this.minimized; }
+  isFullScreen() { return this.fullscreen; }
   isVisible() { return this.visible; }
   isFocused() { return this.focused; }
   show() {
@@ -404,11 +409,60 @@ it.skipIf(platform !== 'linux')('fits and remembers Plasma panel dimensions with
   expect(panel.getSize()).toEqual({ width: 404, height: 180 });
   await invoke('command', { type: 'escape' });
   expect(panel.getSize()).toEqual({ width: 404, height: 160 });
-  expect(await store().loadWindowSize()).toEqual({ Width: 404, Height: 160 });
+  expect(JSON.parse(await readFile(join(profile, 'SC', 'window-size.plasma.json'), 'utf8'))).toEqual({ Width: 404, Height: 160 });
   await invoke('command', { type: 'toggleVisibility' });
   await invoke('command', { type: 'toggleVisibility' });
   expect(panel.getSize()).toEqual({ width: 404, height: 160 });
   expect(hyprlandGeometryRead).not.toHaveBeenCalled();
+});
+
+it.skipIf(platform !== 'linux')('loads the legacy scaled size and keeps a new Plasma size independent of display scale', async ({ signal }) => {
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
+  scaleFactor = 1.5;
+  const old = join(profile, 'SC', 'window-size.json');
+  await store().saveWindowSize({ Width: 660, Height: 300 });
+  const original = await readFile(old);
+  await boot();
+  expect(panel.getBounds()).toEqual({ x: 0, y: 0, width: 440, height: 200 });
+  const manual = { width: 529, height: 237 };
+  await resizeAndWaitForSave(manual, signal);
+  await close();
+  scaleFactor = 2;
+  await boot();
+  expect(panel.getSize()).toEqual(manual);
+  expect(await readFile(old)).toEqual(original);
+  await close();
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'Hyprland');
+  scaleFactor = 1.5;
+  await boot();
+  expect(panel.getSize()).toEqual({ width: 440, height: 200 });
+});
+
+it.skipIf(platform !== 'linux')('ignores Plasma map and window-state configures when saving manual size', async ({ signal }) => {
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
+  await store().saveWindowSize({ Width: 440, Height: 200 });
+  const paint = pause();
+  panelPaint = paint.pending;
+  const write = vi.fn();
+  sizeWrites.on(profile, write);
+  try {
+    await boot();
+    panel.resizeFromDesktop({ width: 610, height: 285 });
+    expect(write).not.toHaveBeenCalled();
+    paint.resume();
+    await vi.waitFor(() => expect(panel.getSize()).toEqual({ width: 440, height: 200 }));
+    await setImmediate();
+    for (const state of ['maximized', 'fullscreen', 'minimized'] as const) {
+      panel[state] = true;
+      panel.resizeFromDesktop({ width: 900, height: 700 });
+      await setImmediate();
+      expect(write).not.toHaveBeenCalled();
+      panel[state] = false;
+      panel.resizeFromDesktop({ width: 440, height: 200 });
+    }
+    await resizeAndWaitForSave({ width: 501, height: 233 }, signal);
+    expect(write).toHaveBeenCalledTimes(1);
+  } finally { paint.resume(); sizeWrites.removeListener(profile, write); }
 });
 
 it('publishes an idle tray image when the panel finishes loading', async () => {

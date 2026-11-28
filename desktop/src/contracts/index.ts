@@ -70,7 +70,7 @@ export type WindowsPlatform = DesktopPlatform;
 export interface SettingsStore {
   load(): Promise<VaultData | null>;
   save(settings: VaultData): Promise<void>;
-  loadWindowSize(): Promise<PanelSize | null>;
+  loadWindowSize(): Promise<(PanelSize & { logical?: true }) | null>;
   saveWindowSize(size: PanelSize): Promise<boolean>;
   legacyPasswordVaultExists(executableDirectory?: string): Promise<boolean>;
 }

@@ -85,6 +85,7 @@ let activationPending = false;
 let manualPanelSize = false;
 let applyingWindowGeometry = false;
 let linuxPanelLayout: LinuxPanelLayout | null = null;
+let plasmaPanelMapping: Promise<void> | null = null;
 let measurement = 0;
 let measuredContent = '';
 let captureLinux: (() => Promise<import('../contracts').CapturedFrame>) | undefined;
@@ -102,6 +103,9 @@ function clampBounds(bounds: Electron.Rectangle): Electron.Rectangle {
 function minimumPanelHeight(): number { return surface === 'input' ? (linux ? 180 : 128) : linux ? 140 : 80; }
 function sameSize(first: Electron.Size, second: Electron.Size): boolean {
   return first.width === second.width && first.height === second.height;
+}
+function isNormalPlasmaPanel(panel: BrowserWindow): boolean {
+  return !panel.isMaximized() && !panel.isFullScreen() && !panel.isMinimized();
 }
 function setLinuxPanelMinimum(panel: BrowserWindow): void {
   const area = screen.getDisplayMatching(panel.getBounds()).workArea;
@@ -147,6 +151,7 @@ function hidePanel(rememberPlacement = false): Promise<void> | undefined {
       return layout.hideCheck;
     }
     releaseLinuxPanelSize?.();
+    plasmaPanelMapping = null;
     if (layout) {
       layout.hideCheck = null;
       layout.transition?.abort();
@@ -329,6 +334,7 @@ function measurePanel(state: AppState): void {
   if (!window || !readyToShow || !isPanel(state.surface) || manualPanelSize || state.busy) return;
   const layout = linuxPanelLayout;
   if (linux && (!window.isVisible() || (!plasma && (!layout || layout.transition)))) return;
+  if (plasma && !isNormalPlasmaPanel(window)) return;
   const content = state.error ? `${state.error.message}\n${state.error.hint}\n${state.error.code}\n${state.error.reportId}` : state.answer;
   const identity = `${state.surface}:${state.appearance.TextSizePoints}:${Boolean(state.shortcutRecovery)}:${content}`;
   if (identity === measuredContent) return;
@@ -360,6 +366,7 @@ function measurePanel(state: AppState): void {
       !('height' in result) || !('controlsHeight' in result) || typeof result.height !== 'number' || !Number.isFinite(result.height) ||
       typeof result.controlsHeight !== 'number' || !Number.isFinite(result.controlsHeight) ||
       !('inputHeight' in result) || typeof result.inputHeight !== 'number' || !Number.isFinite(result.inputHeight)) return;
+    if (plasma && !isNormalPlasmaPanel(window)) return;
     if (layout) {
       if (linuxPanelLayout !== layout || !window.isVisible() || layout.transition) return;
       if (geometry) layout.placement = geometry.placement;
@@ -453,12 +460,26 @@ function publish(state: AppState, capturing: boolean): Promise<void> | undefined
     const hiding = hidePanel(!capturing && !state.visible);
     if (hiding) return hiding;
   } else if (plasma) {
-    if (!window.isVisible() || surfaceChanged) {
-      if (linuxPreferredPanelBounds) {
+    const panel = window;
+    const restoreSize = () => {
+      if (linuxPreferredPanelBounds && isNormalPlasmaPanel(panel)) {
         const preferred = clampBounds(linuxPreferredPanelBounds);
-        if (!sameSize(preferred, window.getBounds())) constrainLinuxPanelSize(window, preferred);
+        if (!sameSize(preferred, panel.getBounds())) constrainLinuxPanelSize(panel, preferred);
       }
-      if (!window.isVisible()) window.show();
+    };
+    if (!panel.isVisible()) {
+      restoreSize();
+      // KWin can deliver the map configure after show() returns.
+      const mapping = waitForLinuxPanelPaint(panel);
+      plasmaPanelMapping = mapping;
+      panel.show();
+      void mapping.then(() => {
+        if (plasmaPanelMapping !== mapping) return;
+        plasmaPanelMapping = null;
+        if (!closing && !panel.isDestroyed() && panel.isVisible() && isPanel(surface)) restoreSize();
+      });
+    } else if (surfaceChanged) {
+      restoreSize();
     }
   } else if (linux) {
     if (!window.isVisible()) {
@@ -544,7 +565,7 @@ async function boot(): Promise<void> {
   if (linux && !preview && !captureTest && localData &&
       (!linuxPasswordStore || selectLinuxPasswordStore(localData, preferKWallet) !== linuxPasswordStore)) throw new SettingsError();
   platform.startCaptureProtection(); diagnostics.event('PROCESSSTARTED');
-  const store: SettingsStore = preview || captureTest ? createPreviewStore() : createSettingsStore(platform, localData ?? (() => { throw new AppError('PROFILEMISSING', 'The local application settings directory is unavailable.'); })(), { platform: platformName, linuxPasswordStore, windowSizeSignal: panelSizeLifetime.signal });
+  const store: SettingsStore = preview || captureTest ? createPreviewStore() : createSettingsStore(platform, localData ?? (() => { throw new AppError('PROFILEMISSING', 'The local application settings directory is unavailable.'); })(), { platform: platformName, linuxPasswordStore, logicalWindowSize: plasma, windowSizeSignal: panelSizeLifetime.signal });
   const area = screen.getPrimaryDisplay().workArea;
   window = createWindow({ width: 420, height: 180, x: area.x + Math.max(12, area.width - 500), y: area.y + Math.max(12, area.height - 240),
     resizable: true, minWidth: linux ? 340 : 180, minHeight: linux ? 140 : 80 });
@@ -554,7 +575,7 @@ async function boot(): Promise<void> {
   if (closing) return;
   if (savedSize) {
     manualPanelSize = true;
-    const scale = screen.getDisplayMatching(window.getBounds()).scaleFactor;
+    const scale = savedSize.logical ? 1 : screen.getDisplayMatching(window.getBounds()).scaleFactor;
     const bounds = clampBounds({ ...window.getBounds(), width: Math.round(savedSize.Width / scale), height: Math.round(savedSize.Height / scale) });
     window.setBounds(bounds);
     if (linux) linuxPreferredPanelBounds = bounds;
@@ -592,7 +613,8 @@ async function boot(): Promise<void> {
   const rememberSize = (bounds: Electron.Rectangle) => {
     manualPanelSize = true;
     if (linux) linuxPreferredPanelBounds = bounds;
-    const scale = screen.getDisplayMatching(bounds).scaleFactor;
+    // Wayland reports the global position as zero, so display matching cannot select the panel's scale.
+    const scale = plasma ? 1 : screen.getDisplayMatching(bounds).scaleFactor;
     const size: PanelSize = { Width: Math.round(bounds.width * scale), Height: Math.round(bounds.height * scale) };
     const write = store.saveWindowSize(size);
     panelSizeWrite = write;
@@ -677,7 +699,8 @@ async function boot(): Promise<void> {
     }
     panelBounds = bounds;
     if (plasma) {
-      if (window.isVisible() && !releaseLinuxPanelSize) rememberSize(bounds);
+      if (window.isVisible() && !plasmaPanelMapping && !releaseLinuxPanelSize && isNormalPlasmaPanel(window) &&
+          (!linuxPreferredPanelBounds || !sameSize(bounds, linuxPreferredPanelBounds))) rememberSize(bounds);
       return;
     }
     if (!linux) { rememberSize(bounds); return; }
