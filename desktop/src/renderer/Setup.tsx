@@ -34,6 +34,7 @@ export function Setup({ legacyNotice, platform, onCommand }: { legacyNotice: boo
     function keyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.isComposing || event.key !== 'Escape') return;
       event.preventDefault();
+      if (event.repeat) return;
       if (showExample) setShowExample(false);
       else cancel();
     }
