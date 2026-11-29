@@ -22,7 +22,7 @@ own API key. Provider usage charges apply.
 | --- | --- | --- |
 | Latest published Windows beta (Electron/TypeScript) | **v0.5.0-beta.16** | [Installer](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-Setup-v0.5.0-beta.16.exe) · [Portable ZIP](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-v0.5.0-beta.16.zip) · [Portable EXE](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-v0.5.0-beta.16.exe) · [Release notes and licenses](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/v0.5.0-beta.16) |
 | Latest stable (previous C# application) | **v0.4.14** | [EXE](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.4.14/SC-v0.4.14.exe) · [ZIP](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.4.14/SC-v0.4.14.zip) · [Release notes](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/v0.4.14) |
-| Local candidate source | **0.5.0-beta.23** | Windows and Fedora. [Build from source](#build-and-further-documentation) · [Verified local packages](docs/VERIFICATION.md#beta23-local-handoff) |
+| Local candidate source | **0.5.0-beta.24** | Windows and Fedora. [Build from source](#build-and-further-documentation) · [Beta.23 package checks](docs/VERIFICATION.md#beta23-local-handoff) |
 
 **Windows beta.16** adds separate text-only and screenshot actions, a redesigned
 Settings window and smaller Windows packages. The `README.txt` release asset is
@@ -32,7 +32,7 @@ download. See the [beta.16 release notes](docs/releases/v0.5.0-beta.16.md) and
 
 The public downloads above are for Windows. On **Fedora 44 x86-64**, build
 the RPM from this checkout. You will find it in `desktop/dist/`. If you
-already have the local beta.23 RPM, go straight to Fedora setup. One package
+already have a local RPM, go straight to Fedora setup. One package
 runs on both KDE Plasma and Hyprland Wayland. [Build the RPM](docs/PUBLISHING.md#linux-rpm) · [Fedora setup](#fedora-44-x86-64-on-wayland)
 
 ## Quick start
@@ -72,7 +72,7 @@ file. See [setup and migration](docs/USER_GUIDE.md#setup-and-migration) and
 ### Fedora 44 x86-64 on Wayland
 
 1. Close SC. From the folder containing the local package, run
-   `sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm`. Launch **SC** from the
+   `sudo dnf install ./SC-v0.5.0-beta.24-x86_64.rpm`. Launch **SC** from the
    application menu.
 2. Choose a service, enter its API key and select **Save**. On Plasma, follow
    KDE's prompt to create or unlock the wallet. An existing Linux profile uses

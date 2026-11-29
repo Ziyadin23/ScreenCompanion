@@ -1,6 +1,6 @@
 # SC user guide
 
-This guide covers the beta.23 candidate for Fedora and Windows. The latest
+This guide covers the beta.24 candidate for Fedora and Windows. The latest
 public Windows beta is v0.5.0-beta.16. For the controls in that download,
 see the [published Windows guide](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.5.0-beta.16/docs/USER_GUIDE.md)
 and [beta.16 release notes](releases/v0.5.0-beta.16.md). Earlier releases have
@@ -13,7 +13,7 @@ screen-sharing portal and KWallet. On Hyprland, install the matching portal and
 GNOME Keyring. The Hyprland portal comes from a separate Fedora repository.
 
 Close any running copy of SC. In the folder containing the local RPM, run
-`sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm`. Open **SC** from the
+`sudo dnf install ./SC-v0.5.0-beta.24-x86_64.rpm`. Open **SC** from the
 application menu, choose your API service, enter its key and select **Save**.
 To see a sample before connecting a service, [try the offline example](#try-the-offline-example).
 If Plasma asks to create or unlock a wallet, follow the KWallet prompt.
@@ -131,8 +131,8 @@ closed, Escape and Cancel exit setup while it is idle. Setup stays open during
 Save so it can finish or show an error.
 
 1. Close any running copy of SC. Choose the installer or portable ZIP for
-   your version. For local beta.23, run `SC-Setup-v0.5.0-beta.23.exe` or
-   extract and run `SC-v0.5.0-beta.23.exe`. The public beta.16 files have
+   your version. For local beta.24, run `SC-Setup-v0.5.0-beta.24.exe` or
+   extract and run `SC-v0.5.0-beta.24.exe`. The public beta.16 files have
    `beta.16` in their names. The installer creates Desktop and Start menu
    shortcuts for your account and works without administrator rights. The ZIP
    includes the portable EXE and `README.txt`. Both editions include their

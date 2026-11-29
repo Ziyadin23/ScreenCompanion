@@ -2,7 +2,7 @@
 
 ## Source and release status
 
-The current source version is **0.5.0-beta.23**.
+The current source version is **0.5.0-beta.24**.
 Use the package manifest for the source version and the release table for
 public downloads. [Manifest](../desktop/package.json) · [Release status](../README.md#release-status)
 
@@ -140,7 +140,7 @@ npm --prefix desktop run verify
 npm --prefix desktop run package:rpm
 ```
 
-For beta.23, the output is `desktop/dist/SC-v0.5.0-beta.23-x86_64.rpm`.
+For beta.24, the output is `desktop/dist/SC-v0.5.0-beta.24-x86_64.rpm`.
 The packaging command checks the production entry points and the exclusion of
 `out/preview`. To test that exclusion against a built preview, run
 `npm --prefix desktop run preview:astryx -- build` before packaging.

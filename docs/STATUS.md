@@ -1,9 +1,12 @@
 # SC project status
 
-Snapshot updated **2026-11-29 UTC**. Application source is **0.5.0-beta.23**.
+Snapshot updated **2026-11-29 UTC**. Application source is **0.5.0-beta.24**.
 This candidate runs on Fedora and Windows. The latest public Windows beta is
 **v0.5.0-beta.16**. The latest stable release is the C# application
 **v0.4.14**. [Beta.23 PR #188](https://github.com/Ziyadin23/ScreenCompanion/pull/188) · [Public downloads](../README.md#release-status) · [Source manifest](../desktop/package.json)
+
+Beta.24 adds a fixed offline example to first-run Setup. Thorough stops before
+answering when an extracted option has missing or non-text content. [Try the example](USER_GUIDE.md#try-the-offline-example) · [Pipeline behavior](PIPELINE.md)
 
 Beta.23 adds KDE Plasma support to the local Fedora RPM. The app uses the
 system screen chooser, saves settings in the desktop wallet and exposes seven
@@ -60,8 +63,7 @@ Priorities below retain the inventory's proposed sequencing. A platform gate app
 
 ## Unfinished work
 
-Current product issues include an [offline first-run sample](https://github.com/Ziyadin23/ScreenCompanion/issues/173),
-a [standalone Windows ZIP readme](https://github.com/Ziyadin23/ScreenCompanion/issues/174),
+Current product issues include a [standalone Windows ZIP readme](https://github.com/Ziyadin23/ScreenCompanion/issues/174),
 [Windows update previews](https://github.com/Ziyadin23/ScreenCompanion/issues/175) and
 [service selection from a preview link](https://github.com/Ziyadin23/ScreenCompanion/issues/179).
 The [Linux tunnel test failure](https://github.com/Ziyadin23/ScreenCompanion/issues/169)
