@@ -20,6 +20,7 @@ own API key. Provider usage charges apply.
 
 | Edition | Version | Downloads and notes |
 | --- | --- | --- |
+| Latest published Fedora beta (44 x86-64) | **0.5.0-beta.23** | [RPM](https://github.com/Ziyadin23/ScreenCompanion/releases/download/fedora-v0.5.0-beta.23/SC-v0.5.0-beta.23-x86_64.rpm) · [Checksums](https://github.com/Ziyadin23/ScreenCompanion/releases/download/fedora-v0.5.0-beta.23/SHA256SUMS.txt) · [Release notes and licenses](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/fedora-v0.5.0-beta.23) |
 | Latest published Windows beta (Electron/TypeScript) | **v0.5.0-beta.16** | [Installer](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-Setup-v0.5.0-beta.16.exe) · [Portable ZIP](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-v0.5.0-beta.16.zip) · [Portable EXE](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-v0.5.0-beta.16.exe) · [Release notes and licenses](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/v0.5.0-beta.16) |
 | Latest stable (previous C# application) | **v0.4.14** | [EXE](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.4.14/SC-v0.4.14.exe) · [ZIP](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.4.14/SC-v0.4.14.zip) · [Release notes](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/v0.4.14) |
 | Local candidate source | **0.5.0-beta.23** | Windows and Fedora. [Build from source](#build-and-further-documentation) · [Verified local packages](docs/VERIFICATION.md#beta23-local-handoff) |
@@ -30,10 +31,9 @@ the original file inside the portable ZIP. It still lists beta.6 as the public
 download. See the [beta.16 release notes](docs/releases/v0.5.0-beta.16.md) and
 [previous beta.6 release notes](docs/releases/v0.5.0-beta.6.md).
 
-The public downloads above are for Windows. On **Fedora 44 x86-64**, build
-the RPM from this checkout. You will find it in `desktop/dist/`. If you
-already have the local beta.23 RPM, go straight to Fedora setup. One package
-runs on both KDE Plasma and Hyprland Wayland. [Build the RPM](docs/PUBLISHING.md#linux-rpm) · [Fedora setup](#fedora-44-x86-64-on-wayland)
+The **Fedora 44 x86-64** RPM runs on KDE Plasma and Hyprland on Wayland.
+The release notes include the package verification and installation commands.
+[Fedora release notes](docs/releases/fedora-v0.5.0-beta.23.md) · [Fedora setup](#fedora-44-x86-64-on-wayland)
 
 ## Quick start
 
@@ -71,7 +71,7 @@ file. See [setup and migration](docs/USER_GUIDE.md#setup-and-migration) and
 
 ### Fedora 44 x86-64 on Wayland
 
-1. Close SC. From the folder containing the local package, run
+1. Download the published Fedora RPM above and close SC. From the download folder, run
    `sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm`. Launch **SC** from the
    application menu.
 2. Choose a service, enter its API key and select **Save**. On Plasma, follow

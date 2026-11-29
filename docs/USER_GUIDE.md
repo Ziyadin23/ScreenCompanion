@@ -12,7 +12,9 @@ Use a Fedora 44 x86-64 Wayland session with PipeWire. On Plasma, SC uses the KDE
 screen-sharing portal and KWallet. On Hyprland, install the matching portal and
 GNOME Keyring. The Hyprland portal comes from a separate Fedora repository.
 
-Close any running copy of SC. In the folder containing the local RPM, run
+Download the Fedora beta.23 RPM and its checksum list. [Fedora release and checksum instructions](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/fedora-v0.5.0-beta.23)
+
+Close any running copy of SC. In the folder containing the downloaded RPM, run
 `sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm`. Open **SC** from the
 application menu, choose your API service, enter its key and select **Save**.
 Starting with beta.24, you can [try the offline example](#try-the-offline-example) before connecting a service.
