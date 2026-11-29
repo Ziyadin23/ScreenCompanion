@@ -15,7 +15,7 @@ GNOME Keyring. The Hyprland portal comes from a separate Fedora repository.
 Close any running copy of SC. In the folder containing the local RPM, run
 `sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm`. Open **SC** from the
 application menu, choose your API service, enter its key and select **Save**.
-To see a sample before connecting a service, [try the offline example](#try-the-offline-example).
+Starting with beta.24, you can [try the offline example](#try-the-offline-example) before connecting a service.
 If Plasma asks to create or unlock a wallet, follow the KWallet prompt.
 Setup saves the key without sending a model request. [Build the Fedora RPM](PUBLISHING.md#linux-rpm)
 

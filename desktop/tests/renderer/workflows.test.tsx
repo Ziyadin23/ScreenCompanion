@@ -1192,7 +1192,9 @@ describe('service and key setup', () => {
     const title = screen.getByRole('heading', { name: 'Offline example' });
     expect(document.activeElement).toBe(title);
     expect(screen.queryByLabelText('DeepSeek API key')).toBeNull();
-    await user.keyboard('{Escape}');
+    await user.keyboard('{Escape>}');
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'API service' }), { key: 'Escape', repeat: true });
+    await user.keyboard('{/Escape}');
     expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'API service' }));
     expect(screen.getByLabelText<HTMLInputElement>('DeepSeek API key').value).toBe('synthetic-draft');
 
