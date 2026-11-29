@@ -1179,6 +1179,31 @@ describe('production Settings save overlap', () => {
 });
 
 describe('service and key setup', () => {
+  it('keeps the service and key draft when leaving the example without sending bridge commands', async () => {
+    const driver = fixture({ surface: 'setup' });
+    const user = userEvent.setup();
+    render(<App />);
+    const service = await screen.findByRole('combobox', { name: 'API service' });
+    await user.click(service);
+    await user.click(screen.getByRole('option', { name: 'DeepSeek' }));
+    await user.type(screen.getByLabelText('DeepSeek API key'), 'synthetic-draft');
+
+    await user.click(screen.getByRole('button', { name: 'Try an example' }));
+    const title = screen.getByRole('heading', { name: 'Offline example' });
+    expect(document.activeElement).toBe(title);
+    expect(screen.queryByLabelText('DeepSeek API key')).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'API service' }));
+    expect(screen.getByLabelText<HTMLInputElement>('DeepSeek API key').value).toBe('synthetic-draft');
+
+    expect(driver.api.command).not.toHaveBeenCalled();
+    expect(driver.api.setup).not.toHaveBeenCalled();
+    expect(driver.api.update).not.toHaveBeenCalled();
+    expect(driver.api.saveSettings).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(driver.api.setup).toHaveBeenCalledExactlyOnceWith({ provider: 'DeepSeek', apiKey: 'synthetic-draft' });
+  });
+
   it('closes the service menu before idle Escape exits setup', async () => {
     const driver = fixture({ surface: 'setup' });
     const user = userEvent.setup();

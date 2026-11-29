@@ -37,6 +37,40 @@ test('loads decorative SC artwork in setup and Settings headers', async ({ page 
   }
 });
 
+for (const platform of ['windows', 'linux'] as const) {
+  test(`shows the fixed example offline in compact ${platform} setup`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 320, height: 420 });
+    await openSetup(page, platform, false, baseURL!);
+    const key = page.getByTestId('setup-key');
+    await expect(key).toHaveValue('');
+    const requests: string[] = [];
+    page.on('request', (request) => { requests.push(request.resourceType()); });
+    await context.setOffline(true);
+
+    const example = page.getByRole('button', { name: 'Try an example' });
+    await expect(example).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('combobox', { name: 'API service' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(example).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Offline example' })).toBeFocused();
+    for (const line of ['Find the value of x', '2x + 6 = 14', 'x = 4', 'Subtract 6 from both sides, then divide by 2.']) {
+      await expect(page.getByText(line, { exact: true })).toBeInViewport({ ratio: 1 });
+    }
+
+    const back = page.getByRole('button', { name: 'Back to setup' });
+    await page.keyboard.press('Tab');
+    await expect(back).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(key).toHaveValue('');
+    await example.click();
+    await back.click();
+    await expect(page.getByRole('combobox', { name: 'API service' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+    expect(requests).toEqual([]);
+  });
+}
+
 for (const viewport of [{ width: 560, height: 480 }, { width: 320, height: 420 }]) {
   for (const platform of ['windows', 'linux'] as const) {
     for (const legacyNotice of [false, true]) {

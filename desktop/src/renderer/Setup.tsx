@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { Text, Heading } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -13,6 +13,7 @@ export function Setup({ legacyNotice, platform, onCommand }: { legacyNotice: boo
   const [provider, setProvider] = useState<ApiProvider>('OpenAI');
   const [key, setKey] = useState('');
   const [showKey, setShowKey] = useState(false);
+  const [showExample, setShowExample] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ type: 'key' | 'save'; message: string } | null>(null);
   const keyError = error?.type === 'key' ? error.message : '';
@@ -21,7 +22,11 @@ export function Setup({ legacyNotice, platform, onCommand }: { legacyNotice: boo
   const alive = useRef(true);
   const keyInput = useRef<HTMLInputElement>(null);
   const keyGroup = useRef<HTMLDivElement>(null);
+  const exampleHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useLayoutEffect(() => {
+    if (showExample) exampleHeading.current?.focus();
+  }, [showExample]);
   const cancel = useCallback(() => {
     if (!pending.current) onCommand({ type: 'exit' });
   }, [onCommand]);
@@ -29,11 +34,12 @@ export function Setup({ legacyNotice, platform, onCommand }: { legacyNotice: boo
     function keyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.isComposing || event.key !== 'Escape') return;
       event.preventDefault();
-      cancel();
+      if (showExample) setShowExample(false);
+      else cancel();
     }
     document.addEventListener('keydown', keyDown);
     return () => document.removeEventListener('keydown', keyDown);
-  }, [cancel]);
+  }, [cancel, showExample]);
   const service = provider === 'Gemini' ? 'Google Gemini' : provider;
   function revealKeyGroup() {
     keyGroup.current?.scrollIntoView?.({ block: 'nearest' });
@@ -59,11 +65,31 @@ export function Setup({ legacyNotice, platform, onCommand }: { legacyNotice: boo
     <HStack as="header" className="dialog-header">
       <HStack gap={3}><img className="app-mark" src={appIcon} alt="" /><Heading level={1}>Set up SC</Heading></HStack>
     </HStack>
-    <form noValidate onSubmit={(event) => { event.preventDefault(); void save(); }}>
+    {showExample ? <>
+      <VStack className="setup-content" gap={4}>
+        <Heading level={2} tabIndex={-1} ref={exampleHeading}>Offline example</Heading>
+        <VStack gap={2}>
+          <Heading level={3}>Question</Heading>
+          <Text as="p">Find the value of x</Text>
+          <Text as="p">2x + 6 = 14</Text>
+        </VStack>
+        <VStack gap={2}>
+          <Heading level={3}>Answer</Heading>
+          <Text as="p" weight="semibold">x = 4</Text>
+          <Text as="p">Subtract 6 from both sides, then divide by 2.</Text>
+        </VStack>
+      </VStack>
+      <HStack as="footer" className="dialog-footer">
+        <Button label="Back to setup" variant="secondary" onClick={() => setShowExample(false)} />
+      </HStack>
+    </> : <form noValidate onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <VStack className="setup-content" gap={4} aria-busy={saving}>
         <VStack gap={2}>
           <Heading level={2}>Connect your service</Heading>
           <Text as="p" type="supporting">Choose your service and enter its API key to get started.</Text>
+          <HStack>
+            <Button label="Try an example" variant="secondary" isDisabled={saving} onClick={() => setShowExample(true)} />
+          </HStack>
         </VStack>
         <VStack ref={keyGroup} gap={3}>
           <Choice id="setup-service" label="API service" value={provider} options={PROVIDERS} disabled={saving} autoFocus inlineList
@@ -94,6 +120,6 @@ export function Setup({ legacyNotice, platform, onCommand }: { legacyNotice: boo
         <Button label={saving ? 'Saving…' : 'Save'} variant="primary" type="submit" isDisabled={saving} />
         <Button label="Cancel" variant="ghost" isDisabled={saving} onClick={cancel} />
       </HStack>
-    </form>
+    </form>}
   </VStack>;
 }
