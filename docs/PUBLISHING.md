@@ -40,7 +40,7 @@ The verified Windows beta.17 was built from
 `c7635e51aeef3d9a9aae312635adf1f0614084ec`.
 [Beta.17 local transfer and hashes](VERIFICATION.md#beta17-windows-panel-sizing-2026-11-24)
 
-Windows beta.16 is the latest public prerelease. It uses the installer, portable EXE and two-file ZIP qualified on Windows 11 x64. The separate `README.txt` asset matches the file inside the ZIP byte for byte. Both contain the prepublication snapshot that lists beta.6 as the public download. The [beta.16 release notes](releases/v0.5.0-beta.16.md) describe the published files and [Windows qualification](VERIFICATION.md#beta16-windows-qualification-2026-11-22).
+Windows beta.16 is the latest public Windows prerelease. It uses the installer, portable EXE and two-file ZIP qualified on Windows 11 x64. The separate `README.txt` asset matches the file inside the ZIP byte for byte. Both contain the prepublication snapshot that lists beta.6 as the public download. The [beta.16 release notes](releases/v0.5.0-beta.16.md) describe the published files and [Windows qualification](VERIFICATION.md#beta16-windows-qualification-2026-11-22).
 
 The [beta.16 tag](https://github.com/Ziyadin23/ScreenCompanion/tree/v0.5.0-beta.16) identifies the verified application inputs. The separate release notice adds the license terms and credits for the portable Elevate helper to the notice embedded in the verified packages. It matches the [supplemental notice at `ca860d3`](https://github.com/Ziyadin23/ScreenCompanion/blob/ca860d3d6d9a702c7c6f752df597f9372dcebc99/THIRD_PARTY_NOTICES.txt). Keep the separate notice and SC license with redistributed portable copies. The [third-party source archive](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/ThirdPartySources-v0.5.0-beta.16.zip) includes the corresponding Windows helper source and installer build inputs.
 
@@ -154,7 +154,8 @@ native startup error dialog's Copy action. The desktop identity is
 desktop launch, portal monitor selection and full-resolution capture, keyring
 failure/recovery, compositor bindings, duplicate launch, package upgrade and
 recording visibility in isolated environments. Source and portable tests do not
-establish these results. No Linux RPM is published yet.
+establish these results. The first public Fedora RPM is beta.23, published
+on 29 November 2026 from `c2cdc53`. [Release and assets](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/fedora-v0.5.0-beta.23)
 
 For a Fedora-only prerelease, tag the package's source revision as
 `fedora-v<version>`. Leave the GitHub **Latest release** flag off. Upload the
