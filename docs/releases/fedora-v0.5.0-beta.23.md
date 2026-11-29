@@ -5,6 +5,9 @@ You can ask a typed question or choose a monitor to share with your AI service.
 
 ## Install or update
 
+On Hyprland, set up the repository that provides
+`xdg-desktop-portal-hyprland` before installing SC. [Fedora setup and controls](https://github.com/Ziyadin23/ScreenCompanion/blob/e2f72a8595dca132e6d1de73ee1fc6660017e108/docs/USER_GUIDE.md#linux-setup-and-controls)
+
 1. Download `SC-v0.5.0-beta.23-x86_64.rpm` and `SHA256SUMS.txt` into the
    same folder. Close any running copy of SC.
 2. From that folder, check the package and install it.
