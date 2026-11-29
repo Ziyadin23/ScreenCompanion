@@ -475,9 +475,12 @@ describe('answer and temporary input', () => {
     const driver = fixture({ surface: 'input' }); const user = userEvent.setup();
     driver.api.command.mockResolvedValue(); render(<App />);
     const input = await screen.findByRole('textbox', { name: 'Question' });
+    await waitFor(() => expect(document.activeElement).toBe(input));
     fireEvent.change(input, { target: { value: draft } });
     for (const [label, type] of [['Capture screen', 'capture'], ['Question', 'showInput'], ['Settings', 'settings'], ['Hide', 'toggleVisibility'], ['Exit', 'exit']]) {
-      screen.getByRole('button', { name: label }).focus();
+      const button = screen.getByRole('button', { name: label });
+      button.focus();
+      expect(document.activeElement).toBe(button);
       await user.keyboard('{Enter}');
       expect(driver.api.command.mock.calls.at(-1)).toEqual([{ type }]);
       expect((input as HTMLInputElement).value).toBe(draft);
