@@ -1,32 +1,35 @@
 # SC user guide
 
-This guide covers the Windows beta.16 controls and the Linux source port. See the [Windows downloads](../README.md#release-status) and [beta.16 release notes](releases/v0.5.0-beta.16.md). Earlier releases have versioned guides for [Windows beta.6](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.5.0-beta.6/docs/USER_GUIDE.md) and the [stable C# v0.4.14](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.4.14/docs/USER_GUIDE.md).
+This guide covers the beta.23 candidate for Fedora and Windows. The latest
+public Windows beta is v0.5.0-beta.16. For the controls in that download,
+see the [published Windows guide](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.5.0-beta.16/docs/USER_GUIDE.md)
+and [beta.16 release notes](releases/v0.5.0-beta.16.md). Earlier releases have
+versioned guides for [Windows beta.6](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.5.0-beta.6/docs/USER_GUIDE.md) and the [stable C# v0.4.14](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.4.14/docs/USER_GUIDE.md).
 
 ## Linux setup and controls
 
-The Linux port targets Fedora 44 x86-64, Hyprland on Wayland, PipeWire and
-`xdg-desktop-portal-hyprland`. The installed beta.19 passed capture and
-cancellation through the Hyprland chooser on one synthetic output. Physical
-multi-monitor qualification remains open. Fedora container install, reinstall and
-removal passed with the Hyprland repository enabled. Fedora 44 base repositories
-do not provide the Hyprland portal package: install Hyprland and its matching
-portal from a trusted repository before installing SC. The test used the
-third-party sdegler/hyprland COPR already configured on the development machine.
-Other Linux desktops and package formats are not qualified. An
-unlocked Secret Service keyring is required; SC refuses insecure `basic_text`
-storage. Setup shows the unlock instruction with the API key field. If saved
-settings cannot be opened, dismiss the message, start or unlock the keyring,
-and restart SC. Existing bytes are retained. If the first Setup save fails,
-start or unlock the keyring and select **Save** again. If Save still fails,
-restart SC and enter your API key again. Linux uses
-`$XDG_CONFIG_HOME/SC/sc.linux.key` (normally `~/.config/SC/sc.linux.key`) and
-does not migrate Windows DPAPI files.
+Use a Fedora 44 x86-64 Wayland session with PipeWire. On Plasma, SC uses the KDE
+screen-sharing portal and KWallet. On Hyprland, install the matching portal and
+GNOME Keyring. The Hyprland portal comes from a separate Fedora repository.
 
-If portal capture fails on a multi-GPU or headless setup, the Hyprland portal's
-`screencopy { force_shm = true }` option can avoid DMA-BUF compatibility issues;
-restart that portal after changing its configuration. The captured frame uses
-its selected monitor's pixel dimensions and frame-local coordinates; global
-monitor offsets are not exposed by this capture path.
+Close any running copy of SC. In the folder containing the local RPM, run
+`sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm`. Open **SC** from the
+application menu, choose your API service, enter its key and select **Save**.
+If Plasma asks to create or unlock a wallet, follow the KWallet prompt.
+Setup saves the key without sending a model request. [Build the Fedora RPM](PUBLISHING.md#linux-rpm)
+
+SC uses the desktop's Secret Service to store the encryption key. On Fedora
+Plasma, KDE can create the wallet the first time you select **Save**. An
+existing wallet may ask you to unlock it. SC saves the encrypted settings in
+`$XDG_CONFIG_HOME/SC/sc.linux.key` (usually `~/.config/SC/sc.linux.key`).
+A profile created through the direct KWallet interface keeps its
+`sc.linux.kwallet6.key` file and continues to use that interface.
+
+If setup cannot save, open or unlock your desktop wallet and select **Save**
+again. If you dismissed the wallet prompt and Save still fails, close SC,
+reopen it and enter your key again. If SC cannot open existing settings after a desktop change, unlock
+the wallet where you first saved them and restart SC. You can reopen SC in
+the original desktop session to use that wallet.
 
 After setup, hover over the panel or focus its controls with the keyboard to reveal
 **Capture screen**, **Question**, **Settings**, **Hide** and **Exit**. Choose Capture screen, or use Ctrl+Enter / Send with screenshot from Question, then select one monitor in
@@ -34,11 +37,31 @@ the desktop screen-sharing prompt. SC allows up to two minutes for the prompt
 and initial video. Enter / Send in Question sends only text and does not open
 the portal. Cancellation or failure makes no provider request and retains the
 prior answer and any unsent question. SC hides its window while capturing, but
-SC windows can appear in recordings or screen shares; Linux does not provide a
-recording-exclusion guarantee. The panel controls work without a tray or
-Hyprland bindings. If you hide SC, reopen the installed app to show the
-existing window. SC keeps the unsent question or Settings edits on that
-window when you reopen it.
+SC windows can appear in recordings or screen shares. You can use the panel
+controls before assigning keyboard shortcuts. To keep an unfinished question,
+hide SC and reopen it from the application menu. The running window restores
+the draft and keyboard focus. Opening Settings leaves the Question editor and
+clears its unsent text. Hiding Settings preserves its own unsaved edits.
+
+### KDE Plasma shortcuts
+
+1. Open **System Settings → Keyboard → Shortcuts**. If SC is missing, choose
+   **Add New → Application**, select the **SC** entry in the application list and confirm.
+2. Expand **Open Question**. Under **Custom shortcuts**, select **Add** and
+   press the keys you want to use. Select **Apply**.
+3. Assign keys to other actions as needed. **Question with screenshot** opens
+   Question, or sends the focused draft with a screenshot. **Show or hide SC**
+   restores the last surface. **Open Settings** opens the shared preferences.
+
+SC lists all seven actions under **Settings → Commands**. Use the same panel
+controls on Plasma and Windows to ask a question, read or copy the answer,
+and change its appearance. KWin controls window placement on Plasma. Resize
+the floating panel from an edge or corner to set a preferred size. SC saves the width
+and height in logical pixels in `$XDG_CONFIG_HOME/SC/window-size.plasma.json`
+(usually `~/.config/SC/window-size.plasma.json`). Returning from Settings or
+restarting SC restores the saved size within the available display area.
+
+### Hyprland bindings
 
 To bind Ctrl+Alt+Space to screen capture and Ctrl+Enter to Question with screenshot,
 use the example that matches your Hyprland configuration file.
@@ -79,7 +102,9 @@ yourself under a tiling rule, Back and Save return it to floating. A size rule
 applied when the panel reopens preserves your saved dimensions. Hyprland sets
 the size of tiled or fullscreen windows. Question grows a short floating panel
 to 180 logical pixels high when space allows. Escape restores the answer size.
-Update by manually installing a newer Linux RPM.
+Install a newer Linux RPM to update. If Hyprland capture fails on a multi-GPU
+or headless setup, try the portal option `screencopy { force_shm = true }`
+and restart the Hyprland portal. [Linux capture verification](VERIFICATION.md#linux-port-status)
 
 ## Setup and migration
 
@@ -94,7 +119,13 @@ Escape closes an open service menu first. With the menu
 closed, Escape and Cancel exit setup while it is idle. Setup stays open during
 Save so it can finish or show an error.
 
-1. Close any running copy of SC. Run `SC-Setup-v0.5.0-beta.16.exe` to install it for your Windows account, then use its Desktop or Start menu shortcut. Installation works without administrator rights. For a portable copy, run `SC-v0.5.0-beta.16.exe` or extract it from the ZIP. The ZIP includes the EXE and the original `README.txt` from before publication. Both editions include their runtime. See [Windows downloads](../README.md#release-status) or [build from source](../README.md#build-and-further-documentation).
+1. Close any running copy of SC. Choose the installer or portable ZIP for
+   your version. For local beta.23, run `SC-Setup-v0.5.0-beta.23.exe` or
+   extract and run `SC-v0.5.0-beta.23.exe`. The public beta.16 files have
+   `beta.16` in their names. The installer creates Desktop and Start menu
+   shortcuts for your account and works without administrator rights. The ZIP
+   includes the portable EXE and `README.txt`. Both editions include their
+   runtime. [Public Windows downloads](../README.md#release-status) · [Build from source](../README.md#build-and-further-documentation)
 2. Launch installed SC from its shortcut, or double-click the portable EXE. On first launch, choose your **API service**, enter that service's API key and click **Save**. There is no app password and setup makes no model request or account-access check. SC saves the selected service's default models. Open **Settings → Models & API** to change models, pipeline or keys later. Internet access, model access and any required credits must be available on your selected provider account.
 3. On later launches in the same Windows account, the app loads the encrypted key automatically. The saved key and settings are in `%LOCALAPPDATA%\SC\sc.user.key`, protected for that Windows account. SC copies the encrypted key and settings from the old `%LOCALAPPDATA%\ScreenCompanion\screencompanion.user.key` location on its first launch when no SC vault exists; the original is retained. Replacing the EXE on the same PC keeps them. A different Windows account or PC needs its own key setup. Older password-protected `screencompanion.key` files are left untouched; enter the API key once in this version, then reapply any old custom settings you need.
 4. Commands appear after setup. Older settings without the help marker show them on startup until an explicit Settings Save persists the marker; loading alone never rewrites the vault. Later launches start hidden with no saved answer. Press **Ctrl+Enter** to open temporary question input, then Enter or **Send** to send text only. While the question field has focus, **Ctrl+Enter** or **Send with screenshot** captures the monitor containing the panel once at send time and includes it with your text. Esc returns to the answer. The typed question determines the task; no screen is captured for a text-only send.
@@ -154,7 +185,12 @@ Back returns to the answer even if a saved shortcut is occupied. When the saved 
 
 ## Application updates
 
-Installed SC checks GitHub Releases at startup. Open **Settings → Updates** to
+On Fedora, close SC and install the newer RPM with DNF. Use the installation
+command in the Fedora setup instructions with the name of the new package.
+Reopen **SC** from the application menu. Your saved settings use the same
+desktop keyring. [Fedora setup](#linux-setup-and-controls)
+
+The installed Windows edition checks GitHub Releases at startup. Open **Settings → Updates** to
 check again, choose **Download update**, then **Restart and install**. Download
 progress and failures appear in that page without replacing the last answer.
 Installation is blocked while a model request, settings save or color picker is

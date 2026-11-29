@@ -100,11 +100,19 @@ bridge, independently of Electron:
 npm --prefix desktop run preview:astryx
 ```
 
-Open `http://127.0.0.1:43155/` for Settings or add `?surface=setup` for setup.
-Add `&platform=linux` to inspect Linux notices. Use only synthetic input: this
-preview does not store keys, capture a screen, call a provider or run an updater.
-Save/Back operate on its in-memory draft; reload restores the fixture. The review
-toolbar opens Settings and setup.
+Open a preview for the desktop you want to check. In Settings, **Commands**
+lists the Windows bindings or shows Linux shortcut help with copyable commands.
+To record a Windows binding, open **Answer & shortcuts → Keyboard shortcuts**.
+
+| Desktop | Settings | First-run setup |
+| --- | --- | --- |
+| Windows | [Windows Settings](http://127.0.0.1:43155/) | [Windows setup](http://127.0.0.1:43155/?surface=setup) |
+| KDE Plasma | [Plasma Settings](http://127.0.0.1:43155/?platform=linux&desktop=plasma) | [Plasma setup](http://127.0.0.1:43155/?surface=setup&platform=linux&desktop=plasma) |
+| Hyprland | [Hyprland Settings](http://127.0.0.1:43155/?platform=linux&desktop=hyprland) | [Hyprland setup](http://127.0.0.1:43155/?surface=setup&platform=linux&desktop=hyprland) |
+
+Use synthetic input. The preview keeps its draft in memory. Reloading restores
+the fixture. Screen capture, provider calls and installed updates require the
+application.
 
 | Panel | Local preview |
 | --- | --- |
@@ -206,11 +214,21 @@ The [2026-11-03 beta.7 full matrix](../docs/VERIFICATION.md#windows-full-ui-matr
 passed all 37 cases in one run, with no skips or retries, exit 0.
 
 The Windows runner rejects non-Windows hosts. Linux GUI checks run only in an
-isolated headless compositor with synthetic data and an isolated profile; target
-qualification requires Hyprland. Record those results separately. Earlier Windows UI results are preserved in [test-run history](../docs/history/test-runs.md#earlier-electron-ui-runs). Native UI cases exercise shortcuts, Settings Save/Back, owned color-dialog visibility, Alt-drag, resizing, copyable output and hover scrolling while JavaScript is busy.
+isolated compositor with synthetic data and an isolated profile. Use KWin,
+the KDE portal and KWallet for Plasma qualification. Use Hyprland, its portal
+and Secret Service for Hyprland qualification. Record which compositor,
+screen-sharing backend and wallet each run exercised. Earlier Windows UI results are preserved in [test-run history](../docs/history/test-runs.md#earlier-electron-ui-runs). Native UI cases exercise shortcuts, Settings Save/Back, owned color-dialog visibility, Alt-drag, resizing, copyable output and hover scrolling while JavaScript is busy.
 Synthetic mode makes no model request and cannot load a real vault or capture.
 Close other SC instances before shortcut/native tests; clean up all test-owned
 windows, hooks, hotkeys and temporary vaults.
+
+For an installed Plasma check, start with an empty test profile. Select
+**Save** in Setup and complete KDE's wallet prompt. Restart SC and check that
+the profile reopens. In **System Settings → Keyboard → Shortcuts**, add SC,
+assign **Open Question** and press the assigned keys while another test window
+has focus. For screen sharing, put a different test image on each virtual
+display. Check the selected image and size, then cancel a new request and
+check that the provider received nothing. [Plasma verification](../docs/VERIFICATION.md#kde-plasma-beta23)
 
 Every resize edge on answer/input and the Settings competing-shortcut workflow
 have single-monitor Windows 11 evidence in the dated map above; they belong to

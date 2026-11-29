@@ -6,7 +6,7 @@ import { applyModelEdits, screenModelError } from '../contracts/model-selection'
 import { applyPreferenceEdits, customInstructionError } from '../contracts/settings-preferences';
 import { applyModelPipelineUpdates, rememberModelPipeline } from '../contracts/model-pipelines';
 import { commandsText, SHORTCUT_FIELDS, shortcutsByAction } from '../contracts/shortcut-display';
-import { LINUX_SHORTCUT_HELP } from '../contracts/linux-actions';
+import { linuxCaptureTestText, linuxShortcutHelp } from '../contracts/linux-actions';
 import { ShortcutRestoreError } from '../platform/shortcuts';
 import { PipelineFailure } from '../pipeline/trace';
 import { AppError, type Diagnostics } from './diagnostics';
@@ -28,6 +28,7 @@ export interface ControllerDependencies {
   validateSettings(settings: VaultData): void; version: string;
   mode?: 'production' | 'captureTest' | 'synthetic'; captureDelayMs?: number;
   platformName?: 'windows' | 'linux';
+  linuxDesktop?: AppState['linuxDesktop'];
   executableDirectory?: string; defaultPipelineMode?: PipelineMode;
 }
 type SettingsValues = SettingsDraft['values'];
@@ -83,6 +84,7 @@ export class ApplicationController {
       appearance: { ...defaults.Appearance }, shortcuts: shortcutsByAction(defaults), captureProtection: 'Failed',
       version: deps.version, setupLegacyNotice: false, updates: disabledUpdates(), settingsSession: 0, settingsRevision: 0, settingsFocusRevision: 0, settingsDirty: false, settingsSaving: false,
       settingsKeyPresence: null, settingsModels: null, settingsModelPipelines: null, shortcutRecovery: null };
+    if (this.state.platform === 'linux' && deps.linuxDesktop) this.state.linuxDesktop = deps.linuxDesktop;
   }
   getState(): AppState { return structuredClone(this.state); }
   setUpdateState(state: UpdateState): void { this.state.updates = { ...state }; this.publish(); }
@@ -124,34 +126,42 @@ export class ApplicationController {
         const notice = await this.deps.store.legacyPasswordVaultExists(this.deps.executableDirectory);
         if (this.exiting) return;
         this.vaultState = 'missing'; this.state.setupLegacyNotice = notice;
-        this.state.surface = 'setup'; this.state.visible = true; this.publish(); return;
+        this.state.surface = 'setup'; this.state.visible = true;
+        if (this.state.platform === 'linux' && this.pendingActivation) this.restore();
+        this.deps.platform.startActionDispatch?.(this.onAction);
+        this.publish();
+        return;
       }
       this.vaultState = 'loaded';
       await this.completeInitialization();
     } catch (error) { this.vaultState = 'failed'; throw error; }
   }
   private async completeInitialization(showCommands = false): Promise<void> {
-    if (!this.settings) return;
-    try { await this.deps.platform.applyShortcuts(this.settings, false, this.onAction); }
+    const settings = this.settings;
+    if (!settings) return;
+    try { await this.deps.platform.applyShortcuts(settings, false, this.onAction); }
     catch (error) {
-      const defaults = defaultSettings(this.settings.ApiKey);
+      if (this.exiting) return;
+      const defaults = defaultSettings(settings.ApiKey);
       await this.deps.platform.applyShortcuts(defaults, false, this.onAction);
-      for (const { field } of SHORTCUT_FIELDS) this.settings[field] = defaults[field];
+      if (this.exiting) return;
+      for (const { field } of SHORTCUT_FIELDS) settings[field] = defaults[field];
       this.state.error = this.deps.diagnostics.failure('Shortcuts', error);
     }
+    if (this.exiting) return;
     this.detachWheel = this.deps.platform.attachPanel(this.deps.host.panelHandle(), delta => this.deps.host.scroll(delta));
     this.state.ready = true; this.state.surface = 'answer';
-    this.state.appearance = { ...this.settings.Appearance }; this.state.shortcuts = shortcutsByAction(this.settings);
-    if (!this.settings.CommandsShown || showCommands) {
-      this.settings.CommandsShown = true;
-      this.state.answer = this.state.platform === 'linux' ? LINUX_SHORTCUT_HELP : commandsText(this.state.shortcuts);
-      this.state.visible = true;
+    this.state.appearance = { ...settings.Appearance }; this.state.shortcuts = shortcutsByAction(settings);
+    if (!settings.CommandsShown || showCommands) {
+      settings.CommandsShown = true;
+      this.state.answer = this.state.platform === 'linux' ? linuxShortcutHelp(this.state.linuxDesktop) : commandsText(this.state.shortcuts);
+      if (this.state.platform !== 'linux' || !this.hiddenByUser) this.state.visible = true;
     }
-    if (this.state.platform === 'linux' && !this.state.visible) { this.state.visible = true; this.state.surface = 'input'; }
+    if (this.state.platform === 'linux' && !this.state.visible && !this.hiddenByUser) { this.state.visible = true; this.state.surface = 'input'; }
     this.deps.diagnostics.event('READY');
     if (this.pendingActivation) this.restore();
     this.publish();
-    this.deps.platform.ready?.();
+    this.deps.platform.startActionDispatch?.(this.onAction);
   }
   async setup(request: SetupRequest): Promise<void> {
     if (this.settings || this.exiting) return;
@@ -175,6 +185,14 @@ export class ApplicationController {
   restore(): void {
     if (this.exiting) return;
     if (!this.state.ready) {
+      if (this.state.platform === 'linux' && (this.vaultState === 'missing' || this.vaultState === 'saving')) {
+        this.pendingActivation = false;
+        this.hiddenByUser = false;
+        this.state.visible = true;
+        this.publish();
+        this.deps.host.activate?.();
+        return;
+      }
       this.pendingActivation = true;
       if (this.vaultState === 'missing') { this.state.visible = true; this.publish(); }
       return;
@@ -209,7 +227,7 @@ export class ApplicationController {
     if (this.exiting) return;
     if (command.type === 'exit') { this.beginShutdown(); this.deps.host.exit(); return; }
     if (this.state.updates.status === 'installing') return;
-    if (!this.state.ready && this.vaultState !== 'missing') {
+    if (!this.state.ready && this.vaultState !== 'missing' && !(this.state.platform === 'linux' && this.vaultState === 'saving')) {
       if (command.type === 'toggleVisibility') this.pendingActivation = true;
       return;
     }
@@ -476,6 +494,7 @@ export class ApplicationController {
     return 'clear-question';
   }
   captureTestText(): string {
+    if (this.state.platform === 'linux') return linuxCaptureTestText(this.state.linuxDesktop);
     return `CAPTURE EXCLUSION TEST\n\nVerify this panel using an entire-monitor recording or received stream. Capture exclusion is best effort.\n\nWindows status: ${this.state.captureProtection}.\n\nCtrl+/ hides or shows. Ctrl+Alt+T closes or reopens. Ctrl+Backspace exits.`;
   }
   /** Used by preload handlers; subscriptions remain owned by the host. */

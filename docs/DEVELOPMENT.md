@@ -160,7 +160,11 @@ From any checkout:
 git rev-parse --path-format=absolute --git-common-dir
 ```
 
-For this repository layout, the common `.git` directory identifies the primary checkout. Its parent is the private workspace holding `AGENTS.md`, `CODING_STANDARDS.md` and task-relevant `PROJECT_CONTEXT.md`. An arbitrary linked-worktree parent is not that workspace. Read existing guidance there before release, local beta delivery, VM or physical-device work.
+The common `.git` directory is inside the primary checkout. Go one directory
+above that checkout to find the private workspace and its `AGENTS.md`,
+`CODING_STANDARDS.md` and `PROJECT_CONTEXT.md`. This works from a linked
+worktree as well. Read the relevant guidance there before release, local beta
+delivery, VM or physical-device work.
 
 Keep private context, credentials, vaults, bundles, lab identifiers and recordings there, outside Git and release assets. If the private workspace is unavailable, public/portable work may continue; operations dependent on its state wait for the missing guidance. Do not create a replacement private context beside a worktree.
 

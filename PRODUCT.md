@@ -2,7 +2,12 @@
 
 ## Platform
 
-SC is a React/Electron desktop application for Windows 11 x64 and Fedora Hyprland Wayland. Its shared renderer uses web UI technology inside a desktop window; platform capture, shortcuts and secure storage retain native boundaries.
+SC runs on Windows 11 x64 and on Fedora 44 x86-64 with KDE Plasma or Hyprland
+on Wayland. Both editions use the same React/Electron interface for Setup,
+Question, Answer and Settings. Fedora uses the desktop's screen-sharing
+chooser and secure keyring. Users assign global shortcuts in Plasma System
+Settings or their Hyprland configuration. On Windows, users assign them in
+SC Settings. [Platform support](docs/VERIFICATION.md#platform-support)
 
 ## Product and users
 

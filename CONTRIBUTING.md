@@ -16,7 +16,9 @@ For a new task, open an issue describing the problem, intended outcome and how t
 verify it. Agree the scope before implementation.
 
 For a bug, include the SC version, OS, steps to reproduce, expected and actual
-behavior, and any diagnostic code/report ID. Prefer a small synthetic example.
+behavior, and any diagnostic code/report ID. For Fedora, include the release,
+desktop (KDE Plasma or Hyprland) and session type (Wayland or X11). For a
+shortcut problem, name the action and how you triggered it. Prefer a small synthetic example.
 Keep API keys, settings vaults, real question content, recordings and lab account
 details out of public issues, PRs and fixtures. Use only synthetic material in
 screenshots you attach.

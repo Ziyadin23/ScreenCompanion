@@ -442,6 +442,14 @@ describe('text-only question recovery', () => {
 });
 
 describe('answer and temporary input', () => {
+  it('describes the Plasma Capture test action and Escape without displaying Windows bindings', async () => {
+    fixture({ platform: 'linux', linuxDesktop: 'plasma', surface: 'captureTest' });
+    render(<App />);
+    const panel = await screen.findByTestId('answer-text');
+    expect(panel.textContent).toContain('Capture test shortcut');
+    expect(panel.textContent).toContain('Esc');
+    expect(panel.textContent).not.toMatch(/Windows|Ctrl\+/);
+  });
   it.each([
     ['Capture screen', { type: 'capture' }], ['Question', { type: 'showInput' }],
     ['Settings', { type: 'settings' }], ['Hide', { type: 'toggleVisibility' }], ['Exit', { type: 'exit' }]
@@ -467,9 +475,12 @@ describe('answer and temporary input', () => {
     const driver = fixture({ surface: 'input' }); const user = userEvent.setup();
     driver.api.command.mockResolvedValue(); render(<App />);
     const input = await screen.findByRole('textbox', { name: 'Question' });
+    await waitFor(() => expect(document.activeElement).toBe(input));
     fireEvent.change(input, { target: { value: draft } });
     for (const [label, type] of [['Capture screen', 'capture'], ['Question', 'showInput'], ['Settings', 'settings'], ['Hide', 'toggleVisibility'], ['Exit', 'exit']]) {
-      screen.getByRole('button', { name: label }).focus();
+      const button = screen.getByRole('button', { name: label });
+      button.focus();
+      expect(document.activeElement).toBe(button);
       await user.keyboard('{Enter}');
       expect(driver.api.command.mock.calls.at(-1)).toEqual([{ type }]);
       expect((input as HTMLInputElement).value).toBe(draft);
@@ -1741,6 +1752,40 @@ describe('settings drafts and protected controls', () => {
     tab('Answer & shortcuts'); tab('Commands');
     expect(screen.queryByText('Command copied.')).toBeNull();
     expect(screen.getByText('Unsaved changes')).toBeTruthy();
+  });
+  it('shows how to assign all seven Plasma actions and keeps the commands available for keyboard copy', async () => {
+    const driver = fixture({ platform: 'linux', linuxDesktop: 'plasma' });
+    render(<App />); await screen.findByTestId('answer-text'); await openSettings();
+    disclose('Keyboard shortcuts');
+    expect(screen.getByText(/System Settings → Keyboard → Shortcuts/).textContent).toContain('Add New → Application');
+    expect(screen.queryByRole('textbox', { name: 'Capture and answer shortcut' })).toBeNull();
+    tab('Commands');
+    expect(screen.getByText(/System Settings → Keyboard → Shortcuts/)).toBeTruthy();
+    expect(screen.queryByText(/Hyprland/)).toBeNull();
+    const actions = ['Capture and answer', 'Open Question', 'Question with screenshot', 'Open Settings', 'Show or hide SC', 'Capture test', 'Exit SC'];
+    for (const action of actions) {
+      expect(screen.getByRole('button', { name: `Copy command for ${action}` })).toBeTruthy();
+    }
+    const user = userEvent.setup();
+    screen.getByRole('tabpanel').focus();
+    for (const action of actions.slice(0, 3)) {
+      await user.tab();
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: `Copy command for ${action}` }));
+    }
+    driver.api.command.mockResolvedValue('copied');
+    await user.keyboard('{Enter}');
+    expect(driver.api.command).toHaveBeenLastCalledWith({ type: 'copyLinuxCommand', action: 'input-with-screenshot' });
+    expect(await screen.findByText('Command copied.')).toBeTruthy();
+  });
+  it('lets Plasma save app preferences when legacy shortcut values conflict', async () => {
+    const original = fixture().getState().shortcuts;
+    const driver = fixture({ platform: 'linux', linuxDesktop: 'plasma',
+      shortcuts: { ...original, capture: original.exit } });
+    render(<App />); await screen.findByTestId('answer-text'); await openSettings();
+    choose('Answer mode', 'Brief');
+    fireEvent.click(screen.getByTestId('settings-save'));
+    await screen.findByTestId('answer-text');
+    expect(driver.saved).toHaveLength(1);
   });
   it('uses the browser clipboard in the Linux preview and reports a denied write', async () => {
     userEvent.setup();

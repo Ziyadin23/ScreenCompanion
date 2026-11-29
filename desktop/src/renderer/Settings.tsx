@@ -11,7 +11,7 @@ import { DEFAULT_APPEARANCE, defaultModels, defaultSettings, PROVIDER_MODELS } f
 import { applyModelPipelineUpdates, modelPipeline, rememberModelPipeline, validModelPipelines } from '../contracts/model-pipelines';
 import { applyModelEdits, screenModelError } from '../contracts/model-selection';
 import { applyPreferenceEdits, customInstructionError } from '../contracts/settings-preferences';
-import { LINUX_ACTION_NAMES, LINUX_ACTIONS, LINUX_CONTROL_NOTICE, LINUX_SHORTCUT_HELP, linuxCommand } from '../contracts/linux-actions';
+import { LINUX_ACTION_NAMES, LINUX_ACTIONS, LINUX_CONTROL_NOTICE, PLASMA_ACTION_LABELS, PLASMA_SHORTCUT_GUIDANCE, linuxCommand, linuxShortcutHelp } from '../contracts/linux-actions';
 import type { ShortcutBindings } from '../contracts/shortcut-display';
 import { Choice } from './Choice';
 import { Updates } from './Updates';
@@ -50,7 +50,7 @@ const DATA_NOTICE: Record<ApiProvider, string> = {
   DeepSeek: 'Uses stateless Responses with store: false. This does not guarantee zero retention under DeepSeek API policies.'
 };
 
-function LinuxCommands() {
+function LinuxCommands({ plasma }: { plasma: boolean }) {
   const latestCopy = useRef(0);
   const [notice, setNotice] = useState<{ action: DesktopAction; revision: number; message: string } | null>(null);
   async function copyCommand(action: DesktopAction) {
@@ -65,10 +65,13 @@ function LinuxCommands() {
   return <>
     <VStack as="ul" className="linux-command-list" gap={4}>
       {LINUX_ACTION_NAMES.map(action => <VStack as="li" key={action} gap={2} align="start">
-        <Text as="p" type="supporting">{LINUX_ACTIONS[action]}</Text>
+        {plasma
+          ? <Text as="p" type="label">{PLASMA_ACTION_LABELS[action]}</Text>
+          : <Text as="p" type="supporting">{LINUX_ACTIONS[action]}</Text>}
+        {plasma && action === 'input-with-screenshot' && <Text as="p" type="supporting">{LINUX_ACTIONS[action]}</Text>}
         <code>{linuxCommand(action)}</code>
         <HStack gap={3} align="center">
-          <Button label={`Copy command for ${action}`} type="button" variant="secondary" onClick={() => { void copyCommand(action); }}>Copy command</Button>
+          <Button label={`Copy command for ${plasma ? PLASMA_ACTION_LABELS[action] : action}`} type="button" variant="secondary" onClick={() => { void copyCommand(action); }}>Copy command</Button>
           <Text type="supporting" role="status">
             {notice?.action === action && <Text key={notice.revision} type="inherit">{notice.message}</Text>}
           </Text>
@@ -272,9 +275,11 @@ export function Settings({ state }: { state: AppState }) {
     const model = (message: string, field: string): ValidationProblem => ({ message, field, page: 'Models & API', advanced: true });
     const instructionError = customInstructionError(draft.values);
     if (instructionError) return answer(instructionError, 'custom-instruction');
-    const invalidShortcut = SHORTCUT_FIELDS.find(({ field }) => shortcutProblem(shortcuts[field]));
-    if (invalidShortcut) return answer('Choose valid shortcuts. F12 and Windows reserved combinations are unavailable.', `shortcut-${invalidShortcut.field}`);
-    if (duplicateShortcut(shortcuts)) return answer('Each action needs a different shortcut.', 'shortcut-Capture');
+    if (state.platform === 'windows') {
+      const invalidShortcut = SHORTCUT_FIELDS.find(({ field }) => shortcutProblem(shortcuts[field]));
+      if (invalidShortcut) return answer('Choose valid shortcuts. F12 and Windows reserved combinations are unavailable.', `shortcut-${invalidShortcut.field}`);
+      if (duplicateShortcut(shortcuts)) return answer('Each action needs a different shortcut.', 'shortcut-Capture');
+    }
     const invalidModel = (value: string) => !/^[a-z0-9_./:-]{1,160}$/i.test(value.trim()) || value.includes('://');
     if (invalidModel(models.AnswerModel)) return model('Enter a valid answer model ID, without spaces or URLs.', 'answer-model');
     if (invalidModel(models.VisionModel)) return model('Enter a valid screen-reading model ID, without spaces or URLs.', pipeline === 'Direct' ? 'request-pipeline' : 'vision-model');
@@ -352,6 +357,10 @@ export function Settings({ state }: { state: AppState }) {
   }
   const blocked = saving || choosingColor;
   const linuxCommandsPage = state.platform === 'linux' && page === 'Commands';
+  const plasma = state.linuxDesktop === 'plasma';
+  const linuxCommandsHint = plasma ? PLASMA_SHORTCUT_GUIDANCE
+    : state.linuxDesktop === 'other' ? 'Copy an executable command for your desktop’s shortcut settings.'
+    : 'Copy an executable command for a Hyprland binding. Add the keys and binding syntax in Hyprland.';
   const showRetry = loadStatus === 'failed' || loadStatus === 'retrying';
   function fieldAria(id: string, hint?: string) { return { 'aria-invalid': invalidField === id, 'aria-describedby': [hint, invalidField === id ? 'settings-error' : null].filter(Boolean).join(' ') || undefined }; }
   function choiceAria(id: string, hint?: string) { return { id, disabled: blocked, invalid: invalidField === id, describedBy: fieldAria(id, hint)['aria-describedby'] }; }
@@ -381,7 +390,7 @@ export function Settings({ state }: { state: AppState }) {
     </VStack>
     <VStack ref={body} className="settings-body" id="settings-page" role="tabpanel" aria-labelledby={`tab-${PAGE_IDS[page]}`} tabIndex={0}>
       <VStack className="page-intro"><Heading level={2} ref={heading} tabIndex={-1}>{page}</Heading>
-        <p className="hint">{linuxCommandsPage ? 'Copy an executable command for a Hyprland binding. Add the keys and binding syntax in Hyprland.' : PAGE_HINTS[page]}</p></VStack>
+        <p className="hint">{linuxCommandsPage ? linuxCommandsHint : PAGE_HINTS[page]}</p></VStack>
       {(!draft || showRetry) && <VStack className="settings-loading"><p role="status">{loadStatus === 'failed' ? 'Settings unavailable.' : 'Loading settings…'}</p>
         {showRetry && <Button ref={retryButton} label="Try loading again" type="button" isLoading={loadStatus === 'retrying'} onClick={() => {
           setLoadStatus('retrying'); setLoadAttempt((value) => value + 1);
@@ -404,7 +413,7 @@ export function Settings({ state }: { state: AppState }) {
             event.preventDefault(); if (!blocked) { stopRecording(); setShortcutsOpen((value) => !value); }
           }}>Keyboard shortcuts</summary>
           <VStack className="advanced-content" hidden={!shortcutsOpen}>
-          {state.platform === 'linux' ? <pre className="commands-text">{LINUX_SHORTCUT_HELP}</pre> : <>
+          {state.platform === 'linux' ? <pre className="commands-text">{linuxShortcutHelp(state.linuxDesktop)}</pre> : <>
           <p className="hint" id="shortcut-help">Click a field, then press a key or combination. Click elsewhere to stop. Single keys may interrupt typing in other apps. Visibility and exit stay active while recording.</p>
           <VStack className="shortcut-fields">
             {SHORTCUT_FIELDS.map(({ field, label }) => <VStack className="shortcut-row" key={field}>
@@ -507,7 +516,7 @@ export function Settings({ state }: { state: AppState }) {
           </details>
           <p className="hint model-summary">Answer model: <strong>{models.AnswerModel}</strong>. {pipeline === 'Direct' ? 'Direct screenshot sends the full captured monitor.' : `${pipeline} uses a separate screen-reading model.`} The pipeline is saved per answer model; text-only sends skip screen reading.</p>
         </>}
-        {page === 'Commands' && <>{linuxCommandsPage ? <LinuxCommands /> : <pre className="commands-text">{commandsText(state.shortcuts)}</pre>}
+        {page === 'Commands' && <>{linuxCommandsPage ? <LinuxCommands plasma={plasma} /> : <pre className="commands-text">{commandsText(state.shortcuts)}</pre>}
           <Button label="Open capture test" type="button" onClick={() => { void window.sc.command({ type: 'captureTest' }).catch(() => setError('Capture test could not be opened. Try again.')); }}>Open capture test</Button></>}
         {page === 'Updates' && <Updates state={state} dirty={dirty || state.settingsDirty} />}
       </fieldset>}

@@ -6,9 +6,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import type { AppState, DisplayError, PanelSize, SettingsStore, WindowsPlatform } from '../contracts';
 import { linuxCommand } from '../contracts/linux-actions';
+import { detectLinuxDesktop } from '../contracts/linux-desktop';
 import { createLinuxPlatform, createLinuxTransport, createWindowsPlatform, readHyprlandPanelGeometry,
   restoreHyprlandPanelPlacement, type HyprlandPanelPlacement } from '../platform';
-import { createLinuxCryptor, createSettingsStore, SettingsError, validateSettings } from '../storage';
+import { createLinuxCryptor, createSettingsStore, selectLinuxPasswordStore, SettingsError, validateSettings } from '../storage';
 import { createPipelineRunner, loadPipelineConfiguration, withSavedSettings } from '../pipeline';
 import { ApplicationController, canResizePanel, isPanelSurface as isPanel } from './controller';
 import { createDiagnostics, diagnosticDetails, AppError } from './diagnostics';
@@ -37,19 +38,29 @@ const directory = fileURLToPath(new URL('.', import.meta.url));
 const synthetic = process.argv.includes('--synthetic-ui');
 const captureTest = process.argv.includes('--capture-test-only');
 const linux = process.platform === 'linux';
+const linuxDesktop = linux ? detectLinuxDesktop(process.env) : undefined;
+const plasma = linuxDesktop === 'plasma';
+// On fresh Plasma profiles, Secret Service can ask KDE to create its default wallet.
+const preferKWallet = plasma && app.commandLine.getSwitchValue('password-store') === 'kwallet6';
+const platformName = linux ? 'linux' : 'windows';
 const preview = synthetic || (captureTest && process.platform !== 'win32' && !linux);
 const version = packageManifest.version;
 const afterPanelPaint = 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))';
 const panelPaintTimeout = 1500;
 const panelSizeQuitTimeout = 1000;
 if (process.platform === 'win32') app.setAppUserModelId(packageManifest.build.appId);
+const localData = linux ? app.getPath('appData') : process.env.LOCALAPPDATA;
+let linuxPasswordStore: ReturnType<typeof selectLinuxPasswordStore> | undefined;
 if (linux) {
   app.setDesktopName('io.github.ziyadin23.sc.desktop');
   app.commandLine.appendSwitch('ozone-platform', 'wayland');
   app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
-  app.commandLine.appendSwitch('password-store', 'gnome-libsecret');
+  try {
+    if (preview || captureTest) linuxPasswordStore = preferKWallet ? 'kwallet6' : 'gnome-libsecret';
+    else if (localData) linuxPasswordStore = selectLinuxPasswordStore(localData, preferKWallet);
+    if (linuxPasswordStore) app.commandLine.appendSwitch('password-store', linuxPasswordStore);
+  } catch { /* Startup reports a settings error after the app acquires the instance lock. */ }
 }
-const localData = linux ? app.getPath('appData') : process.env.LOCALAPPDATA;
 const diagnostics = createDiagnostics(preview ? null : localData ? join(localData, 'SC') : null, version);
 let controller: ApplicationController | null = null;
 let updates: ApplicationUpdates | null = null;
@@ -75,6 +86,7 @@ let activationPending = false;
 let manualPanelSize = false;
 let applyingWindowGeometry = false;
 let linuxPanelLayout: LinuxPanelLayout | null = null;
+let plasmaPanelMapping: Promise<void> | null = null;
 let measurement = 0;
 let measuredContent = '';
 let captureLinux: (() => Promise<import('../contracts').CapturedFrame>) | undefined;
@@ -92,6 +104,9 @@ function clampBounds(bounds: Electron.Rectangle): Electron.Rectangle {
 function minimumPanelHeight(): number { return surface === 'input' ? (linux ? 180 : 128) : linux ? 140 : 80; }
 function sameSize(first: Electron.Size, second: Electron.Size): boolean {
   return first.width === second.width && first.height === second.height;
+}
+function isNormalPlasmaPanel(panel: BrowserWindow): boolean {
+  return !panel.isMaximized() && !panel.isFullScreen() && !panel.isMinimized();
 }
 function setLinuxPanelMinimum(panel: BrowserWindow): void {
   const area = screen.getDisplayMatching(panel.getBounds()).workArea;
@@ -122,7 +137,7 @@ function hidePanel(rememberPlacement = false): Promise<void> | undefined {
   if (!panel) return;
   if (linux && panel.isVisible()) {
     const layout = linuxPanelLayout;
-    if (rememberPlacement && layout && !layout.restorePlacement) {
+    if (!plasma && rememberPlacement && layout && !layout.restorePlacement) {
       // Hyprland can change placement without emitting a resize. Read it while the panel is mapped.
       if (!layout.hideCheck) {
         const check = readHyprlandPanelGeometry(panel.getTitle()).then(geometry => {
@@ -137,6 +152,7 @@ function hidePanel(rememberPlacement = false): Promise<void> | undefined {
       return layout.hideCheck;
     }
     releaseLinuxPanelSize?.();
+    plasmaPanelMapping = null;
     if (layout) {
       layout.hideCheck = null;
       layout.transition?.abort();
@@ -213,7 +229,7 @@ function publishLinuxDialog(state: AppState, capturing: boolean): void {
 }
 function constrainLinuxPanelSize(panel: BrowserWindow, bounds: Electron.Rectangle): void {
   releaseLinuxPanelSize?.();
-  // Hyprland can apply the requested size as a temporary constraint.
+  // Wayland compositors can apply the requested size as a temporary constraint.
   applyWindowGeometry(target => {
     target.setMinimumSize(bounds.width, bounds.height);
     target.setMaximumSize(bounds.width, bounds.height);
@@ -236,6 +252,10 @@ function constrainLinuxPanelSize(panel: BrowserWindow, bounds: Electron.Rectangl
   const deadline = setTimeout(release, panelPaintTimeout);
   releaseLinuxPanelSize = release;
   panel.webContents.invalidate();
+  if (plasma) {
+    void waitForLinuxPanelPaint(panel).then(release);
+    return;
+  }
   void (async () => {
     // A renderer frame can finish before the compositor applies the fixed hints.
     while (releaseLinuxPanelSize === release && !closing && !panel.isDestroyed()) {
@@ -314,7 +334,8 @@ async function refreshLinuxPanelLayout(panel: BrowserWindow, layout: LinuxPanelL
 function measurePanel(state: AppState): void {
   if (!window || !readyToShow || !isPanel(state.surface) || manualPanelSize || state.busy) return;
   const layout = linuxPanelLayout;
-  if (linux && (!layout || !window.isVisible() || layout.transition)) return;
+  if (linux && (!window.isVisible() || (!plasma && (!layout || layout.transition)))) return;
+  if (plasma && !isNormalPlasmaPanel(window)) return;
   const content = state.error ? `${state.error.message}\n${state.error.hint}\n${state.error.code}\n${state.error.reportId}` : state.answer;
   const identity = `${state.surface}:${state.appearance.TextSizePoints}:${Boolean(state.shortcutRecovery)}:${content}`;
   if (identity === measuredContent) return;
@@ -346,6 +367,7 @@ function measurePanel(state: AppState): void {
       !('height' in result) || !('controlsHeight' in result) || typeof result.height !== 'number' || !Number.isFinite(result.height) ||
       typeof result.controlsHeight !== 'number' || !Number.isFinite(result.controlsHeight) ||
       !('inputHeight' in result) || typeof result.inputHeight !== 'number' || !Number.isFinite(result.inputHeight)) return;
+    if (plasma && !isNormalPlasmaPanel(window)) return;
     if (layout) {
       if (linuxPanelLayout !== layout || !window.isVisible() || layout.transition) return;
       if (geometry) layout.placement = geometry.placement;
@@ -402,7 +424,7 @@ function publish(state: AppState, capturing: boolean): Promise<void> | undefined
       const bounds = window.getBounds();
       linuxPanelNeedsResize = !sameSize(bounds, clampBounds(linuxPreferredPanelBounds ?? bounds));
       // A minimum change that keeps the bounds can coexist with a native resize.
-      if (linuxPanelNeedsResize) applyWindowGeometry(setLinuxPanelMinimum);
+      if (plasma || linuxPanelNeedsResize) applyWindowGeometry(setLinuxPanelMinimum);
       else {
         setLinuxPanelMinimum(window);
         if (leavingInput && linuxPanelLayout?.placement === 'floating') {
@@ -438,6 +460,28 @@ function publish(state: AppState, capturing: boolean): Promise<void> | undefined
   if (capturing || !state.visible || !readyToShow) {
     const hiding = hidePanel(!capturing && !state.visible);
     if (hiding) return hiding;
+  } else if (plasma) {
+    const panel = window;
+    const restoreSize = () => {
+      if (linuxPreferredPanelBounds && isNormalPlasmaPanel(panel)) {
+        const preferred = clampBounds(linuxPreferredPanelBounds);
+        if (!sameSize(preferred, panel.getBounds())) constrainLinuxPanelSize(panel, preferred);
+      }
+    };
+    if (!panel.isVisible()) {
+      restoreSize();
+      // KWin can deliver the map configure after show() returns.
+      const mapping = waitForLinuxPanelPaint(panel);
+      plasmaPanelMapping = mapping;
+      panel.show();
+      void mapping.then(() => {
+        if (plasmaPanelMapping !== mapping) return;
+        plasmaPanelMapping = null;
+        if (!closing && !panel.isDestroyed() && panel.isVisible() && isPanel(surface)) restoreSize();
+      });
+    } else if (surfaceChanged) {
+      restoreSize();
+    }
   } else if (linux) {
     if (!window.isVisible()) {
       // Hyprland can initially configure a remapped window at its old normal bounds.
@@ -509,18 +553,20 @@ function bindIpc(): void {
   });
 }
 async function boot(): Promise<void> {
-  if (process.platform !== 'win32' && !linux) throw new AppError('UNSUPPORTED', 'SC supports Windows and Fedora Hyprland Wayland.');
+  if (process.platform !== 'win32' && !linux) throw new AppError('UNSUPPORTED', 'SC supports Windows and Fedora Wayland with KDE Plasma or Hyprland.');
   platform = preview ? createPreviewPlatform() : linux ? createLinuxPlatform({
     app: { requestSingleInstanceLock: () => app.requestSingleInstanceLock(), on: (_name, listener) => { app.on('second-instance', listener); },
       removeListener: (_name, listener) => { app.removeListener('second-instance', listener); } },
     argv: process.argv, capture: async () => { if (!captureLinux) throw new Error('Capture is not ready.'); return captureLinux(); },
-    imageFromBuffer: value => nativeImage.createFromBuffer(value), cryptor: createLinuxCryptor(safeStorage),
+    imageFromBuffer: value => nativeImage.createFromBuffer(value), cryptor: createLinuxCryptor(safeStorage, linuxPasswordStore),
     transport: createLinuxTransport(url => session.defaultSession.resolveProxy(url))
   }) : createWindowsPlatform({ nativePath: app.isPackaged ? join(process.resourcesPath, 'native/sc_windows.node') : resolve(directory, '../../native/build/Release/sc_windows.node') });
   if (!await platform.acquireInstance(() => { if (controller) controller.restore(); else activationPending = true; })) { app.quit(); return; }
   if (closing) return;
+  if (linux && !preview && !captureTest && localData &&
+      (!linuxPasswordStore || selectLinuxPasswordStore(localData, preferKWallet) !== linuxPasswordStore)) throw new SettingsError();
   platform.startCaptureProtection(); diagnostics.event('PROCESSSTARTED');
-  const store: SettingsStore = preview || captureTest ? createPreviewStore() : createSettingsStore(platform, localData ?? (() => { throw new AppError('PROFILEMISSING', 'The local application settings directory is unavailable.'); })(), { platform: linux ? 'linux' : 'windows', windowSizeSignal: panelSizeLifetime.signal });
+  const store: SettingsStore = preview || captureTest ? createPreviewStore() : createSettingsStore(platform, localData ?? (() => { throw new AppError('PROFILEMISSING', 'The local application settings directory is unavailable.'); })(), { platform: platformName, linuxPasswordStore, logicalWindowSize: plasma, windowSizeSignal: panelSizeLifetime.signal });
   const area = screen.getPrimaryDisplay().workArea;
   window = createWindow({ width: 420, height: 180, x: area.x + Math.max(12, area.width - 500), y: area.y + Math.max(12, area.height - 240),
     resizable: true, minWidth: linux ? 340 : 180, minHeight: linux ? 140 : 80 });
@@ -530,7 +576,7 @@ async function boot(): Promise<void> {
   if (closing) return;
   if (savedSize) {
     manualPanelSize = true;
-    const scale = screen.getDisplayMatching(window.getBounds()).scaleFactor;
+    const scale = savedSize.logical ? 1 : screen.getDisplayMatching(window.getBounds()).scaleFactor;
     const bounds = clampBounds({ ...window.getBounds(), width: Math.round(savedSize.Width / scale), height: Math.round(savedSize.Height / scale) });
     window.setBounds(bounds);
     if (linux) linuxPreferredPanelBounds = bounds;
@@ -538,8 +584,9 @@ async function boot(): Promise<void> {
   panelBounds = window.getBounds();
   const config = loadPipelineConfiguration(preview || captureTest ? {} : undefined);
   controller = new ApplicationController({ platform, store, pipeline: createPipelineRunner({ transport: platform, cropper: platform }),
-    diagnostics, configuration: settings => withSavedSettings(config, settings), defaultPipelineMode: config.mode, validateSettings, version,
-    executableDirectory: dirname(process.execPath), platformName: linux ? 'linux' : 'windows',
+    diagnostics, configuration: settings => withSavedSettings(config, settings), defaultPipelineMode: config.mode,
+    validateSettings: settings => validateSettings(settings, platformName), version,
+    executableDirectory: dirname(process.execPath), platformName, ...(linuxDesktop ? { linuxDesktop } : {}),
     mode: synthetic ? 'synthetic' : captureTest ? 'captureTest' : 'production',
     host: { publish, panelHandle: () => window!.getNativeWindowHandle(), scroll: delta => { window?.webContents.send('sc:scroll', delta); }, exit: () => app.quit(),
       activate: () => {
@@ -567,7 +614,8 @@ async function boot(): Promise<void> {
   const rememberSize = (bounds: Electron.Rectangle) => {
     manualPanelSize = true;
     if (linux) linuxPreferredPanelBounds = bounds;
-    const scale = screen.getDisplayMatching(bounds).scaleFactor;
+    // Wayland reports the global position as zero, so display matching cannot select the panel's scale.
+    const scale = plasma ? 1 : screen.getDisplayMatching(bounds).scaleFactor;
     const size: PanelSize = { Width: Math.round(bounds.width * scale), Height: Math.round(bounds.height * scale) };
     const write = store.saveWindowSize(size);
     panelSizeWrite = write;
@@ -651,6 +699,11 @@ async function boot(): Promise<void> {
       return;
     }
     panelBounds = bounds;
+    if (plasma) {
+      if (window.isVisible() && !plasmaPanelMapping && !releaseLinuxPanelSize && isNormalPlasmaPanel(window) &&
+          (!linuxPreferredPanelBounds || !sameSize(bounds, linuxPreferredPanelBounds))) rememberSize(bounds);
+      return;
+    }
     if (!linux) { rememberSize(bounds); return; }
     const layout = linuxPanelLayout;
     if (!layout || !window.isVisible() || releaseLinuxPanelSize) return;
@@ -727,7 +780,10 @@ async function startupFailure(error: unknown): Promise<void> {
   // Quitting can destroy the renderer while its startup load is still pending.
   if (closing || startupFailureShowing) return;
   startupFailureShowing = true;
-  const report = diagnostics.failure('Startup', linux && error instanceof SettingsError ? new AppError('KEYRING', 'SC could not open its settings. Unlock or install a secure Linux keyring, then restart SC. Existing settings were retained.') : error);
+  const keyring = linuxPasswordStore === 'kwallet6' ? 'KWallet' : 'the original Secret Service keyring';
+  const recovery = plasma || linuxPasswordStore === 'kwallet6' ? `Unlock ${keyring} and restart SC. If the vault was created in another session, reopen SC there with its original keyring.`
+    : 'Unlock or install a secure Linux keyring, then restart SC.';
+  const report = diagnostics.failure('Startup', linux && error instanceof SettingsError ? new AppError('KEYRING', `SC could not open its settings. ${recovery} Existing settings were retained.`) : error);
   // Protected native setup is unavailable if initialization itself failed. Keep output content-free.
   console.error(`${report.code} / ${report.reportId}: ${report.message}`);
   try {

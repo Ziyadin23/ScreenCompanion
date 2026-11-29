@@ -2,7 +2,6 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { DesktopAction, CapturedFrame, DesktopPlatform, HttpTransport } from '../contracts';
 import { LINUX_ACTIONS } from '../contracts/linux-actions';
-import { validateShortcuts } from './shortcuts';
 
 const runHyprctl = promisify(execFile);
 const hyprctlOptions = { timeout: 500, maxBuffer: 1024 * 1024 };
@@ -63,25 +62,38 @@ interface LinuxOptions {
   cryptor: Pick<DesktopPlatform, 'protectData' | 'unprotectData'>; transport: HttpTransport;
 }
 const unavailable = (): never => { throw new Error('Wayland monitor selection is handled by the screen-sharing portal.'); };
+function desktopAction(argv: string[]): DesktopAction | undefined {
+  const value = argv.find(arg => arg.startsWith('--action='))?.slice('--action='.length) as DesktopAction | undefined;
+  return value && Object.hasOwn(LINUX_ACTIONS, value) ? value : undefined;
+}
 export function createLinuxPlatform(options: LinuxOptions): DesktopPlatform {
   let action: ((value: DesktopAction) => void) | undefined, activate: (() => void) | undefined;
-  let initialized = false, disposed = false;
-  const pending: DesktopAction[] = [];
-  function route(argv: string[], restore: boolean): void {
-    const value = argv.find(arg => arg.startsWith('--action='))?.slice('--action='.length) as DesktopAction | undefined;
-    if (value && Object.hasOwn(LINUX_ACTIONS, value)) {
-      if (initialized && action) action(value); else pending.push(value);
-    } else if (restore) activate?.();
+  let disposed = false;
+  type Launch = DesktopAction | 'restore';
+  const pending: Launch[] = [];
+  function dispatch(next: Launch): void {
+    if (next === 'restore') activate?.();
+    else action?.(next);
   }
-  const onSecondInstance = (_event: unknown, argv: string[]): void => { if (!disposed) route(argv, true); };
+  function onSecondInstance(_event: unknown, argv: string[]): void {
+    if (disposed) return;
+    const next = desktopAction(argv) ?? 'restore';
+    if (action) dispatch(next);
+    else pending.push(next);
+  }
   return {
     captureSelection: 'portal',
     async acquireInstance(onActivate) {
       activate = onActivate;
       if (!options.app.requestSingleInstanceLock()) return false;
-      options.app.on('second-instance', onSecondInstance); route(options.argv, false); return true;
+      const first = desktopAction(options.argv);
+      if (first === 'exit') return false;
+      // A cold visibility launch shows SC just like the application launcher.
+      if (first && first !== 'visibility') pending.push(first);
+      options.app.on('second-instance', onSecondInstance);
+      return true;
     },
-    ready() { initialized = true; for (const next of pending.splice(0)) action?.(next); },
+    startActionDispatch(onAction) { action = onAction; for (const next of pending.splice(0)) dispatch(next); },
     startCaptureProtection() {}, protectWindow: () => 'Failed',
     activeMonitor: unavailable, monitorForWindow: unavailable,
     captureMonitor: async () => options.capture(),
@@ -96,7 +108,7 @@ export function createLinuxPlatform(options: LinuxOptions): DesktopPlatform {
       const bottom = Math.min(height, Math.max(top + 1, Math.ceil((r.y + r.height) * height)));
       return image.crop({ x: left, y: top, width: right - left, height: bottom - top }).toJPEG(95);
     },
-    async applyShortcuts(settings, _recording, onAction) { validateShortcuts(settings); action = onAction; },
+    async applyShortcuts() {},
     attachPanel: () => () => {}, setHoverInputHeight() {}, setPanelResizeEnabled() {}, beginMove() {}, beginResize() {}, cancelPanelInteraction() {},
     chooseColor: async () => null, setOwnedDialogsVisible() {}, closeOwnedDialogs() {},
     protectData: options.cryptor.protectData, unprotectData: options.cryptor.unprotectData,

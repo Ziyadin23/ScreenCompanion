@@ -1,6 +1,6 @@
 {
   "name": "sc-desktop",
-  "version": "0.5.0-beta.22",
+  "version": "0.5.0-beta.23",
   "private": true,
   "description": "SC desktop companion",
   "homepage": "https://github.com/Ziyadin23/ScreenCompanion",
@@ -113,6 +113,41 @@
       "category": "Utility",
       "executableName": "io.github.ziyadin23.sc",
       "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Actions": "capture;input;input-with-screenshot;settings;visibility;test;exit;"
+        },
+        "desktopActions": {
+          "capture": {
+            "Name": "Capture and answer",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=capture"
+          },
+          "input": {
+            "Name": "Open Question",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=input"
+          },
+          "input-with-screenshot": {
+            "Name": "Question with screenshot",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=input-with-screenshot"
+          },
+          "settings": {
+            "Name": "Open Settings",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=settings"
+          },
+          "visibility": {
+            "Name": "Show or hide SC",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=visibility"
+          },
+          "test": {
+            "Name": "Capture test",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=test"
+          },
+          "exit": {
+            "Name": "Exit SC",
+            "Exec": "/opt/SC/io.github.ziyadin23.sc --action=exit"
+          }
+        }
+      },
       "artifactName": "SC-v${version}-${arch}.${ext}"
     },
     "rpm": {
@@ -129,12 +164,11 @@
         "at-spi2-core",
         "libuuid",
         "libsecret",
-        "gnome-keyring",
         "curl",
         "pipewire",
         "wl-clipboard",
         "xdg-desktop-portal",
-        "xdg-desktop-portal-hyprland"
+        "((xdg-desktop-portal-kde and kf6-kwallet) or (xdg-desktop-portal-hyprland and gnome-keyring))"
       ]
     },
     "portable": {

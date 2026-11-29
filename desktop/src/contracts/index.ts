@@ -28,6 +28,7 @@ export interface VaultData {
 }
 export type AppAction = 'capture' | 'test' | 'visibility' | 'settings' | 'exit' | 'input';
 export type DesktopAction = AppAction | 'input-with-screenshot';
+export type LinuxDesktop = 'plasma' | 'hyprland' | 'other';
 export interface PixelBounds { x: number; y: number; width: number; height: number }
 export interface PanelSize { Width: number; Height: number }
 export interface NormalizedRegion { x: number; y: number; width: number; height: number }
@@ -44,7 +45,7 @@ export interface HttpTransport { send(request: HttpRequest, signal?: AbortSignal
 export interface ImageCropper { crop(jpeg: Buffer, region: NormalizedRegion): Promise<Buffer> }
 export interface DesktopPlatform extends HttpTransport, ImageCropper {
   readonly captureSelection?: 'portal';
-  ready?(): void;
+  startActionDispatch?(onAction: (action: DesktopAction) => void): void;
   acquireInstance(onActivate: () => void): Promise<boolean>;
   startCaptureProtection(): void;
   protectWindow(handle: Buffer): CaptureProtectionResult;
@@ -69,7 +70,7 @@ export type WindowsPlatform = DesktopPlatform;
 export interface SettingsStore {
   load(): Promise<VaultData | null>;
   save(settings: VaultData): Promise<void>;
-  loadWindowSize(): Promise<PanelSize | null>;
+  loadWindowSize(): Promise<(PanelSize & { logical?: true }) | null>;
   saveWindowSize(size: PanelSize): Promise<boolean>;
   legacyPasswordVaultExists(executableDirectory?: string): Promise<boolean>;
 }
@@ -105,6 +106,7 @@ export interface UpdateState {
 }
 export interface AppState {
   platform: 'windows' | 'linux';
+  linuxDesktop?: LinuxDesktop;
   ready: boolean; surface: Surface; visible: boolean; busy: boolean; answer: string;
   error: DisplayError | null; appearance: AppearanceSettings; shortcuts: Record<AppAction, HotkeyBinding>;
   captureProtection: CaptureProtectionResult; version: string; setupLegacyNotice: boolean;

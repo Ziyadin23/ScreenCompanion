@@ -1,5 +1,6 @@
 import { EventEmitter, once } from 'node:events';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { writeFileSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
@@ -37,11 +38,17 @@ let deferPanelConfigure: boolean;
 let instanceOwner: symbol | null;
 let exitFromTray: (() => void) | undefined;
 let startupRendererFailure: 'load' | 'crash' | null;
+let exerciseKeyring: boolean;
+let beforeAcquireInstance: (() => void) | undefined;
+const appendSwitch = vi.fn<(name: string, value: string) => void>();
+const getSwitchValue = vi.fn<(name: string) => string>(() => '');
+const keyring = () => appendSwitch.mock.calls.filter(([name]) => name === 'password-store').at(-1)?.[1];
+const hyprlandGeometryRead = vi.fn();
 
 const ipc = new Map<string, (event: unknown, value: unknown) => Promise<unknown>>();
 const app = Object.assign(new EventEmitter(), {
   isPackaged: false, whenReady: async () => {}, getPath: () => profile,
-  setDesktopName() {}, setAppUserModelId() {}, commandLine: { appendSwitch() {} },
+  setDesktopName() {}, setAppUserModelId() {}, commandLine: { appendSwitch, getSwitchValue },
   quit() {
     let prevented = false;
     app.emit('before-quit', { preventDefault: () => { prevented = true; } });
@@ -60,6 +67,9 @@ class TestWindow extends EventEmitter {
   private maximum = { width: Infinity, height: Infinity };
   private visible = false;
   private hasMapped = false;
+  maximized = false;
+  minimized = false;
+  fullscreen = false;
   private startup = false;
   readonly webContents = Object.assign(new EventEmitter(), {
     mainFrame: { url: '' }, send() {}, setWindowOpenHandler() {}, invalidate() {},
@@ -77,7 +87,7 @@ class TestWindow extends EventEmitter {
     this.compositorSize = { width, height };
     this.minimum = { width: minWidth, height: minHeight };
   }
-  getBounds() { return { ...this.bounds }; }
+  getBounds() { return process.env.XDG_CURRENT_DESKTOP === 'KDE' ? { ...this.bounds, x: 0, y: 0 } : { ...this.bounds }; }
   getNormalBounds() { return { ...this.normalBounds }; }
   getContentBounds() { return this.getBounds(); }
   getNativeWindowHandle() { return Buffer.alloc(8); }
@@ -113,7 +123,9 @@ class TestWindow extends EventEmitter {
   isDestroyed() { return this.destroyed; }
   destroy() { this.destroyed = true; this.emit('closed'); }
   close() { this.destroy(); }
-  isMaximized() { return this.hasMapped; }
+  isMaximized() { return process.env.XDG_CURRENT_DESKTOP === 'KDE' ? this.maximized : this.hasMapped; }
+  isMinimized() { return this.minimized; }
+  isFullScreen() { return this.fullscreen; }
   isVisible() { return this.visible; }
   isFocused() { return this.focused; }
   show() {
@@ -134,7 +146,17 @@ class TestWindow extends EventEmitter {
 }
 
 vi.mock('electron', () => ({
-  app, safeStorage: {}, session: {},
+  app, safeStorage: {
+    isEncryptionAvailable: () => true,
+    getSelectedStorageBackend: () => keyring() === 'kwallet6' ? 'kwallet6' : 'gnome_libsecret',
+    encryptString: (value: string) => Buffer.from(`v11${keyring()}:${value}`),
+    decryptString: (data: Buffer) => {
+      const prefix = `v11${keyring()}:`;
+      const value = data.toString();
+      if (!value.startsWith(prefix)) throw new Error('Wrong synthetic keyring');
+      return value.slice(prefix.length);
+    }
+  }, session: {},
   clipboard: { writeText: clipboardWrite, readText: async () => clipboardText },
   BrowserWindow: function (...args: ConstructorParameters<typeof TestWindow>) {
     panel = new TestWindow(...args);
@@ -199,6 +221,7 @@ vi.mock('../../src/platform', async () => {
     const instance = Symbol();
     return { ...createPreviewPlatform(), ...cryptor,
       acquireInstance: async () => {
+        beforeAcquireInstance?.();
         if (instanceOwner) return false;
         instanceOwner = instance;
         return true;
@@ -206,13 +229,14 @@ vi.mock('../../src/platform', async () => {
       dispose: () => { if (instanceOwner === instance) instanceOwner = null; }
     };
   };
-  const createLinuxPlatform = () => ({ ...createPlatform(), captureSelection: 'portal', captureMonitor: async () => {
+  const createLinuxPlatform = (options: { cryptor: typeof cryptor }) => ({ ...createPlatform(), ...(exerciseKeyring ? options.cryptor : {}), captureSelection: 'portal', captureMonitor: async () => {
     captureVisibility(panel.isVisible());
     throw new Error('Synthetic capture cancelled before acquiring media.');
   } });
   return { createLinuxPlatform, createWindowsPlatform: createPlatform, createLinuxTransport: () => ({}),
     restoreHyprlandPanelPlacement: vi.fn(),
     readHyprlandPanelGeometry: async () => {
+      hyprlandGeometryRead();
       const snapshot = { ...panel.getCompositorSize(), address: '0x1', placement: panelFloating ? 'floating' : 'tiled' };
       const response = nextGeometryResponse;
       nextGeometryResponse = null;
@@ -264,16 +288,182 @@ beforeEach(async () => {
   instanceOwner = null;
   exitFromTray = undefined;
   startupRendererFailure = null;
+  exerciseKeyring = false;
+  beforeAcquireInstance = undefined;
+  appendSwitch.mockClear();
+  getSwitchValue.mockReset().mockReturnValue('');
+  hyprlandGeometryRead.mockClear();
   captureVisibility.mockClear();
   clipboardText = 'Unrelated clipboard text';
   vi.stubEnv('LOCALAPPDATA', profile);
   vi.stubEnv('ELECTRON_RENDERER_URL', undefined);
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'Hyprland');
   await store().save(defaultSettings('synthetic-panel-key'));
 });
 afterEach(async () => {
   await close();
   vi.unstubAllEnvs();
   await rm(profile, { recursive: true, force: true });
+});
+
+it.skipIf(platform !== 'linux')('uses explicitly selected direct KWallet for a fresh profile and reopens it from either desktop', async () => {
+  exerciseKeyring = true;
+  const legacy = join(profile, 'SC', 'sc.linux.key');
+  const wallet = join(profile, 'SC', 'sc.linux.kwallet6.key');
+  await rm(legacy);
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
+  vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', 'stale-test-signature');
+  getSwitchValue.mockImplementation(name => name === 'password-store' ? 'kwallet6' : '');
+  vi.resetModules();
+  await import('../../src/main/index');
+  expect(keyring()).toBe('kwallet6');
+  await vi.waitFor(async () => expect((await invoke('getState') as AppState).surface).toBe('setup'));
+  await invoke('setup', { apiKey: 'synthetic-kwallet-key', provider: 'OpenAI' });
+  const bytes = await readFile(wallet);
+  expect(bytes.subarray(0, 15).toString()).toBe('SSK3v11kwallet6');
+  await expect(readFile(legacy)).rejects.toMatchObject({ code: 'ENOENT' });
+
+  getSwitchValue.mockReturnValue('gnome-libsecret');
+  for (const desktop of ['Hyprland', 'KDE']) {
+    await close();
+    vi.stubEnv('XDG_CURRENT_DESKTOP', desktop);
+    await boot();
+    expect(keyring()).toBe('kwallet6');
+    expect(await readFile(wallet)).toEqual(bytes);
+  }
+});
+
+it.skipIf(platform !== 'linux')('uses the desktop Secret Service for a fresh Plasma profile and remembers it', async () => {
+  exerciseKeyring = true;
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
+  const vault = join(profile, 'SC', 'sc.linux.key');
+  await rm(vault);
+  getSwitchValue.mockReturnValue('basic');
+  vi.resetModules();
+  await import('../../src/main/index');
+  expect(keyring()).toBe('gnome-libsecret');
+  await vi.waitFor(async () => expect((await invoke('getState') as AppState).surface).toBe('setup'));
+  await invoke('setup', { apiKey: 'synthetic-secret-service', provider: 'OpenAI' });
+  const bytes = await readFile(vault);
+  expect(bytes.subarray(0, 22).toString()).toBe('SSK3v11gnome-libsecret');
+  await close();
+  getSwitchValue.mockImplementation(name => name === 'password-store' ? 'kwallet6' : '');
+  await boot();
+  expect(keyring()).toBe('gnome-libsecret');
+  expect(await readFile(vault)).toEqual(bytes);
+});
+
+it.skipIf(platform !== 'linux')('reopens the original libsecret vault on Plasma with no rewrite', async () => {
+  exerciseKeyring = true;
+  const legacy = join(profile, 'SC', 'sc.linux.key');
+  await createSettingsStore({ ...cryptor, protectData: value => Buffer.concat([Buffer.from('v11gnome-libsecret:'), value]) }, profile, { platform }).save(defaultSettings('synthetic-libsecret-key'));
+  const bytes = await readFile(legacy);
+  for (const desktop of ['Hyprland', 'KDE']) {
+    vi.stubEnv('XDG_CURRENT_DESKTOP', desktop);
+    await boot();
+    expect(keyring()).toBe('gnome-libsecret');
+    expect(await readFile(legacy)).toEqual(bytes);
+    await close();
+  }
+});
+
+it.skipIf(platform !== 'linux')('preserves a legacy vault published during Plasma startup and opens it after restart', async () => {
+  exerciseKeyring = true;
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
+  const legacy = join(profile, 'SC', 'sc.linux.key');
+  await createSettingsStore({ ...cryptor, protectData: value => Buffer.concat([Buffer.from('v11gnome-libsecret:'), value]) }, profile, { platform }).save(defaultSettings('synthetic-libsecret-key'));
+  const bytes = await readFile(legacy);
+  await rm(legacy);
+  getSwitchValue.mockImplementation(name => name === 'password-store' ? 'kwallet6' : '');
+  beforeAcquireInstance = () => { writeFileSync(legacy, bytes); };
+  const exitCode = process.exitCode;
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    vi.resetModules();
+    const exited = once(app, 'quit');
+    await import('../../src/main/index');
+    expect(keyring()).toBe('kwallet6');
+    await vi.waitFor(() => expect(panel.startupIpc.has('sc:getStartupReport') && panel.isVisible()).toBe(true));
+    const event = { sender: panel.webContents, senderFrame: panel.webContents.mainFrame };
+    const report = panel.startupIpc.get('sc:getStartupReport')!(event, undefined) as DisplayError;
+    expect(report.code).toBe('STARTUP-KEYRING');
+    expect(await readFile(legacy)).toEqual(bytes);
+    await expect(readFile(join(profile, 'SC', 'sc.linux.kwallet6.key'))).rejects.toMatchObject({ code: 'ENOENT' });
+    panel.startupIpc.get('sc:command')!(event, { type: 'exit' });
+    await exited;
+  } finally { process.exitCode = exitCode; log.mockRestore(); }
+  await close();
+  beforeAcquireInstance = undefined;
+  await boot();
+  expect(keyring()).toBe('gnome-libsecret');
+  expect(await readFile(legacy)).toEqual(bytes);
+});
+
+it.skipIf(platform !== 'linux')('fits and remembers Plasma panel dimensions without querying Hyprland', async ({ signal }) => {
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
+  vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', 'stale-test-signature');
+  await boot();
+  await vi.waitFor(() => expect(panel.getSize()).toEqual({ width: 480, height: 200 }));
+  expect(hyprlandGeometryRead).not.toHaveBeenCalled();
+  await resizeAndWaitForSave({ width: 404, height: 160 }, signal);
+  await invoke('command', { type: 'showInput' });
+  expect(panel.getSize()).toEqual({ width: 404, height: 180 });
+  await invoke('command', { type: 'escape' });
+  expect(panel.getSize()).toEqual({ width: 404, height: 160 });
+  expect(JSON.parse(await readFile(join(profile, 'SC', 'window-size.plasma.json'), 'utf8'))).toEqual({ Width: 404, Height: 160 });
+  await invoke('command', { type: 'toggleVisibility' });
+  await invoke('command', { type: 'toggleVisibility' });
+  expect(panel.getSize()).toEqual({ width: 404, height: 160 });
+  expect(hyprlandGeometryRead).not.toHaveBeenCalled();
+});
+
+it.skipIf(platform !== 'linux')('loads the legacy scaled size and keeps a new Plasma size independent of display scale', async ({ signal }) => {
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
+  scaleFactor = 1.5;
+  const old = join(profile, 'SC', 'window-size.json');
+  await store().saveWindowSize({ Width: 660, Height: 300 });
+  const original = await readFile(old);
+  await boot();
+  expect(panel.getBounds()).toEqual({ x: 0, y: 0, width: 440, height: 200 });
+  const manual = { width: 529, height: 237 };
+  await resizeAndWaitForSave(manual, signal);
+  await close();
+  scaleFactor = 2;
+  await boot();
+  expect(panel.getSize()).toEqual(manual);
+  expect(await readFile(old)).toEqual(original);
+  await close();
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'Hyprland');
+  scaleFactor = 1.5;
+  await boot();
+  expect(panel.getSize()).toEqual({ width: 440, height: 200 });
+});
+
+it.skipIf(platform !== 'linux')('ignores Plasma map and window-state configures when saving manual size', async ({ signal }) => {
+  vi.stubEnv('XDG_CURRENT_DESKTOP', 'KDE');
+  await store().saveWindowSize({ Width: 440, Height: 200 });
+  const paint = pause();
+  panelPaint = paint.pending;
+  const write = vi.fn();
+  sizeWrites.on(profile, write);
+  try {
+    await boot();
+    panel.resizeFromDesktop({ width: 610, height: 285 });
+    expect(write).not.toHaveBeenCalled();
+    paint.resume();
+    await vi.waitFor(() => expect(panel.getSize()).toEqual({ width: 440, height: 200 }));
+    await setImmediate();
+    for (const state of ['maximized', 'fullscreen', 'minimized'] as const) {
+      panel[state] = true;
+      panel.resizeFromDesktop({ width: 900, height: 700 });
+      await setImmediate();
+      expect(write).not.toHaveBeenCalled();
+      panel[state] = false;
+      panel.resizeFromDesktop({ width: 440, height: 200 });
+    }
+    await resizeAndWaitForSave({ width: 501, height: 233 }, signal);
+    expect(write).toHaveBeenCalledTimes(1);
+  } finally { paint.resume(); sizeWrites.removeListener(profile, write); }
 });
 
 it('publishes an idle tray image when the panel finishes loading', async () => {
