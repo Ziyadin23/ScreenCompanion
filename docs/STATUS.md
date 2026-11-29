@@ -5,7 +5,9 @@ This candidate runs on Fedora and Windows. The latest public Windows beta is
 **v0.5.0-beta.16**. The latest stable release is the C# application
 **v0.4.14**. [Beta.23 PR #188](https://github.com/Ziyadin23/ScreenCompanion/pull/188) · [Public downloads](../README.md#release-status) · [Source manifest](../desktop/package.json)
 
-Beta.23 adds KDE Plasma support to the local Fedora RPM. The app uses the
+Fedora beta.23 is public on GitHub. [Fedora RPM and checksums](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/fedora-v0.5.0-beta.23)
+
+Beta.23 adds KDE Plasma support to the Fedora RPM. The app uses the
 system screen chooser, saves settings in the desktop wallet and exposes seven
 actions in Plasma shortcut settings. The panel saves its size in logical pixels
 on Plasma. Both operating systems passed their local package checks.
