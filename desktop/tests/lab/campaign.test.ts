@@ -76,7 +76,7 @@ describe('production pipeline/provider with synthetic in-memory transport (NOT l
     finally { await results.close(); }
     expect(await fs.readFile(join(directory, 'metadata-only.jsonl'), 'utf8')).toBe('');
   });
-  it.each(['Thorough'])('fails %s required fidelity when production normalizes an extraction the observer cannot read', async mode => {
+  it.each(['Thorough'])('fails %s required fidelity for a well-formed but incorrect extraction', async mode => {
     const run = campaign().find(item => item.caseId === 'numeric' && item.layout === 'plain' && item.mode === mode)!;
     const fake = new FixtureTransport(run);
     const transport: HttpTransport = { async send(request) {
@@ -86,7 +86,7 @@ describe('production pipeline/provider with synthetic in-memory transport (NOT l
       const content = JSON.parse(part.text);
       if (Array.isArray(content.questions)) {
         content.questions[0].question = 'Wrong transcription: what is 2 plus 2?';
-        content.questions[0].options = [{ id: 'Z', text: null }];
+        content.questions[0].options = [{ id: 'Z', text: 'Wrong option text' }];
         if (content.evidence) content.evidence.questions[0].required_options = 1;
         part.text = JSON.stringify(content);
         response.body.fill(0); response.body = Buffer.from(JSON.stringify(envelope));
@@ -96,7 +96,7 @@ describe('production pipeline/provider with synthetic in-memory transport (NOT l
     } };
     const metadata = await measureRun({ requiredVisuals: FAKE_REQUIRED_VISUALS, run, attempt: 2, ledger, transport, cropper: new FixtureCropper(),
       jpeg: Buffer.from('synthetic'), apiKey: 'synthetic-only', signal: new AbortController().signal });
-    // The actual pipeline accepts/answers this non-choice extraction; missing evidence must independently fail the lab.
+    // A well-formed extraction can answer correctly; wrong transcription must independently fail the lab.
     expect(metadata.stage).toBeNull(); expect(metadata.canonicalPrimary).toBe(true); expect(metadata.displayedFirstLine).toBe(true);
     expect(metadata.extractionFidelity).toBe(false); expect(metadata.status).toBe('failed');
     expect(metadata.actualSends).toBe(run.expectedCalls);
