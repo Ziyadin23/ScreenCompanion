@@ -60,8 +60,8 @@ export async function parseQuestionContent(root: JsonObject, input: Buffer, crop
     if (!isObject(item) || !Array.isArray(item.options) || !Array.isArray(item.image_ids)) throw incomplete('ExtractionFormat');
     const question = required(item.question);
     const options = item.options.map((option: unknown) => {
-      if (!isObject(option)) throw incomplete('ExtractionFormat');
-      return { id: required(option.id), text: string(option.text) ?? '' };
+      if (!isObject(option) || typeof option.text !== 'string') throw incomplete('ExtractionFormat');
+      return { id: required(option.id), text: option.text };
     });
     if (new Set(options.map(option => option.id.toLowerCase())).size !== options.length) throw incomplete('OptionCount');
     const image_ids = item.image_ids.map((id: unknown) => required(id));

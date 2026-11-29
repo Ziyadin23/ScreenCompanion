@@ -170,6 +170,7 @@ Pipeline preferences are saved per service and answer model. Text-only sends use
 one answering call and never capture. Old Balanced selections become Thorough.
 Some configured or typed-question paths use two calls; see the
 [pipeline reference](docs/PIPELINE.md#pipeline-modes) for conditions and local validation.
+Thorough stops before answering if extracted option text is missing or invalid.
 SC stops and reports an unreadable response if OpenAI or DeepSeek returns a
 malformed completion status.
 
