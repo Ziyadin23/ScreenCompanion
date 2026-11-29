@@ -68,9 +68,9 @@ Priorities below retain the inventory's proposed sequencing. A platform gate app
 Current product issues include a [standalone Windows ZIP readme](https://github.com/Ziyadin23/ScreenCompanion/issues/174),
 [Windows update previews](https://github.com/Ziyadin23/ScreenCompanion/issues/175) and
 [service selection from a preview link](https://github.com/Ziyadin23/ScreenCompanion/issues/179).
-The [Linux tunnel test failure](https://github.com/Ziyadin23/ScreenCompanion/issues/169)
-and [cold-start measurements](https://github.com/Ziyadin23/ScreenCompanion/issues/178)
-also remain open. [All open issues](https://github.com/Ziyadin23/ScreenCompanion/issues)
+[Cold-start measurements](https://github.com/Ziyadin23/ScreenCompanion/issues/178)
+also remain open. The Linux CONNECT test now finishes writing its response before
+curl closes the completed request. [Fixture verification](VERIFICATION.md#beta24-local-handoff) · [All open issues](https://github.com/Ziyadin23/ScreenCompanion/issues)
 
 ### Windows and support evidence
 

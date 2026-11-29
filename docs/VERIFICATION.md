@@ -1,6 +1,7 @@
 # Verification and limitations
 
 The latest public Windows prerelease is [SC v0.5.0-beta.16](releases/v0.5.0-beta.16.md).
+The public Fedora beta.23 RPM and all three accompanying files matched their recorded sizes and SHA-256 digests when downloaded anonymously. The Windows updater shipped in betas .4, .6 and .16 still selected the beta.16 metadata from the published feed. [Fedora release](releases/fedora-v0.5.0-beta.23.md)
 The previous C# application remains the [v0.4.14 stable release](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/v0.4.14).
 Earlier Windows prereleases have their own [beta.6](releases/v0.5.0-beta.6.md) and [beta.4 release notes](releases/v0.5.0-beta.4.md).
 
@@ -10,6 +11,8 @@ are in [rewrite history](history/typescript-rewrite.md) and [test-run history](h
 recordings and local state belong outside this repository.
 
 ## Current candidate and open gates
+
+Beta.24 adds the offline Setup example and validates extracted option text before answering. Both features use the same desktop source on Fedora and Windows. [Beta.24 checks](#beta24-local-handoff)
 
 The local beta.23 packages were tested on Fedora 44 KDE Plasma on Wayland
 and Windows 11 x64. Plasma checks covered the screen chooser, wallet,
@@ -64,6 +67,25 @@ Main's earlier beta.13 qualification checkpoint integrated through [PR #82](http
 | Published Windows beta.6 | [Packaged activation qualification](#packaged-beta6-activation-qualification-2026-11-05) passed six duplicate states, direct portable startup and ten rapid first-window closes. The [public beta.4 → beta.6 update](#public-github-installed-update-2026-11-03) passed 32 ordered checks and independent restoration postflight. [Earlier evidence](#beta6-extraction-guidance) retains failed attempts. | The historical activation stall remains unexplained. Fresh Windows 11 account/machine, mixed-DPI, recorder and live-quality gates remain separate; no beta.7 packaged result is implied. |
 
 The sections below are dated evidence, followed by support procedures and historical limits.
+
+## Beta.24 local handoff
+
+The application package inputs are commit `061d15b`. The combined Fedora
+verification passed 1,761 tests in 41 files, with one Windows-only skip.
+The synthetic lab passed 241 tests and the Chromium previews passed 23 checks.
+An independent review caught a held Escape that could exit Setup immediately
+after returning from the example. The regression failed before the fix and passed afterward.
+
+| Installed Fedora 44 KDE Plasma check | Observed result |
+| --- | --- |
+| First-run Setup | A fresh offline profile displayed the fixed equation and **x = 4**. Back, Escape and held Escape returned to Setup with the selected service, unsaved key and keyboard focus. Restart opened fresh Setup. The test observed zero provider requests, zero capture requests and no saved vault. |
+| Thorough with a screenshot | The KDE portal supplied a synthetic monitor image. Missing, null and numeric option text stopped after Locate and Extract. Each made zero answering or retry requests. A valid control reached Answer and displayed **A — 4**. PipeWire returned to its baseline after each capture. |
+| RPM integration | DNF installed the x86-64 RPM, package and desktop entry verification passed, all seven desktop actions resolved, and DNF removed the package. |
+
+During the full Fedora run, a Linux test fixture reported an unexpected CONNECT
+client reset after the complete response had reached curl. The corrected fixture
+passed 60 controlled shutdowns across three loopback cases. It still reports
+premature read resets and unexpected write errors. [Linux test fix](https://github.com/Ziyadin23/ScreenCompanion/pull/192)
 
 ## Beta.18 Windows question recovery (2026-11-24)
 
