@@ -49,7 +49,8 @@ at different scales still need testing. Windows 10 is outside the support target
    release, run `SC-Setup` and launch SC from its shortcut. It installs for your
    Windows account without administrator rights. For a portable copy, extract
    the ZIP and run its EXE. Both editions include their runtime.
-2. **Connect a service.** Choose your API service, enter its key and click **Save**.
+2. **Connect a service.** The desktop source includes an [offline setup example](docs/USER_GUIDE.md#try-the-offline-example).
+   Choose your API service, enter its key and click **Save**.
    Saving makes no model request. Your account needs access to the selected models
    and any required credits. You can scroll the service list
    beneath **API service** when setup space is limited. An outline marks the option **Enter** will choose.
