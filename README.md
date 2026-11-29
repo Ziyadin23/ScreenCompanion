@@ -23,7 +23,7 @@ own API key. Provider usage charges apply.
 | Latest published Fedora beta (44 x86-64) | **0.5.0-beta.23** | [RPM](https://github.com/Ziyadin23/ScreenCompanion/releases/download/fedora-v0.5.0-beta.23/SC-v0.5.0-beta.23-x86_64.rpm) · [Checksums](https://github.com/Ziyadin23/ScreenCompanion/releases/download/fedora-v0.5.0-beta.23/SHA256SUMS.txt) · [Release notes and licenses](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/fedora-v0.5.0-beta.23) |
 | Latest published Windows beta (Electron/TypeScript) | **v0.5.0-beta.16** | [Installer](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-Setup-v0.5.0-beta.16.exe) · [Portable ZIP](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-v0.5.0-beta.16.zip) · [Portable EXE](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-v0.5.0-beta.16.exe) · [Release notes and licenses](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/v0.5.0-beta.16) |
 | Latest stable (previous C# application) | **v0.4.14** | [EXE](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.4.14/SC-v0.4.14.exe) · [ZIP](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.4.14/SC-v0.4.14.zip) · [Release notes](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/v0.4.14) |
-| Local candidate source | **0.5.0-beta.23** | Windows and Fedora. [Build from source](#build-and-further-documentation) · [Verified local packages](docs/VERIFICATION.md#beta23-local-handoff) |
+| Local candidate source | **0.5.0-beta.24** | Windows and Fedora. [Build from source](#build-and-further-documentation) · [Beta.24 package checks](docs/VERIFICATION.md#beta24-local-handoff) |
 
 **Windows beta.16** adds separate text-only and screenshot actions, a redesigned
 Settings window and smaller Windows packages. The `README.txt` release asset is
@@ -171,6 +171,7 @@ Pipeline preferences are saved per service and answer model. Text-only sends use
 one answering call and never capture. Old Balanced selections become Thorough.
 Some configured or typed-question paths use two calls; see the
 [pipeline reference](docs/PIPELINE.md#pipeline-modes) for conditions and local validation.
+Thorough stops before answering if extracted option text is missing or invalid.
 SC stops and reports an unreadable response if OpenAI or DeepSeek returns a
 malformed completion status.
 

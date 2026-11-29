@@ -2,9 +2,14 @@
 
 ## Source and release status
 
-The current source version is **0.5.0-beta.23**.
+The current source version is **0.5.0-beta.24**.
 Use the package manifest for the source version and the release table for
 public downloads. [Manifest](../desktop/package.json) · [Release status](../README.md#release-status)
+
+Local beta.24 was built from `061d15b` for Fedora 44 and Windows 11. Its
+portable ZIP and standalone README use the release-aware README from
+`a38deac`. All five delivered files and both ZIP entries matched the verified
+outputs. [Beta.24 checks and hashes](VERIFICATION.md#beta24-local-handoff)
 
 Local beta.23 was built from `c2cdc53` for Fedora 44 and Windows 11. The five
 delivered files and both portable ZIP entries matched their build outputs.
@@ -118,8 +123,8 @@ control/optimized package sizes as part of qualification.
 After a beta application change, build a new version and test the packages
 with an isolated key-free profile. For Windows,
 deliver the installer, portable EXE, two-file portable ZIP and versioned README.
-For a Fedora candidate, include the verified x86-64 RPM. Beta.23 delivered all
-five files. [Beta.23 file list and hashes](VERIFICATION.md#beta23-local-handoff)
+For a Fedora candidate, include the verified x86-64 RPM. Beta.24 delivered all
+five files. [Beta.24 file list and hashes](VERIFICATION.md#beta24-local-handoff)
 
 Use the transfer folder configured in the primary private workspace. Keep
 earlier versions. Compare the SHA-256 digest of each delivered file with its
@@ -140,7 +145,7 @@ npm --prefix desktop run verify
 npm --prefix desktop run package:rpm
 ```
 
-For beta.23, the output is `desktop/dist/SC-v0.5.0-beta.23-x86_64.rpm`.
+For beta.24, the output is `desktop/dist/SC-v0.5.0-beta.24-x86_64.rpm`.
 The packaging command checks the production entry points and the exclusion of
 `out/preview`. To test that exclusion against a built preview, run
 `npm --prefix desktop run preview:astryx -- build` before packaging.

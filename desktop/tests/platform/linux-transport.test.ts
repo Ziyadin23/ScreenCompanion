@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createServer, type RequestListener, type Server } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
-import { connect, createServer as createTcpServer } from 'node:net';
+import { connect, createServer as createTcpServer, type Socket } from 'node:net';
 import { errorMonitor, once } from 'node:events';
-import type { Duplex } from 'node:stream';
+import { PassThrough, type Duplex } from 'node:stream';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -39,6 +39,17 @@ function handleConnectClientError(client: Duplex): void {
     if (client.writableFinished && error.code === 'ECONNRESET' && error.syscall === 'read') return;
     throw error;
   });
+}
+function relayConnect(client: Duplex, upstream: Socket, responseStarted: () => boolean): void {
+  client.pipe(upstream);
+  const response: Buffer[] = [];
+  upstream.on('data', (chunk: Buffer) => {
+    if (responseStarted()) response.push(chunk);
+    else client.write(chunk);
+  });
+  // The fixture origin closes after its small response. Send the terminal TLS bytes with FIN
+  // so curl cannot receive its full response and reset a still-writable proxy socket.
+  upstream.once('end', () => client.end(Buffer.concat(response)));
 }
 async function closeTunnelSockets(sockets: Set<Duplex>): Promise<void> {
   await Promise.all([...sockets].map(socket => new Promise<void>(resolve => {
@@ -98,26 +109,63 @@ describe.skipIf(process.platform !== 'linux')('Linux HTTP transport with loopbac
       origin.closeAllConnections(); await new Promise<void>(resolve => origin.close(() => resolve()));
     }
   });
-  it('settles a CONNECT client reset after the proxy finishes writing', async () => {
+  it.each([
+    { code: 'ECONNRESET', syscall: 'read', finished: false },
+    { code: 'ECONNRESET', syscall: 'write', finished: true },
+    { code: 'EPIPE', syscall: 'read', finished: true }
+  ])('reports unexpected CONNECT $syscall $code errors (finished: $finished)', async ({ code, syscall, finished }) => {
+    const socket = new PassThrough();
+    try {
+      if (finished) {
+        const finish = once(socket, 'finish');
+        socket.end();
+        await finish;
+      }
+      attributeTunnelErrors(socket, 'CONNECT client', () => false);
+      handleConnectClientError(socket);
+      const error = Object.assign(new Error('synthetic socket error'), { code, syscall });
+      expect(() => socket.emit('error', error)).toThrow(error);
+      expect(error).toMatchObject({ fixtureSocket: 'CONNECT client', fixturePhase: 'exchange', fixtureWriteFinished: finished });
+    } finally { socket.destroy(); }
+  });
+  it('finishes the CONNECT response before a peer resets after receiving it', async () => {
+    const origin = createTcpServer();
+    const originAccepted = once(origin, 'connection');
+    await new Promise<void>(resolve => origin.listen(0, '127.0.0.1', resolve));
     server = createServer();
     const accepted = once(server, 'connect');
     await new Promise<void>(resolve => server!.listen(0, '127.0.0.1', resolve));
     const port = (server.address() as { port: number }).port;
     const peer = connect({ port, host: '127.0.0.1', allowHalfOpen: true });
-    let client: Duplex | undefined;
+    let client: Socket | undefined;
+    let upstream: Socket | undefined;
+    let originPeer: Socket | undefined;
     try {
       peer.write('CONNECT 127.0.0.1:443 HTTP/1.1\r\nHost: 127.0.0.1:443\r\n\r\n');
-      [, client] = await accepted as [unknown, Duplex];
+      [, client] = await accepted as [unknown, Socket];
       attributeTunnelErrors(client, 'CONNECT client', () => false);
       handleConnectClientError(client);
       const reset = vi.fn();
       client.on(errorMonitor, reset);
       const closed = new Promise<void>(resolve => client!.once('close', resolve));
+      const received: Buffer[] = [];
+      peer.on('data', (chunk: Buffer) => received.push(chunk));
       const peerEnded = once(peer, 'end');
-      peer.resume();
-      client.resume();
-      client.end('HTTP/1.1 200 Connection Established\r\n\r\n');
+      const headers = 'HTTP/1.1 200 Connection Established\r\n\r\n';
+      const body = 'synthetic origin response';
+      client.write(headers);
+      upstream = connect((origin.address() as { port: number }).port, '127.0.0.1');
+      relayConnect(client, upstream, () => true);
+      [originPeer] = await originAccepted as [Socket];
+
+      const responseArrived = once(upstream, 'data');
+      originPeer.write(body);
+      await responseArrived;
+      expect(client.bytesWritten).toBe(Buffer.byteLength(headers));
+      originPeer.end();
+
       await peerEnded;
+      expect(Buffer.concat(received).toString()).toBe(headers + body);
       peer.resetAndDestroy();
       await closed;
       expect(reset).toHaveBeenCalledWith(expect.objectContaining({
@@ -127,6 +175,9 @@ describe.skipIf(process.platform !== 'linux')('Linux HTTP transport with loopbac
     } finally {
       peer.destroy();
       client?.destroy();
+      upstream?.destroy();
+      originPeer?.destroy();
+      await new Promise<void>(resolve => origin.close(() => resolve()));
     }
   });
   it.skipIf(!hasOpenSsl).each([
@@ -150,7 +201,7 @@ describe.skipIf(process.platform !== 'linux')('Linux HTTP transport with loopbac
       tlsServer = createHttpsServer({ key: await readFile(join(dir, 'key.pem')), cert: await readFile(join(dir, 'cert.pem')) }, (req, res) => {
         originRequests++; expect(req.headers.authorization).toBe('synthetic-key');
         proxyAuthorizationAtOrigin ||= Boolean(req.headers['proxy-authorization']);
-        res.writeHead(status, { 'x-origin': 'yes', ...(status === 302 ? { location: '/other' } : {}) }); res.end('{"ok":true}');
+        res.writeHead(status, { 'x-origin': 'yes', connection: 'close', ...(status === 302 ? { location: '/other' } : {}) }); res.end('{"ok":true}');
       });
       await new Promise<void>(resolve => tlsServer!.listen(0, '127.0.0.1', resolve));
       const originPort = (tlsServer.address() as { port: number }).port;
@@ -168,7 +219,7 @@ describe.skipIf(process.platform !== 'linux')('Linux HTTP transport with loopbac
         const upstream = connect(originPort, '127.0.0.1', () => {
           client.write('HTTP/1.1 200 Connection Established\r\nX-Proxy-Only: yes\r\n\r\n');
           if (head.length) upstream.write(head);
-          client.pipe(upstream); upstream.pipe(client);
+          relayConnect(client, upstream, () => originRequests > 0);
         });
         attributeTunnelErrors(upstream, `CONNECT upstream ${connectCase}`, () => cleaningUp);
         sockets.add(upstream); upstream.on('close', () => sockets.delete(upstream));

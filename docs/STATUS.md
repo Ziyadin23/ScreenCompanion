@@ -1,9 +1,12 @@
 # SC project status
 
-Snapshot updated **2026-11-29 UTC**. Application source is **0.5.0-beta.23**.
+Snapshot updated **2026-11-29 UTC**. Application source is **0.5.0-beta.24**.
 This candidate runs on Fedora and Windows. The latest public Windows beta is
 **v0.5.0-beta.16**. The latest stable release is the C# application
 **v0.4.14**. [Beta.23 PR #188](https://github.com/Ziyadin23/ScreenCompanion/pull/188) · [Public downloads](../README.md#release-status) · [Source manifest](../desktop/package.json)
+
+Beta.24 adds a fixed offline example to first-run Setup. Thorough stops before
+answering when an extracted option has missing or non-text content. [Try the example](USER_GUIDE.md#try-the-offline-example) · [Pipeline behavior](PIPELINE.md)
 
 Fedora beta.23 is public on GitHub. [Fedora RPM and checksums](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/fedora-v0.5.0-beta.23)
 
@@ -62,13 +65,12 @@ Priorities below retain the inventory's proposed sequencing. A platform gate app
 
 ## Unfinished work
 
-Current product issues include an [offline first-run sample](https://github.com/Ziyadin23/ScreenCompanion/issues/173),
-a [standalone Windows ZIP readme](https://github.com/Ziyadin23/ScreenCompanion/issues/174),
+Current product issues include a [standalone Windows ZIP readme](https://github.com/Ziyadin23/ScreenCompanion/issues/174),
 [Windows update previews](https://github.com/Ziyadin23/ScreenCompanion/issues/175) and
 [service selection from a preview link](https://github.com/Ziyadin23/ScreenCompanion/issues/179).
-The [Linux tunnel test failure](https://github.com/Ziyadin23/ScreenCompanion/issues/169)
-and [cold-start measurements](https://github.com/Ziyadin23/ScreenCompanion/issues/178)
-also remain open. [All open issues](https://github.com/Ziyadin23/ScreenCompanion/issues)
+[Cold-start measurements](https://github.com/Ziyadin23/ScreenCompanion/issues/178)
+also remain open. The Linux CONNECT test now finishes writing its response before
+curl closes the completed request. [Fixture verification](VERIFICATION.md#beta24-local-handoff) · [All open issues](https://github.com/Ziyadin23/ScreenCompanion/issues)
 
 ### Windows and support evidence
 
@@ -107,7 +109,7 @@ The 2026-11-02 audit findings were checked against main and filed on **2026-11-1
 | Outcome | Priority | Intake |
 | --- | --- | --- |
 | Preserve a new Settings draft when an earlier save completes | P1 | Independent source review passed on `4003e5d`. Both delayed Save and Back cases passed on Windows using real shortcuts, retained answers and encrypted readback after restart. The beta.16 delivery passed copied-byte verification. [Settings PR](https://github.com/Ziyadin23/ScreenCompanion/pull/123), [issue #59](https://github.com/Ziyadin23/ScreenCompanion/issues/59), [archived Settings tasks](../openspec/changes/archive/2026-11-22-fix-settings-save-session/tasks.md) and [Windows evidence](VERIFICATION.md#beta16-windows-qualification-2026-11-22). |
-| Reject malformed extracted option text before answering | P1 | [#60](https://github.com/Ziyadin23/ScreenCompanion/issues/60) remains open for Windows UI, packaged startup, runnable beta handoff and an application PR. [Frozen beta.12 pilot and remaining gates](../openspec/changes/add-local-langgraph-workflow/tasks.md#application-pilot-and-remaining-acceptance) |
+| Reject malformed extracted option text before answering | P1 | The installed Fedora and Windows beta.24 apps stopped at extraction for all three malformed inputs. The five-file local handoff passed. [Application PR #189](https://github.com/Ziyadin23/ScreenCompanion/pull/189) · [Installed checks](VERIFICATION.md#beta24-local-handoff) |
 | Persist final user dimensions after returning to an old programmatic size | P2 | All seven tasks passed. Independent review covered the corrected source. Windows beta.17 restored the last real resize on both answer and input. Installed and portable startup, Edge recording and readback of all four local handoff files passed. [Issue #61](https://github.com/Ziyadin23/ScreenCompanion/issues/61), [archived panel-size tasks](../openspec/changes/archive/2026-11-24-persist-final-panel-size/tasks.md#windows-target-and-local-handoff), [Windows evidence](VERIFICATION.md#beta17-windows-panel-sizing-2026-11-24). |
 | Reject present malformed Responses completion statuses | P2 | Windows beta.16 passed all 20 response-status tests with the reviewed parser. Installed and portable startup passed, and all four local handoff hashes matched. [Issue #62](https://github.com/Ziyadin23/ScreenCompanion/issues/62), [source PR #111](https://github.com/Ziyadin23/ScreenCompanion/pull/111), [Windows qualification](VERIFICATION.md#beta16-windows-qualification-2026-11-22) and [archived tasks](../openspec/changes/archive/2026-11-24-validate-responses-status/tasks.md#beta16-windows-qualification-and-local-handoff). |
 

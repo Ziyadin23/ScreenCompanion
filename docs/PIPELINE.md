@@ -25,6 +25,8 @@ Thorough detects a question rectangle and extracts from the local question crop.
 
 Retain all required choices, code and image references. Necessary visual crops use a bounded margin measured relative to the isolated question image and clipped within that image. Reject invalid regions and missing/duplicate required image references; never silently discard necessary visuals. Extraction type precedence retains option-task types even when code or visuals are attached, followed by code, required visual and short-answer types for non-choice solving tasks. Transformations retain source content.
 
+Every supplied option must have string text, including options on non-choice tasks. SC preserves the text exactly. An image option may use an empty string with valid referenced visual evidence. Missing or non-string text stops extraction before answering, without an automatic retry.
+
 Answer contracts assign fresh application-owned IDs, require exact task coverage, restore source order and validate applicable choices/canonical option text. Printed source IDs are display labels; typed requests keep one answering target. The original monitor image never enters Thorough answering or its retry.
 
 ## Thorough extraction and fixed regions
