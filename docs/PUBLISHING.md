@@ -156,6 +156,13 @@ failure/recovery, compositor bindings, duplicate launch, package upgrade and
 recording visibility in isolated environments. Source and portable tests do not
 establish these results. No Linux RPM is published yet.
 
+For a Fedora-only prerelease, tag the package's source revision as
+`fedora-v<version>`. Leave the GitHub **Latest release** flag off. Upload the
+RPM, its checksum list, the project license and the third-party notices.
+The Windows updater looks for a version tag and Windows installer metadata.
+With the Fedora beta.23 tag in its feed, the updater shipped in Windows
+betas .4, .6 and .16 selected the published Windows beta.16 metadata.
+
 ## Installer update feed
 
 `electron-updater` reads the packaged GitHub feed for
