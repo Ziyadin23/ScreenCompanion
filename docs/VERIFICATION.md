@@ -87,6 +87,36 @@ client reset after the complete response had reached curl. The corrected fixture
 passed 60 controlled shutdowns across three loopback cases. It still reports
 premature read resets and unexpected write errors. [Linux test fix](https://github.com/Ziyadin23/ScreenCompanion/pull/192)
 
+On Windows 11 x64, native verification passed 54 checks. Vault interoperability
+passed nine cases and 143 C# checks. The Windows Setup and workflow suites
+passed all nine cases. A broader panel-geometry run passed two cases before
+it was stopped to run the affected workflows.
+
+Both Windows packages opened key-free Setup. With the VM network disconnected,
+the installed app showed the example, restored the draft and focus on Back or
+Escape, and stayed in Setup when Escape repeated. Restart returned to first-run
+Setup. Trying the example made zero capture or provider requests. Explicit Save
+used Windows DPAPI. With synthetic capture and provider replies and the native
+crop implementation, the installed Thorough pipeline stopped before Answer for
+missing, null and numeric option text. Valid text and an empty caption with
+visual evidence both reached Answer. The installer and uninstaller exited 0.
+
+The Windows installer and portable EXE use product revision `061d15b`. The
+README comes from `a38deac`, after publication of the Fedora beta.23 download.
+The ZIP contains that README and the matching portable EXE. Rebuilding the ZIP
+left the application archive, both executables, blockmap and update metadata
+byte-identical. All five files in the local transfer folder matched the build
+outputs. The EXE and README extracted from the transferred ZIP matched their
+standalone copies.
+
+| Local beta.24 file | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `SC-Setup-v0.5.0-beta.24.exe` | 115,180,608 | `dd708d9bbbefc79fa948deb081f3f058bb882a4d59d06adf4d2bd47ce813c4a5` |
+| `SC-v0.5.0-beta.24-README.txt` | 15,522 | `37fe4828c66d759ad731ef1c7244bcee87a19e0565c2cb66b8cc14c70a11e359` |
+| `SC-v0.5.0-beta.24-x86_64.rpm` | 95,877,825 | `c47ee87deca29b69acffcc01b9f02d4026ffac8fdda174184559b78aacb5f59d` |
+| `SC-v0.5.0-beta.24.exe` | 104,581,702 | `1be0c1e80dd7686965d07a300e9c980563dbce77d6a7e29d3e6845431336651c` |
+| `SC-v0.5.0-beta.24.zip` | 104,306,033 | `7f138efdb542bd552b4f278c38f997b66e3e6e01933c449f7c462130f61e243f` |
+
 ## Beta.18 Windows question recovery (2026-11-24)
 
 Windows 11 x64 ran all 11 focused observations on the first attempt from frozen

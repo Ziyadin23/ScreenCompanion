@@ -1,5 +1,7 @@
 # Tasks
 
+The application fix from [issue #60](https://github.com/Ziyadin23/ScreenCompanion/issues/60) subsequently shipped in the local beta.24 handoff through the normal contributor workflow. The managed pilot results below remain specific to beta.12. [Archived application acceptance](../archive/2026-11-29-validate-extracted-option-text/tasks.md)
+
 ## Workflow and pilot checkpoint — 2026-11-19
 
 [Issue #28](https://github.com/Ziyadin23/ScreenCompanion/issues/28) owns the workflow outcome. [Issue #60](https://github.com/Ziyadin23/ScreenCompanion/issues/60) owns application acceptance. This documentation checkpoint carries forward three task-owned Markdown records recovered from the recorded edits on the reviewed PR #81 source. It is based on main `9caa0c2` in `Ziyadin23/issue-28-workflow-evidence`, with desktop dependency setup skipped.
