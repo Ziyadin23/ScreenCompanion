@@ -2,7 +2,7 @@
 
 ## Source and release status
 
-The Electron/TypeScript source in this checkout is **0.5.0-beta.23**.
+The current source version is **0.5.0-beta.23**.
 Use the package manifest for the source version and the release table for
 public downloads. [Manifest](../desktop/package.json) · [Release status](../README.md#release-status)
 
@@ -69,7 +69,10 @@ for the window, tray and renderer in the application bundles.
    Search `README.md`, `docs/` and `desktop/REWRITE.md` for the previous current
    version; update operational instructions and current-status text against the
    package version and README release status, preserving dated evidence for
-   earlier builds.
+   earlier builds. The version tool reads the first two cells of the README
+   candidate row and the version sentences in this guide and the status page.
+   Keep those labels when editing the surrounding text.
+   [Version preparation test](../tools/agent-workflow/tests/delivery.test.ts)
 3. On Windows x64, install Node.js 22.13 or later, Visual Studio C++ Build Tools and the
    Windows SDK. From `desktop/`, run:
 

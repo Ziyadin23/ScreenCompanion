@@ -1,7 +1,7 @@
 # SC project status
 
-Snapshot updated **2026-11-29 UTC**. The Windows and Fedora development
-candidate is **0.5.0-beta.23**. The latest public Windows beta is
+Snapshot updated **2026-11-29 UTC**. Application source is **0.5.0-beta.23**.
+This candidate runs on Fedora and Windows. The latest public Windows beta is
 **v0.5.0-beta.16**. The latest stable release is the C# application
 **v0.4.14**. [Beta.23 PR #188](https://github.com/Ziyadin23/ScreenCompanion/pull/188) · [Public downloads](../README.md#release-status) · [Source manifest](../desktop/package.json)
 
