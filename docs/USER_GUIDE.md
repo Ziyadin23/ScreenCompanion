@@ -17,6 +17,7 @@ Download the Fedora beta.23 RPM and its checksum list. [Fedora release and check
 Close any running copy of SC. In the folder containing the downloaded RPM, run
 `sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm`. Open **SC** from the
 application menu, choose your API service, enter its key and select **Save**.
+Starting with beta.24, you can [try the offline example](#try-the-offline-example) before connecting a service.
 If Plasma asks to create or unlock a wallet, follow the KWallet prompt.
 Setup saves the key without sending a model request. [Build the Fedora RPM](PUBLISHING.md#linux-rpm)
 
@@ -116,6 +117,16 @@ first-run setup in a standard account on a Windows 11 development VM. A newly
 created account and a clean machine without developer tools still need testing. See the
 [support matrix](VERIFICATION.md#platform-support).
 Linux uses the [controls above](#linux-setup-and-controls).
+
+### Try the offline example
+
+In first-run Setup on Fedora or Windows, select **Try an example** to see
+a sample math question and its fixed answer. The example works offline
+without an API key. It does not capture the screen, contact a service or
+complete setup. Select **Back to setup** or press **Escape** to return to
+the same service selection and API key draft.
+
+### Connect a service
 
 Escape closes an open service menu first. With the menu
 closed, Escape and Cancel exit setup while it is idle. Setup stays open during
