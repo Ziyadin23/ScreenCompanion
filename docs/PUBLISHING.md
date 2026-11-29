@@ -2,7 +2,9 @@
 
 ## Source and release status
 
-`main` develops the Electron/TypeScript application under `desktop/`. The current source version is **0.5.0-beta.23**. Read the version from the [manifest](../desktop/package.json). Keep download links on the published release when reserving the next source version. [Release status](../README.md#release-status)
+The Electron/TypeScript source in this checkout is **0.5.0-beta.23**.
+Use the package manifest for the source version and the release table for
+public downloads. [Manifest](../desktop/package.json) · [Release status](../README.md#release-status)
 
 Local beta.23 was built from `c2cdc53` for Fedora 44 and Windows 11. The five
 delivered files and both portable ZIP entries matched their build outputs.
@@ -110,33 +112,42 @@ control/optimized package sizes as part of qualification.
 
 ## Local beta handoff
 
-After beta application changes, build a new version and leave its verified EXE,
-matching portable two-file ZIP, installer and README in the local transfer folder configured in the
-primary checkout's parent workspace private instructions, resolved through [private workspace discovery](DEVELOPMENT.md#private-workspace-discovery). Retain earlier versioned artifacts and
-update the local latest-build record with the version, filenames and SHA-256
-digests. Verify the copied bytes before reporting completion; source-only changes
-to application behavior are not a runnable handoff. Keep the folder path and
-private delivery evidence in the parent `PROJECT_CONTEXT.md`, outside this repository.
+After a beta application change, build a new version and test the packages
+with an isolated key-free profile. For Windows,
+deliver the installer, portable EXE, two-file portable ZIP and versioned README.
+For a Fedora candidate, include the verified x86-64 RPM. Beta.23 delivered all
+five files. [Beta.23 file list and hashes](VERIFICATION.md#beta23-local-handoff)
 
-Test the packaged version with an isolated key-free profile. Local beta delivery
-does not publish a GitHub release or change the latest stable download.
+Use the transfer folder configured in the primary private workspace. Keep
+earlier versions. Compare the SHA-256 digest of each delivered file with its
+build output. Check that the EXE and README inside the ZIP match the standalone
+copies. Update the private latest-build record with the version, filenames and
+hashes. Keep the transfer location and private delivery evidence in
+`PROJECT_CONTEXT.md`. GitHub publication is a separate step.
+[Private workspace discovery](DEVELOPMENT.md#private-workspace-discovery)
 
 ## Linux RPM
 
-On Fedora 44 x86-64, install the build tools `rpm-build` and `libxcrypt-compat`
-alongside Node.js, then `cd desktop && npm ci && npm run verify && npm run package:rpm`
-builds an RPM without the Windows native addon. The Linux file list excludes
-`out/preview`. The packaging command checks the application archive for this
-exclusion and for the production entry points. To exercise the exclusion, run
-`npm run preview:astryx -- build` before `npm run package:rpm`.
+On Fedora 44 x86-64, install Node.js 22.13 or later, npm, `rpm-build` and
+`libxcrypt-compat`. Run these commands from the repository root.
+
+```sh
+npm --prefix desktop ci
+npm --prefix desktop run verify
+npm --prefix desktop run package:rpm
+```
+
+For beta.23, the output is `desktop/dist/SC-v0.5.0-beta.23-x86_64.rpm`.
+The packaging command checks the production entry points and the exclusion of
+`out/preview`. To test that exclusion against a built preview, run
+`npm --prefix desktop run preview:astryx -- build` before packaging.
 
 The Fedora target uses Wayland and PipeWire. The RPM accepts the KDE portal
 with KWallet or the Hyprland portal with GNOME Keyring. New profiles use the
 session's Secret Service. On KDE this lets KWallet show its creation or unlock
 prompt on Setup Save. Existing profiles use their original backend. The RPM installs `wl-clipboard` for the
-native startup error dialog's Copy action. The RPM uses the
-`io.github.ziyadin23.sc` desktop identity and manual updates;
-it does not run the Windows updater. Before publication verify installation,
+native startup error dialog's Copy action. The desktop identity is
+`io.github.ziyadin23.sc`. Users install newer RPMs with DNF. Before publication verify installation,
 desktop launch, portal monitor selection and full-resolution capture, keyring
 failure/recovery, compositor bindings, duplicate launch, package upgrade and
 recording visibility in isolated environments. Source and portable tests do not
@@ -145,8 +156,8 @@ establish these results. No Linux RPM is published yet.
 ## Installer update feed
 
 `electron-updater` reads the packaged GitHub feed for
-`Ziyadin23/ScreenCompanion`. Installed builds check at startup; downloading and
-installation are explicit actions in Settings. Portable and preview builds have
+`Ziyadin23/ScreenCompanion`. The installed Windows edition checks at startup.
+Users download and install updates from Settings. Portable and preview builds have
 no updater. The installer is per-user, never requests elevation, creates Desktop
 and Start menu shortcuts and preserves existing local vault files on uninstall.
 No GitHub token or user API key is shipped to the update feed.

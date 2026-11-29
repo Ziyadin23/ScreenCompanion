@@ -11,8 +11,10 @@ recordings and local state belong outside this repository.
 
 ## Current candidate and open gates
 
-The beta.23 qualification uses Fedora 44 KDE Plasma on Wayland.
-[KDE Plasma results](#kde-plasma-beta23)
+The local beta.23 packages were tested on Fedora 44 KDE Plasma on Wayland
+and Windows 11 x64. Plasma checks covered the screen chooser, wallet,
+shortcut and panel size. Both Windows editions opened Setup. The packaged
+Windows workflow restored a hidden Question draft. [Beta.23 results](#kde-plasma-beta23) · [Verified packages](#beta23-local-handoff)
 
 The beta.22 checks cover keyboard copying of a displayed failure code and report ID, plus the result of copying a Linux shortcut command from Settings. [Beta.22 diagnostic copy](#diagnostic-copy-in-beta22-2026-11-28)
 
@@ -57,7 +59,8 @@ Main's earlier beta.13 qualification checkpoint integrated through [PR #82](http
 | SC icon | The original beta.9 passed host 1,320/32, Windows native 54, vault 8/136 and UI 37/37, packaged branding and a bounded Edge recording. The website icon is published, and beta.9 was delivered locally. [Beta.9 evidence](#sc-icon-integration-2026-11-12) | The [source refresh](#sc-icon-source-refresh-2026-11-20) has local verification. Review, hosted checks, target qualification and versioned handoff remain open. [PR #56](https://github.com/Ziyadin23/ScreenCompanion/pull/56), [OpenSpec tasks](../openspec/changes/refresh-sc-icon-integration/tasks.md) |
 | Interface beta.8 | [Final candidate checks](#interface-beta8-verification-2026-11-12): host 1,320, Windows native 54/vault 8/136/UI 37/37; packaged previews, bounded Edge recording and local handoff. | Local unpublished source; broader recorder, installed Linux, fresh-machine and mixed-DPI qualification remain open. |
 | Windows beta.7 | The [2026-11-03 full run](#windows-full-ui-matrix-2026-11-03) passed 1,277 portable tests, 54 native checks, eight vault cases and all 37 UI cases in one run. | Packaged duplicate launches, fresh Windows 11 account/machine, mixed-DPI, recorder output and live answer quality have separate owners. |
-| Linux port | [Beta.7 source-publication checks](#linux-source-publication-checks-2026-11-02) passed 1,301 portable tests. The [beta.20 checkpoint](#beta20-shortcut-help-candidate-2026-11-27) records the final scoped regressions and handoff. | [Task 2.1](../openspec/changes/linux-platform-support/tasks.md#21-installed-capture-checkpoint-2026-11-25) remains open for physical two-monitor selection. |
+| Fedora KDE Plasma | The installed beta.23 RPM passed wallet setup and recovery, capture and cancellation on two virtual displays, shortcut activation and panel-size persistence. | The displays ran in an isolated KWin session. [KDE Plasma results](#kde-plasma-beta23) |
+| Fedora Hyprland | The beta.19 and beta.20 RPMs passed installed capture, keyring, shortcut and upgrade checks. Beta.22 added installed clipboard checks. [Port checkpoint](#beta20-shortcut-help-candidate-2026-11-27) · [Clipboard results](#diagnostic-copy-in-beta22-2026-11-28) | [Task 2.1](../openspec/changes/linux-platform-support/tasks.md#21-installed-capture-checkpoint-2026-11-25) remains open for capture with two physical monitors. |
 | Published Windows beta.6 | [Packaged activation qualification](#packaged-beta6-activation-qualification-2026-11-05) passed six duplicate states, direct portable startup and ten rapid first-window closes. The [public beta.4 → beta.6 update](#public-github-installed-update-2026-11-03) passed 32 ordered checks and independent restoration postflight. [Earlier evidence](#beta6-extraction-guidance) retains failed attempts. | The historical activation stall remains unexplained. Fresh Windows 11 account/machine, mixed-DPI, recorder and live-quality gates remain separate; no beta.7 packaged result is implied. |
 
 The sections below are dated evidence, followed by support procedures and historical limits.
@@ -949,8 +952,9 @@ was skipped. The Fedora x86-64 RPM is 95,891,401 bytes with SHA-256
 | Windows startup | The matching installer and portable EXE each opened first-run Setup in a Windows 11 standard account with an empty key field. |
 | Windows workflow | The packaged test restored the Question draft and keyboard focus after Hide and reopen. Settings Back discarded the appearance draft. Opening Settings left the temporary Question editor and cleared its unsent text. |
 
-The two virtual displays exercise chooser selection and pixel routing.
-Physical dual-monitor qualification remains with [issue #14](https://github.com/Ziyadin23/ScreenCompanion/issues/14).
+The KDE test covered chooser selection and pixel routing on two virtual
+displays. The physical two-monitor test uses a separate Fedora/Hyprland
+session. [Issue #14](https://github.com/Ziyadin23/ScreenCompanion/issues/14)
 
 ### Beta.23 local handoff
 
@@ -2455,12 +2459,15 @@ recorded separately; successful follow-ups do not erase those failures.
 
 ## Platform support
 
-The Windows support target has been **Windows 11 x64** since **2026-11-07**.
-Windows 10 is outside that target. Earlier Windows 10 references describe their
-original releases.
+SC targets **Windows 11 x64** and **Fedora 44 x86-64 on Wayland** with KDE
+Plasma or Hyprland. The Windows target changed on **2026-11-07**. Earlier
+Windows 10 results apply to the releases named in those results.
 
 | Candidate / environment | Established evidence | Qualification boundary |
 | --- | --- | --- |
+| Local beta.23 / Fedora 44 KDE Plasma on Wayland | Installed RPM, first-run and locked wallet, monitor selection and cancellation, a custom shortcut, and panel-size restoration passed. [KDE Plasma results](#kde-plasma-beta23) | Two virtual 1280 × 900 displays and a synthetic provider in an isolated session. |
+| Local beta.19–beta.22 / Fedora 44 Hyprland on Wayland | Installed capture, keyring recovery, bindings, RPM upgrades and clipboard checks passed on their named builds. [Hyprland results](#hyprland-qualification-history) · [Beta.22 clipboard results](#diagnostic-copy-in-beta22-2026-11-28) | Choosing between two physical monitors remains open in [issue #14](https://github.com/Ziyadin23/ScreenCompanion/issues/14). |
+| Local beta.23 / Windows 11 x64 | Both packages opened Setup. The packaged workflow restored a hidden Question draft and its keyboard focus, and Back discarded unsaved Settings changes. [Windows observations](#kde-plasma-beta23) | One standard account. The cross-platform appearance comparison used Chromium previews of Answer and Question at 758 × 680. |
 | Published beta.16 / standard account on one Windows 11 x64 development VM | Installer and portable first-run setup, 54 native checks, nine vault cases and 38 UI cases plus two additional Settings cases passed. One Edge whole-monitor VP8 recording omitted the tested windows. The public update from beta.6 passed. [Beta.16 qualification](#beta16-windows-qualification-2026-11-22) · [Installed update](#public-windows-update-from-beta6-to-beta16-2026-11-24) | A newly created account, a clean Windows machine without developer tools, physical mixed-DPI displays and other recorder paths still need qualification. |
 | Published beta.6 / existing Windows 11 development VM | [Packaged startup and activation](#packaged-beta6-activation-qualification-2026-11-05), [public installed update](#public-github-installed-update-2026-11-03), and [split native/vault/UI checks](#beta6-extraction-guidance). | Existing account and developer tools; no fresh-account or clean-machine pass. Earlier failed attempts remain recorded. |
 | Unpublished beta.7 / existing Windows 11 development VM | [Full native/vault/UI matrix](#windows-full-ui-matrix-2026-11-03). | Does not qualify beta.6 packages or a fresh environment. |

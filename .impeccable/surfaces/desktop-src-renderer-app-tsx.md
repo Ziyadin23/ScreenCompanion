@@ -7,7 +7,7 @@ related_targets: ["desktop/src/renderer/Settings.tsx","desktop/src/renderer/Setu
 
 # Desktop interface
 
-Operate mode. A desktop user reads one current answer alongside another app and opens Settings occasionally. Preserve requests, encrypted preferences, privacy and native interactions. This branch is a Settings/setup preview for issue #55; broader migration and beta delivery follow user feedback.
+Operate mode. A desktop user reads one current answer alongside another app and opens Settings occasionally. Preserve requests, encrypted preferences, privacy and native interactions. Keep the shared Settings and setup design. Windows records shortcuts in Settings. Linux shows desktop-specific shortcut guidance and provides copyable commands.
 
 ## Direction contract
 
@@ -19,6 +19,6 @@ STORY: Connect a service, capture or ask, read the retained answer, then adjust 
 
 FIRST VIEWPORT: Settings retains its 176px rail, scrolling form and persistent header/footer at 760x680; below 600px, navigation becomes horizontal. Setup groups connection fields above a privacy notice and persistent actions. The API key's presence/replacement feedback and reveal control share a row. Hover/focus reveal remains the answer panel's signature interaction.
 
-FORM: The user selected the familiar competitor-informed direction before implementation and selected Settings/setup first for Astryx. Preserve the pinned composition; seed 72effc45, canon, code-led. No replacement-world tournament or raster assets.
+FORM: The user selected the familiar competitor-informed direction before implementation and chose Settings and setup first for the Astryx preview in issue #55. Preserve the pinned composition; seed 72effc45, canon, code-led. No replacement-world tournament or raster assets.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

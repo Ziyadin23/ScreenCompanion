@@ -19,9 +19,10 @@ For documentation-only, naming, version or publication changes, read [documentat
 
 ### Linux work
 
-Before Linux work, read the [active proposal](openspec/changes/linux-platform-support/proposal.md), [design](openspec/changes/linux-platform-support/design.md), [tasks](openspec/changes/linux-platform-support/tasks.md) and [Linux evidence](docs/VERIFICATION.md#linux-port-status).
-
-For Plasma changes, also read the [Plasma requirements](openspec/specs/plasma-desktop/spec.md) and [installed KDE checks](docs/VERIFICATION.md#kde-plasma-beta23).
+Start with the [Linux verification record](docs/VERIFICATION.md#linux-port-status).
+For KDE Plasma, read the [Plasma requirements](openspec/specs/plasma-desktop/spec.md) and [installed KDE checks](docs/VERIFICATION.md#kde-plasma-beta23).
+For Hyprland, read the Linux port [proposal](openspec/changes/linux-platform-support/proposal.md), [design](openspec/changes/linux-platform-support/design.md) and [remaining tasks](openspec/changes/linux-platform-support/tasks.md).
+Read both sets when the change affects shared Linux behavior.
 
 ## Shared rules
 

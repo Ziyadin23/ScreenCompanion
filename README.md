@@ -22,7 +22,7 @@ own API key. Provider usage charges apply.
 | --- | --- | --- |
 | Latest published Windows beta (Electron/TypeScript) | **v0.5.0-beta.16** | [Installer](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-Setup-v0.5.0-beta.16.exe) · [Portable ZIP](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-v0.5.0-beta.16.zip) · [Portable EXE](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.5.0-beta.16/SC-v0.5.0-beta.16.exe) · [Release notes and licenses](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/v0.5.0-beta.16) |
 | Latest stable (previous C# application) | **v0.4.14** | [EXE](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.4.14/SC-v0.4.14.exe) · [ZIP](https://github.com/Ziyadin23/ScreenCompanion/releases/download/v0.4.14/SC-v0.4.14.zip) · [Release notes](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/v0.4.14) |
-| Local candidate source | **0.5.0-beta.23** | [Build from source](#build-and-further-documentation) · [Project status](docs/STATUS.md) |
+| Development candidate for Windows and Fedora | **0.5.0-beta.23** | [Build from source](#build-and-further-documentation) · [Verified local packages](docs/VERIFICATION.md#beta23-local-handoff) |
 
 **Windows beta.16** adds separate text-only and screenshot actions, a redesigned
 Settings window and smaller Windows packages. The `README.txt` release asset is
@@ -30,9 +30,10 @@ the original file inside the portable ZIP. It still lists beta.6 as the public
 download. See the [beta.16 release notes](docs/releases/v0.5.0-beta.16.md) and
 [previous beta.6 release notes](docs/releases/v0.5.0-beta.6.md).
 
-The local Linux candidate targets **Fedora 44 x86-64 on KDE Plasma or Hyprland
-Wayland**. To try it, install the local RPM or build it from source. The public
-downloads above are for Windows. [Linux verification](docs/VERIFICATION.md#linux-port-status)
+The public downloads above are for Windows. On **Fedora 44 x86-64**, build
+the RPM from this checkout. You will find it in `desktop/dist/`. If you
+already have the local beta.23 RPM, go straight to Fedora setup. One package
+runs on both KDE Plasma and Hyprland Wayland. [Build the RPM](docs/PUBLISHING.md#linux-rpm) · [Fedora setup](#fedora-44-x86-64-on-wayland)
 
 ## Quick start
 
@@ -72,15 +73,16 @@ file. See [setup and migration](docs/USER_GUIDE.md#setup-and-migration) and
 1. Close SC. From the folder containing the local package, run
    `sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm`. Launch **SC** from the
    application menu.
-2. Choose a service, enter its API key and select **Save**. On Plasma, unlock
-   KWallet when asked. An existing Linux profile uses its original keyring.
+2. Choose a service, enter its API key and select **Save**. On Plasma, follow
+   KDE's prompt to create or unlock the wallet. An existing Linux profile uses
+   its original keyring.
 3. Open **Question** and press **Enter** to send text. For a screenshot, use
    **Capture screen**, or **Ctrl+Enter** while typing. Choose a monitor in the
    system screen-sharing dialog. Cancel to return to your draft and last answer.
 4. To assign a Plasma shortcut, open **System Settings → Keyboard → Shortcuts**.
-   Choose **Add New → Application → SC** if SC is missing. Choose an action,
-   enter your keys under **Custom shortcuts** and select **Apply**. Reopen SC
-   from the menu to restore a hidden window.
+   If SC is missing, choose **Add New → Application** and select **SC** from the
+   list. Choose an action, enter your keys under **Custom shortcuts** and
+   select **Apply**. Reopen SC from the menu to restore a hidden window.
 
 On Hyprland, use **Settings → Commands** to copy the launch commands for your
 bindings. Install a newer RPM to update either desktop. [Linux setup and controls](docs/USER_GUIDE.md#linux-setup-and-controls)
@@ -145,7 +147,8 @@ In Settings:
 - **Panel** controls colors, font size, background transparency and text visibility.
 - **Models & API** keeps provider keys, answer models and screenshot pipelines
   together; expand advanced controls when needed.
-- **Commands** shows control help; **Updates** manages installed-copy updates.
+- **Commands** shows shortcut help for your desktop. **Updates** manages updates
+  for the Windows installer. On Fedora, install the newer RPM with DNF.
 - **Save** applies changes. If an earlier save is finishing, wait and try **Save** again. **Back** discards the current draft.
 
 See the [user guide](docs/USER_GUIDE.md) for full controls. For failed requests,

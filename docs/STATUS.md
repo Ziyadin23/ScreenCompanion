@@ -1,6 +1,9 @@
 # SC project status
 
-Snapshot updated **2026-11-28 UTC**. Application source is **0.5.0-beta.23**. The latest published Windows prerelease is **v0.5.0-beta.16**. It follows beta.6. The latest stable release is the previous C# application, **v0.4.14**. See [downloads](../README.md#release-status), [beta.16 release notes](releases/v0.5.0-beta.16.md) and the [source manifest](../desktop/package.json).
+Snapshot updated **2026-11-29 UTC**. The Windows and Fedora development
+candidate is **0.5.0-beta.23**. The latest public Windows beta is
+**v0.5.0-beta.16**. The latest stable release is the C# application
+**v0.4.14**. [Beta.23 PR #188](https://github.com/Ziyadin23/ScreenCompanion/pull/188) · [Public downloads](../README.md#release-status) · [Source manifest](../desktop/package.json)
 
 Beta.23 adds KDE Plasma support to the local Fedora RPM. The app uses the
 system screen chooser, saves settings in the desktop wallet and exposes seven
@@ -41,7 +44,8 @@ The compact-panel/settings redesign was delivered as beta.8 and integrated throu
 | SC icon integration | The approved artwork is on the current Astryx interface and in the package settings. The original icon beta.9 was verified and delivered locally. The website uses the icon in both languages. [Refresh evidence](VERIFICATION.md#sc-icon-source-refresh-2026-11-20), [beta.9 evidence](VERIFICATION.md#sc-icon-integration-2026-11-12) | Source review passed for the artwork and packaging. The updated Windows test fixture passed all four panel cases on Fedora. Exact-revision review, target qualification and versioned handoff are tracked in the [source refresh tasks](../openspec/changes/refresh-sc-icon-integration/tasks.md#hosted-windows-fixture-correction-on-2026-11-20). [Issue #52](https://github.com/Ziyadin23/ScreenCompanion/issues/52), [PR #56](https://github.com/Ziyadin23/ScreenCompanion/pull/56) |
 | Local agent workflow | Tool source integrated through [PR #81](https://github.com/Ziyadin23/ScreenCompanion/pull/81) at `545223d`. Local 316/316, independent reviews and all five jobs on each exact-head PR/push and [main postflight](https://github.com/Ziyadin23/ScreenCompanion/actions/runs/43900668804) passed, including Linux isolation. The installed stable command still resolves to the earlier `69cba12`. The #60 beta.12 attempt stopped before Windows UI. A further invocation was declined and its reservation was released for queued checks. | [Issue #28](https://github.com/Ziyadin23/ScreenCompanion/issues/28), [OpenSpec checkpoint and metrics](../openspec/changes/add-local-langgraph-workflow/tasks.md#workflow-and-pilot-checkpoint--2026-11-19), [operator guide](AGENT_WORKFLOW.md). The owner records 35/39, with genuine PR delivery, real Windows handoff, an eligible automatic-merge pilot and final workflow acceptance open. |
 | Repository protection | Main protection read back unchanged **2026-11-15 UTC**: required PRs and five strict GitHub Actions checks, up-to-date branches, administrator enforcement, zero required GitHub approvals, and no bypasses, force pushes or deletion. Controlled failed/stale merge rejection and temporary-resource cleanup passed; the source receipt merged through PR #46 at `d221d32`. Automatic merge remains off; delivery qualification stays open. | [Task 8.2 and protection owner](../openspec/changes/add-local-langgraph-workflow/tasks.md#8-policy-bound-protected-automatic-merge), [protection receipt PR #46](https://github.com/Ziyadin23/ScreenCompanion/pull/46), isolated verification probes [#44](https://github.com/Ziyadin23/ScreenCompanion/pull/44) and [#45](https://github.com/Ziyadin23/ScreenCompanion/pull/45). |
-| Fedora 44 x86-64 / Hyprland Wayland Linux support | [PR #23](https://github.com/Ziyadin23/ScreenCompanion/pull/23) integrated the beta.7 source. Task 2.6 passed on the later panel-size changes in [PR #122](https://github.com/Ziyadin23/ScreenCompanion/pull/122). The combined beta.19 build passed keyring recovery in task 2.2 and desktop controls in task 2.3. The full upgrade from beta.13 passed in task 2.4. | [Linux tasks](../openspec/changes/linux-platform-support/tasks.md) track the remaining checks, including physical monitor selection in task 2.1. |
+| Fedora 44 / KDE Plasma on Wayland | The beta.23 RPM passed installed KDE portal, wallet, shortcut and panel checks. The Answer and Question previews matched Windows at the tested size. | [PR #188](https://github.com/Ziyadin23/ScreenCompanion/pull/188) · [KDE results and their scope](VERIFICATION.md#kde-plasma-beta23) |
+| Fedora 44 / Hyprland on Wayland | Beta.19 covered keyring recovery and desktop controls. Beta.20 passed the RPM upgrade from beta.19. Beta.22 passed installed clipboard checks. | Task 2.1 is the remaining port task. It needs two physical monitors. [Linux tasks](../openspec/changes/linux-platform-support/tasks.md) · [Issue #14](https://github.com/Ziyadin23/ScreenCompanion/issues/14) |
 | Windows full UI matrix | All 38 beta.16 cases passed on Windows 11 in one run with one worker and zero retries. They included all eight resize handles on both panels, the native color picker, shortcut contention and scrolling with a busy main thread. | Physical two-monitor testing remains with [issue #12](https://github.com/Ziyadin23/ScreenCompanion/issues/12). [Beta.16 Windows evidence](VERIFICATION.md#beta16-windows-qualification-2026-11-22) and [earlier beta.7 run](VERIFICATION.md#windows-full-ui-matrix-2026-11-03). |
 | Windows public update delivery | The published beta.6 → beta.16 update passed on Windows 11 x64. An ordinary exit kept beta.6 installed. Explicit restart installed beta.16 and retained the synthetic settings. [Beta.16 result](VERIFICATION.md#public-windows-update-from-beta6-to-beta16-2026-11-24) | All four qualification tasks for issue #139 are complete. [Archived tasks](../openspec/changes/archive/2026-11-24-verify-windows-beta16-public-update/tasks.md) · [Issue #139](https://github.com/Ziyadin23/ScreenCompanion/issues/139). The earlier beta.4 → beta.6 update passed 32 ordered checks and independent restoration checks. [Beta.6 result](VERIFICATION.md#public-github-installed-update-2026-11-03) · [PR #36](https://github.com/Ziyadin23/ScreenCompanion/pull/36) |
 | Contributor/workflow organization | Source integrated through [PR #25](https://github.com/Ziyadin23/ScreenCompanion/pull/25) at `b401eb6` and the issue-intake follow-up [PR #27](https://github.com/Ziyadin23/ScreenCompanion/pull/27) at `b692d7f`. Issues #21 and #26 are closed; all 19 owner tasks are checked. | [Organization tasks](../openspec/changes/archive/2026-11-12-organize-project-workflow/tasks.md), tracked by M1. |
@@ -55,6 +59,14 @@ The compact-panel/settings redesign was delivered as beta.8 and integrated throu
 Priorities below retain the inventory's proposed sequencing. A platform gate applies to its specific candidate and support claim. Do not infer an overall completion percentage from unrelated tests or task groups. Detailed implementation checkboxes stay in their existing OpenSpec owner; this is an overview.
 
 ## Unfinished work
+
+Current product issues include an [offline first-run sample](https://github.com/Ziyadin23/ScreenCompanion/issues/173),
+a [standalone Windows ZIP readme](https://github.com/Ziyadin23/ScreenCompanion/issues/174),
+[Windows update previews](https://github.com/Ziyadin23/ScreenCompanion/issues/175) and
+[service selection from a preview link](https://github.com/Ziyadin23/ScreenCompanion/issues/179).
+The [Linux tunnel test failure](https://github.com/Ziyadin23/ScreenCompanion/issues/169)
+and [cold-start measurements](https://github.com/Ziyadin23/ScreenCompanion/issues/178)
+also remain open. [All open issues](https://github.com/Ziyadin23/ScreenCompanion/issues)
 
 ### Windows and support evidence
 
@@ -71,7 +83,10 @@ W1, W4, W5 and W8 are completed for their named scopes and appear in recent comp
 
 ### Linux qualification
 
-The combined beta.19 build at `ebc84d1` provides the installed Linux evidence on Fedora 44 with nested Hyprland. The 27 November check confirmed that main at `64cc206` retains its application inputs. [Final qualification baseline](VERIFICATION.md#linux-final-qualification-baseline-2026-11-27)
+The table below tracks the original Hyprland port. Its combined beta.19
+baseline was `ebc84d1`. The beta.23 Plasma check selected each of two virtual
+displays in the KDE chooser. Issue #14 still needs a Hyprland session with two
+physical monitors. [Hyprland baseline](VERIFICATION.md#linux-final-qualification-baseline-2026-11-27) · [Plasma results](VERIFICATION.md#kde-plasma-beta23)
 
 | Item / proposed priority | State | Next action / completion condition | Owner |
 | --- | --- | --- | --- |
@@ -81,7 +96,7 @@ The combined beta.19 build at `ebc84d1` provides the installed Linux evidence on
 | L4 / P1 — Installed RPM/upgrade | Fedora 44 passed beta.13 to beta.19 and beta.19 to beta.20 upgrades. | Both runs preserved encrypted settings and unrelated files. The beta.20 run launched both installed versions and verified removal. | [#17](https://github.com/Ziyadin23/ScreenCompanion/issues/17), [beta.19 evidence](VERIFICATION.md#linux-installed-rpm-upgrade-2026-11-26), [beta.20 evidence](VERIFICATION.md#beta19-to-beta20-installed-rpm-upgrade) |
 | L5 / P1 — Authenticated proxy | Reviewed evidence merged in [PR #162](https://github.com/Ziyadin23/ScreenCompanion/pull/162). | The 13-case run covered Basic authentication, TLS, redirect and sign-in responses, cancellation and both deadlines. A separate run confirmed the deadline during PAC resolution. | [#18](https://github.com/Ziyadin23/ScreenCompanion/issues/18), [installed verification](VERIFICATION.md#linux-installed-proxy-and-transport-qualification-2026-11-26) |
 | L6 / P2 — Settings-to-answer size | Reviewed and merged in PR #122. | On Hyprland, automatic floating rules kept the saved manual size, and accepted Back and Save resizes survived restart. Windows beta.17 passed both same-profile restarts, recorder and local delivery. | [Issue #19](https://github.com/Ziyadin23/ScreenCompanion/issues/19), [PR #122](https://github.com/Ziyadin23/ScreenCompanion/pull/122), [Linux evidence](../openspec/changes/linux-platform-support/tasks.md#native-configure-before-the-first-geometry-reply), [Windows evidence](VERIFICATION.md#beta17-windows-panel-sizing-2026-11-24) |
-| L7 / P1 — Final qualification evidence | Task 2.7 accepted. Beta.20 passed the applicable Linux and Windows checks and copied-byte handoff. | PR #165 closes #20 on merge. Physical capture remains with #14. | [#20](https://github.com/Ziyadin23/ScreenCompanion/issues/20), [PR #165](https://github.com/Ziyadin23/ScreenCompanion/pull/165), [task 2.7](../openspec/changes/linux-platform-support/tasks.md#27-final-qualification-checkpoint-2026-11-27) |
+| L7 / P1 — Final qualification evidence | Task 2.7 passed. Beta.20 passed its Linux and Windows checks and copied-file verification. | PR #165 merged on 27 November and issue #20 is closed. Physical capture remains with #14. | [#20](https://github.com/Ziyadin23/ScreenCompanion/issues/20), [PR #165](https://github.com/Ziyadin23/ScreenCompanion/pull/165), [task 2.7](../openspec/changes/linux-platform-support/tasks.md#27-final-qualification-checkpoint-2026-11-27) |
 
 ### Focused audit fixes
 

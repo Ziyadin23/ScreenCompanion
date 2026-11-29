@@ -100,11 +100,19 @@ bridge, independently of Electron:
 npm --prefix desktop run preview:astryx
 ```
 
-Open `http://127.0.0.1:43155/` for Settings or add `?surface=setup` for setup.
-Add `&platform=linux` to inspect Linux notices. Use only synthetic input: this
-preview does not store keys, capture a screen, call a provider or run an updater.
-Save/Back operate on its in-memory draft; reload restores the fixture. The review
-toolbar opens Settings and setup.
+Open a preview for the desktop you want to check. In Settings, **Commands**
+lists the Windows bindings or shows Linux shortcut help with copyable commands.
+To record a Windows binding, open **Answer & shortcuts → Keyboard shortcuts**.
+
+| Desktop | Settings | First-run setup |
+| --- | --- | --- |
+| Windows | [Windows Settings](http://127.0.0.1:43155/) | [Windows setup](http://127.0.0.1:43155/?surface=setup) |
+| KDE Plasma | [Plasma Settings](http://127.0.0.1:43155/?platform=linux&desktop=plasma) | [Plasma setup](http://127.0.0.1:43155/?surface=setup&platform=linux&desktop=plasma) |
+| Hyprland | [Hyprland Settings](http://127.0.0.1:43155/?platform=linux&desktop=hyprland) | [Hyprland setup](http://127.0.0.1:43155/?surface=setup&platform=linux&desktop=hyprland) |
+
+Use synthetic input. The preview keeps its draft in memory. Reloading restores
+the fixture. Screen capture, provider calls and installed updates require the
+application.
 
 | Panel | Local preview |
 | --- | --- |
