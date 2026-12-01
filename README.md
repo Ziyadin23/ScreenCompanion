@@ -63,7 +63,7 @@ at different scales still need testing. Windows 10 is outside the support target
    restores the running app.
 
 Installed copies offer **Settings → Updates**. You choose when to download and
-restart. The published beta.6 installer updated to beta.16 on Windows 11 x64. [Installed update test](docs/VERIFICATION.md#public-windows-update-from-beta6-to-beta16-2026-11-24)
+restart. The published beta.6 installer updated to beta.16 on Windows 11 x64. [Installed update test](docs/history/verification-0.5-beta-archive.md#public-windows-update-from-beta6-to-beta16-2026-11-24)
 For portable copies, close SC before replacing the EXE manually.
 Existing ScreenCompanion settings migrate without removing the original encrypted
 file. See [setup and migration](docs/USER_GUIDE.md#setup-and-migration) and
@@ -197,7 +197,7 @@ for compatible models, DeepSeek reasoning and answer output-token limits.
 
 Live answer accuracy and other recorder paths still need testing. See the
 [privacy details](docs/USER_GUIDE.md#privacy) and
-[beta.16 Windows checks](docs/VERIFICATION.md#beta16-windows-qualification-2026-11-22).
+[beta.16 Windows checks](docs/history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22).
 
 ## Build and further documentation
 

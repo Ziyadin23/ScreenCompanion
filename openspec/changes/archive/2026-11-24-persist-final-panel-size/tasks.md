@@ -41,23 +41,23 @@ On Fedora, the full desktop verification passed 1,259 tests in 37 files with one
 
 ## Combined verification on 20 November 2026
 
-The [local integration with #19](../../../../docs/VERIFICATION.md#combined-settings-sizing-and-manual-resize)
+The [local integration with #19](../../../../docs/history/verification-0.5-beta-archive.md#combined-settings-sizing-and-manual-resize)
 passed the portable resize, file and same-profile restore checks at scales 1
 and 1.25. The two isolated Hyprland profiles saved and restored the result of
 interactive drags to B and back to A after Settings. The merge awaits
 independent review. Tasks 2.3 and 2.4 remain open.
 
-The [#19 geometry lifecycle correction](../../../../docs/VERIFICATION.md#hyprland-panel-geometry-lifecycle-2026-11-20)
+The [#19 geometry lifecycle correction](../../../../docs/history/verification-0.5-beta-archive.md#hyprland-panel-geometry-lifecycle-2026-11-20)
 re-ran the shared resize and restart tests at scales 1 and 1.25. The
 Hyprland fixture also saved an earlier automatic size after one compositor
 resize. Tasks 2.3 and 2.4 remain open for Windows runtime and beta delivery.
 
-The [follow-up #19 correction](../../../../docs/VERIFICATION.md#hyprland-size-and-tiling-restoration-2026-11-20)
+The [follow-up #19 correction](../../../../docs/history/verification-0.5-beta-archive.md#hyprland-size-and-tiling-restoration-2026-11-20)
 keeps a compositor-confirmed floating size across rapid Hide and Show. A newer
 confirmed resize takes precedence over an older reply. The shared Windows
 runtime and delivery requirements remain open under tasks 2.3 and 2.4.
 
-The [#19 remap follow-up](../../../../docs/VERIFICATION.md#hyprland-quit-hidden-settings-and-remap-2026-11-20)
+The [#19 remap follow-up](../../../../docs/history/verification-0.5-beta-archive.md#hyprland-quit-hidden-settings-and-remap-2026-11-20)
 checks a second real resize to the normal bounds during remap. The test
 confirms the chosen size on the panel, in the file and after restart. An
 Electron-only event at those bounds keeps the earlier confirmed size. The
@@ -235,7 +235,7 @@ locally and the backdrop in the saved video. The installer, portable EXE,
 ZIP and README passed destination readback. Both files inside the ZIP
 matched their separate copies. The operator restored the Windows session
 and released the lab. The result applies to the locally delivered beta.17.
-[Windows qualification](../../../../docs/VERIFICATION.md#beta17-windows-panel-sizing-2026-11-24)
+[Windows qualification](../../../../docs/history/verification-0.5-beta-archive.md#beta17-windows-panel-sizing-2026-11-24)
 
 On 24 November the coordinator accepted both original reviews, the
 independent checks of the corrected source at `8f64586`, the Windows

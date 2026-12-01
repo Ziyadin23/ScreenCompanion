@@ -198,7 +198,7 @@ six native-preview cases allow 90 seconds each, and ten other cases use the
 30-second default. Their combined case budgets are **102 minutes**, before
 runner startup and cleanup. A 20-minute outer deadline previously interrupted
 an otherwise passing beta.6 run after 31 cases; see the
-[retained attempts](../docs/VERIFICATION.md#beta6-extraction-guidance).
+[retained attempts](../docs/history/verification-0.5-beta-archive.md#beta6-extraction-guidance).
 For a bounded full run with a machine-readable report:
 
 ```powershell
@@ -210,7 +210,7 @@ Keep the enclosing job's deadline longer than the 110-minute Playwright limit.
 Retain every attempt and inspect all discovered outcomes, exit status and cleanup;
 separate filtered passes do not establish one completed matrix.
 
-The [2026-11-03 beta.7 full matrix](../docs/VERIFICATION.md#windows-full-ui-matrix-2026-11-03)
+The [2026-11-03 beta.7 full matrix](../docs/history/verification-0.5-beta-archive.md#windows-full-ui-matrix-2026-11-03)
 passed all 37 cases in one run, with no skips or retries, exit 0.
 
 The Windows runner rejects non-Windows hosts. Linux GUI checks run only in an
@@ -310,7 +310,7 @@ never reaches the synthetic platform boundary. Both the tray and command Exit
 hold single-instance ownership during a delayed final rename. A separate case
 passes the quit deadline, starts a successor, and releases the old rename
 after the successor has saved its own size.
-[Linux panel verification](../docs/VERIFICATION.md#hyprland-panel-geometry-lifecycle-2026-11-20).
+[Linux panel verification](../docs/history/verification-0.5-beta-archive.md#hyprland-panel-geometry-lifecycle-2026-11-20).
 
 ## Installed updates
 
@@ -319,7 +319,7 @@ Verify installed delivery, automatic restart, expected version, retained setting
 The published beta.4 → beta.6 **public GitHub** scenario passed **32 ordered
 checks**, exit 0, on 2026-11-03, with independent profile/cache restoration
 postflight. Its first failed attempt and separate recovery remain preserved;
-see [the measured result and limits](../docs/VERIFICATION.md#public-github-installed-update-2026-11-03).
+see [the measured result and limits](../docs/history/verification-0.5-beta-archive.md#public-github-installed-update-2026-11-03).
 For this qualification, retain the packaged GitHub configuration and application
 payload, bind downloaded bytes to genuine anonymous public assets, and exercise
 explicit download and restart. Use nondefault synthetic settings and compare

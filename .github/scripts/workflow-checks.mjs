@@ -3,93 +3,74 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 
 const git = (args, options) => execFileSync('git', args, { ...options, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-const knownDocuments = new Set([
-  'README.md', 'AGENTS.md', 'CODING_STANDARDS.md', 'CONTRIBUTING.md', 'DESIGN.md', 'PRODUCT.md', 'SECURITY.md',
-  'assets/brand/sboku/README.md', 'desktop/AGENTS.md', 'desktop/GEMINI.md', 'desktop/REWRITE.md',
-  '.impeccable/surfaces/desktop-src-renderer-app-tsx.md',
-  'desktop/native/VERIFICATION.md', 'tests/README.md', 'openspec/config.yaml', 'openspec/changes/archive/.gitkeep',
-  'openspec/specs/.gitkeep', 'openspec/changes/add-local-langgraph-workflow/protection-proposal.json',
-]);
-const documentationOnly = files => files.length > 0 && files.every(file =>
-  knownDocuments.has(file) || /^docs\/.*\.md$/.test(file) ||
-  /^desktop\/tests\/(?:.*\/)?README\.md$/.test(file) ||
-  /^openspec\/(changes|specs)\/.+\.md$/.test(file) ||
-  /^openspec\/changes\/(?:archive\/)?[^/]+\/\.openspec\.yaml$/.test(file) ||
-  /^\.(agents|claude)\/skills\/.*\.md$/.test(file) ||
-  /^\.opencode\/.*\.md$/.test(file));
-const checkMarkdown = file => file.endsWith('.md') && (!file.startsWith('.') || documentationOnly([file]));
 
-function needsApplicationChecks(base, head, gitOptions) {
-  if (!base || /^0+$/.test(base)) return true;
+function isDocOnlyFile(file) {
+  if (!file || /[\r\n]/.test(file)) return false;
+  if (file.startsWith('desktop/tests/fixtures/') || file.startsWith('tools/')) return false;
+  if (!file.startsWith('.') && file.endsWith('.md')) return true;
+  return (
+    file === 'openspec/config.yaml' ||
+    file === 'openspec/changes/archive/.gitkeep' ||
+    file === 'openspec/specs/.gitkeep' ||
+    file === 'openspec/changes/add-local-langgraph-workflow/protection-proposal.json' ||
+    /^openspec\/changes\/(?:.+\/)?\.openspec\.yaml$/.test(file) ||
+    file === '.github/CODEOWNERS' ||
+    /^\.github\/ISSUE_TEMPLATE\/[^/]+\.yml$/.test(file) ||
+    file === '.github/PULL_REQUEST_TEMPLATE.md' ||
+    /^\.impeccable\/surfaces\/.*\.md$/.test(file) ||
+    /^\.(agents|claude)\/skills\/.+\.md$/.test(file) ||
+    file === '.agents/skills/.openspec-target' ||
+    /^\.opencode\/.+\.md$/.test(file)
+  );
+}
+
+const documentationOnly = files => files.length > 0 && files.every(isDocOnlyFile);
+const checkMarkdown = file =>
+  file.endsWith('.md') && !file.startsWith('desktop/tests/fixtures/') && (!file.startsWith('.') || isDocOnlyFile(file));
+
+const isAgentWorkflowFile = file =>
+  file.startsWith('tools/agent-workflow/') ||
+  file === '.github/scripts/agent-workflow-prerequisites.sh' ||
+  /^\.github\/scripts\/install-bubblewrap\.[^/]+$/.test(file) ||
+  file === '.github/scripts/workflow-checks.mjs' ||
+  file === '.github/workflows/desktop.yml' ||
+  file === '.github/tool-versions.json' ||
+  file === '.node-version';
+
+const isWindowsInteropFile = file =>
+  file.startsWith('desktop/src/storage/') ||
+  file.startsWith('desktop/src/platform/') ||
+  file.startsWith('desktop/src/contracts/') ||
+  file.startsWith('desktop/native/') ||
+  file.startsWith('desktop/tests/windows/') ||
+  file === 'desktop/vitest.windows.config.ts' ||
+  file === 'desktop/package.json' ||
+  file === 'desktop/package-lock.json' ||
+  file === '.github/scripts/workflow-checks.mjs' ||
+  file === '.github/workflows/desktop.yml' ||
+  file === '.node-version';
+
+function changedFiles(base, head, gitOptions) {
+  if (!base || /^0+$/.test(base)) return null;
   try {
     const files = git(['diff', '--name-only', '--no-renames', '-z', base, head], gitOptions).split('\0').filter(Boolean);
-    return !documentationOnly(files);
+    return files.length > 0 ? files : null;
   } catch {
-    return true;
+    return null;
   }
 }
 
-function featurePushBranch(run) {
-  // A null result means GitHub has yet to publish the ref metadata. The initial title can be the commit subject.
-  const { display_title: title, subject } = run;
-  if (!title || typeof subject !== 'string' || !subject.trim() ||
-      subject.startsWith(title.replace(/(?:…|\.{3})$/, ''))) return null;
-  const metadata = /^Push (branch|protected|tag) \(default ([^ ]+)\) -/.exec(title);
-  if (!metadata) return null;
-  return run.event === 'push' && metadata[1] === 'branch' && run.head_branch !== metadata[2] ? run.head_branch : '';
-}
-
-const runFields = '{id, run_number, event, head_branch, display_title, subject: (.head_commit.message // "" | split("\\n")[0]), status}';
-const actionsGet = (...args) => execFileSync('gh', ['api', '--method', 'GET', ...args], { encoding: 'utf8', timeout: 30000 });
-
-function activePushRuns(repository, branch) {
-  const api = (...args) => actionsGet(`repos/${repository}/actions/workflows/desktop.yml/runs`,
-    '-f', 'event=push', '-f', `branch=${branch}`, '-F', 'per_page=100', '-F', 'exclude_pull_requests=true', ...args);
-  const fields = `.workflow_runs[] | select(.status != "completed") | ${runFields}`;
-  const first = JSON.parse(api('--jq', `{total: .total_count, active: [${fields}]}`));
-  if (first.total <= 100) return first.active;
-
-  // Query active states directly on long-lived branches instead of paging through completed history.
-  return ['requested', 'waiting', 'pending', 'queued', 'in_progress'].flatMap(status => {
-    const rows = api('--paginate', '-f', `status=${status}`, '--jq', `${fields} | @json`).trim();
-    return rows ? rows.split('\n').map(row => JSON.parse(row)) : [];
-  });
-}
-
-function olderPushIds(runs, branch, runNumber) {
-  if (!Number.isSafeInteger(runNumber) || runNumber < 1) return [];
-  const older = runs.filter(run => featurePushBranch(run) === branch && Number.isSafeInteger(run.run_number) &&
-    run.run_number > 0 && run.run_number < runNumber && Number.isSafeInteger(run.id) && run.id > 0);
-  // Actions accepts up to 256 matrix jobs. Retire executing runs first if the queue exceeds that limit.
-  older.sort((a, b) => Number(b.status === 'in_progress') - Number(a.status === 'in_progress'));
-  const ids = [...new Set(older.map(run => run.id))];
-  if (ids.length > 256) console.warn(`::warning::Retiring 256 of ${ids.length} older feature pushes.`);
-  return ids.slice(0, 256);
-}
-
-async function supersededPushes(request, readRun, listRuns, wait = delay) {
-  let branch = null;
-  let ids = [];
-  for (let attempt = 0; attempt < 7; attempt++) {
-    if (attempt) await wait(5000);
-    if (branch === null) {
-      const run = readRun(request.id);
-      if (run.id !== request.id || run.run_number !== request.run_number || run.head_branch !== request.head_branch) return [];
-      branch = featurePushBranch(run);
-      if (branch === null) continue;
-      if (!branch) return [];
-    }
-    const active = listRuns(branch);
-    ids = olderPushIds(active, branch, request.run_number);
-    const pending = active.some(older =>
-      older.head_branch === branch && older.run_number < request.run_number && featurePushBranch(older) === null);
-    if (!pending) return ids;
-  }
-  console.warn('::warning::Some Desktop push titles are still unavailable. Only confirmed feature runs can be retired.');
-  return ids;
+function routeChanges(base, head, { forceFull = false, gitOptions } = {}) {
+  const files = changedFiles(base, head, gitOptions);
+  if (!files) return { application: true, agentWorkflow: true, windowsInterop: true };
+  const application = !documentationOnly(files);
+  return {
+    application,
+    agentWorkflow: application && (forceFull || files.some(isAgentWorkflowFile)),
+    windowsInterop: application && (forceFull || files.some(isWindowsInteropFile)),
+  };
 }
 
 function withoutCode(markdown) {
@@ -168,39 +149,7 @@ function checkDocuments(root, files) {
   return { errors, links };
 }
 
-async function selftest() {
-  const push = { event: 'push', head_branch: 'Main', display_title: 'Push branch (default main) - update', subject: 'update' };
-  const first = { ...push, id: 40, run_number: 10 };
-  const middle = { ...push, id: 10, run_number: 11 };
-  const newest = { ...push, id: 20, run_number: 12 };
-  const runs = [first, middle, newest];
-  // Each earlier run's own metadata survives later changes to protection or the default branch.
-  for (const title of ['Push branch (default Main) - update', 'Push protected (default main) - update',
-    'Push tag (default main) - update', 'Older run without ref metadata']) {
-    runs.push({ ...first, id: 30, display_title: title });
-  }
-  runs.push({ ...first, id: 50, head_branch: 'main' }, { ...first, id: 60, event: 'pull_request' });
-  assert.deepEqual(olderPushIds(runs, 'Main', newest.run_number), [first.id, middle.id]);
-  assert.deepEqual(olderPushIds(runs, 'Main', middle.run_number), [first.id]);
-  assert.deepEqual(olderPushIds(runs, 'Main', first.run_number), []);
-  const early = { ...middle, display_title: 'Update CI', subject: 'Update CI' };
-  const observations = [early, middle];
-  const retained = { ...first, id: 70, display_title: 'Push branch (default Main) - update' };
-  const subject = 'Push branch (default trunk) - old commit';
-  const missingSubject = { ...retained, display_title: subject, subject: null };
-  const listings = [[first, missingSubject], [first, { ...retained, display_title: subject, subject }], [first, retained]];
-  assert.deepEqual(await supersededPushes(early, id => {
-    assert.equal(id, middle.id);
-    return observations.shift();
-  }, () => listings.shift(), () => {}), [first.id]);
-  assert.equal(observations.length, 0);
-  assert.equal(listings.length, 0);
-  const sourceObservations = [missingSubject, retained];
-  assert.deepEqual(await supersededPushes(missingSubject, () => sourceObservations.shift(),
-    () => assert.fail('A retained source must not select any runs'), () => {}), []);
-  assert.equal(sourceObservations.length, 0);
-  for (const unusable of [undefined, '', '   ']) assert.equal(featurePushBranch({ ...first, subject: unusable }), null);
-
+function selftest() {
   assert.equal(documentationOnly(['README.md', 'docs/history/a.md', 'openspec/changes/a/tasks.md']), true);
   assert.equal(documentationOnly(['CONTRIBUTING.md', 'SECURITY.md', 'DESIGN.md', 'PRODUCT.md',
     'desktop/AGENTS.md', 'desktop/GEMINI.md', 'desktop/native/VERIFICATION.md', 'assets/brand/sboku/README.md',
@@ -209,17 +158,52 @@ async function selftest() {
     'openspec/changes/archive/dated-work/.openspec.yaml', 'openspec/specs/work/spec.md',
     'openspec/changes/add-local-langgraph-workflow/protection-proposal.json',
     'openspec/changes/archive/.gitkeep', 'openspec/specs/.gitkeep']), true);
-  for (const file of ['desktop/src/main/index.ts', 'desktop/package-lock.json', '.github/workflows/desktop.yml',
-    'tools/agent-workflow/src/cli.ts', 'tools/agent-workflow/package-lock.json',
+  assert.equal(documentationOnly(['.github/CODEOWNERS', '.github/ISSUE_TEMPLATE/bug_report.yml',
+    '.github/ISSUE_TEMPLATE/config.yml', '.github/PULL_REQUEST_TEMPLATE.md',
+    '.agents/skills/sample/SKILL.md', '.agents/skills/.openspec-target',
+    '.claude/skills/sample/SKILL.md', '.opencode/guide.md', '.opencode/nested/rules.md']), true);
+  for (const file of ['desktop/src/main/index.ts', 'desktop/package.json', 'desktop/package-lock.json',
+    '.gitattributes', '.github/workflows/desktop.yml', '.github/workflows/release.yml', '.github/dependabot.yml',
+    '.github/tool-versions.json', '.node-version', '.github/scripts/workflow-checks.mjs',
+    '.agents/skills/sample/run.sh', '.claude/skills/sample/script.py',
+    'tools/agent-workflow/src/cli.ts', 'tools/agent-workflow/package-lock.json', 'tools/agent-workflow/README.md',
     'docs/retro/reproduce.cjs', 'desktop/tests/fixtures/input.json', 'desktop/tests/fixtures/input.md',
-    '.impeccable/design.json', 'openspec/changes/work/report.mjs', 'openspec/changes/work/example.json', 'openspec/unknown.yaml',
-    'unknown', 'CONTRIBUTING.md.ts', 'README.md\nsource.ts']) {
+    'desktop/scripts/README-PORTABLE.txt', '.impeccable/design.json', '.opencode/config.json',
+    'openspec/changes/work/report.mjs', 'openspec/changes/work/example.json', 'openspec/unknown.yaml',
+    'unknown', 'CONTRIBUTING.md.ts', 'README.md\nsource.ts', 'foo\nREADME.md', '.private/notes.md']) {
     assert.equal(documentationOnly(['docs/a.md', file]), false, file);
   }
   assert.equal(documentationOnly([]), false);
+
+  for (const file of ['tools/agent-workflow/src/cli.ts', 'tools/agent-workflow/tests/e2e.test.ts',
+    '.github/scripts/agent-workflow-prerequisites.sh', '.github/scripts/install-bubblewrap.mjs',
+    '.github/scripts/install-bubblewrap.test.mjs', '.github/scripts/workflow-checks.mjs',
+    '.github/workflows/desktop.yml', '.github/tool-versions.json', '.node-version']) {
+    assert.equal(isAgentWorkflowFile(file), true, file);
+  }
+  for (const file of ['desktop/src/main/index.ts', 'README.md', '.github/workflows/release.yml',
+    '.github/scripts/verify-windows-zip.ps1']) {
+    assert.equal(isAgentWorkflowFile(file), false, file);
+  }
+
+  for (const file of ['desktop/src/storage/vault.ts', 'desktop/src/platform/windows-bridge.ts',
+    'desktop/src/contracts/defaults.ts', 'desktop/native/runtime.cpp',
+    'desktop/tests/windows/vault-interop.test.ts', 'desktop/tests/windows/interop/vault.test.ts',
+    'desktop/vitest.windows.config.ts', 'desktop/package.json', 'desktop/package-lock.json',
+    '.github/scripts/workflow-checks.mjs', '.github/workflows/desktop.yml', '.node-version']) {
+    assert.equal(isWindowsInteropFile(file), true, file);
+  }
+  for (const file of ['desktop/src/main/index.ts', 'desktop/vitest.config.ts', 'README.md',
+    'tools/agent-workflow/src/cli.ts', '.github/tool-versions.json']) {
+    assert.equal(isWindowsInteropFile(file), false, file);
+  }
+
   assert.equal(checkMarkdown('.impeccable/surfaces/desktop-src-renderer-app-tsx.md'), true);
   assert.equal(checkMarkdown('.agents/skills/sample/SKILL.md'), true);
+  assert.equal(checkMarkdown('.github/PULL_REQUEST_TEMPLATE.md'), true);
   assert.equal(checkMarkdown('.private/notes.md'), false);
+  assert.equal(checkMarkdown('desktop/tests/fixtures/input.md'), false);
+
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'sc-docs-check-')));
   try {
     writeFileSync(join(root, 'source.md'), '# Source\n\n[ok](<target file.md#repeat-1>)\n\n```md\n[example](absent.md)\n```\n');
@@ -275,36 +259,68 @@ async function selftest() {
     writeFileSync(join(root, 'production.js'), 'export const value = 1;\n');
     commit();
     const base = fixtureGit('rev-parse', 'HEAD').trim();
-    assert.equal(needsApplicationChecks('', 'HEAD', fixture), true);
-    assert.equal(needsApplicationChecks('0'.repeat(40), 'HEAD', fixture), true);
-    assert.equal(needsApplicationChecks('missing-workflow-checks-ref', 'HEAD', fixture), true);
+    const allTrue = { application: true, agentWorkflow: true, windowsInterop: true };
+    assert.deepEqual(routeChanges('', 'HEAD', { gitOptions: fixture }), allTrue);
+    assert.deepEqual(routeChanges('0'.repeat(40), 'HEAD', { gitOptions: fixture }), allTrue);
+    assert.deepEqual(routeChanges('missing-workflow-checks-ref', 'HEAD', { gitOptions: fixture }), allTrue);
+
     writeFileSync(join(root, 'README.md'), '# Documentation update\n');
     commit();
-    assert.equal(needsApplicationChecks(base, 'HEAD', fixture), false);
-    assert.equal(needsApplicationChecks('HEAD', 'HEAD', fixture), true);
+    assert.deepEqual(routeChanges(base, 'HEAD', { gitOptions: fixture }), {
+      application: false, agentWorkflow: false, windowsInterop: false,
+    });
+    assert.deepEqual(routeChanges(base, 'HEAD', { forceFull: true, gitOptions: fixture }), {
+      application: false, agentWorkflow: false, windowsInterop: false,
+    });
+    assert.deepEqual(routeChanges('HEAD', 'HEAD', { gitOptions: fixture }), allTrue);
+
     renameSync(join(root, 'production.js'), join(root, 'README.md'));
     commit();
-    assert.equal(needsApplicationChecks('HEAD^', 'HEAD', fixture), true);
+    assert.deepEqual(routeChanges('HEAD^', 'HEAD', { gitOptions: fixture }), {
+      application: true, agentWorkflow: false, windowsInterop: false,
+    });
+    assert.deepEqual(routeChanges('HEAD^', 'HEAD', { forceFull: true, gitOptions: fixture }), allTrue);
+
+    mkdirSync(join(root, 'desktop', 'src', 'storage'), { recursive: true });
+    writeFileSync(join(root, 'desktop', 'src', 'storage', 'vault.ts'), 'export const vault = 1;\n');
+    commit();
+    assert.deepEqual(routeChanges('HEAD^', 'HEAD', { gitOptions: fixture }), {
+      application: true, agentWorkflow: false, windowsInterop: true,
+    });
+
+    mkdirSync(join(root, 'tools', 'agent-workflow', 'src'), { recursive: true });
+    writeFileSync(join(root, 'tools', 'agent-workflow', 'src', 'cli.ts'), 'export const cli = 1;\n');
+    commit();
+    assert.deepEqual(routeChanges('HEAD^', 'HEAD', { gitOptions: fixture }), {
+      application: true, agentWorkflow: true, windowsInterop: false,
+    });
+
+    mkdirSync(join(root, '.github', 'scripts'), { recursive: true });
+    writeFileSync(join(root, '.github', 'scripts', 'workflow-checks.mjs'), '// check\n');
+    commit();
+    assert.deepEqual(routeChanges('HEAD^', 'HEAD', { gitOptions: fixture }), allTrue);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-  console.log('Workflow checker selftest passed for change routing, documentation links and older push selection.');
+  console.log('Workflow checker selftest passed for change routing and documentation links.');
 }
 
 switch (process.argv[2]) {
   case 'changes': {
-    const application = needsApplicationChecks(process.env.BASE_SHA, process.env.HEAD_SHA ?? 'HEAD');
-    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `application=${application}\n`);
+    const { application, agentWorkflow, windowsInterop } = routeChanges(
+      process.env.BASE_SHA,
+      process.env.HEAD_SHA ?? 'HEAD',
+      { forceFull: process.env.FORCE_FULL === 'true' },
+    );
+    if (process.env.GITHUB_OUTPUT) {
+      appendFileSync(
+        process.env.GITHUB_OUTPUT,
+        `application=${application}\nagent_workflow=${agentWorkflow}\nwindows_interop=${windowsInterop}\n`,
+      );
+    }
     console.log(`Application checks required: ${application}`);
-    break;
-  }
-  case 'older-pushes': {
-    const { workflow, workflow_run: run, repository } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-    const repo = process.env.GITHUB_REPOSITORY;
-    const ids = run.event === 'push' && workflow.path === '.github/workflows/desktop.yml' && run.head_repository?.id === repository.id
-      ? await supersededPushes(run, id => JSON.parse(actionsGet(`repos/${repo}/actions/runs/${id}`, '--jq', runFields)),
-        branch => activePushRuns(repo, branch)) : [];
-    appendFileSync(process.env.GITHUB_OUTPUT, `runs=${JSON.stringify(ids)}\n`);
+    console.log(`Agent workflow checks required: ${agentWorkflow}`);
+    console.log(`Windows interop checks required: ${windowsInterop}`);
     break;
   }
   case 'docs': {
@@ -317,6 +333,6 @@ switch (process.argv[2]) {
     } else console.log(`Checked ${files.length} Markdown files and ${links} local links/anchors.`);
     break;
   }
-  case 'selftest': await selftest(); break;
-  default: throw new Error('Usage: node .github/scripts/workflow-checks.mjs changes|older-pushes|docs|selftest');
+  case 'selftest': selftest(); break;
+  default: throw new Error('Usage: node .github/scripts/workflow-checks.mjs changes|docs|selftest');
 }

@@ -1,18 +1,23 @@
 $ErrorActionPreference = 'Stop'
 $verify = Join-Path $PSScriptRoot 'verify-windows-zip.ps1'
+$utf8NoBom = [Text.UTF8Encoding]::new($false)
 $root = [IO.Directory]::CreateTempSubdirectory('sc-zip-test-').FullName
 try {
     $desktop = Join-Path $root 'desktop'
     $dist = [IO.Directory]::CreateDirectory((Join-Path $desktop 'dist')).FullName
+    $scripts = [IO.Directory]::CreateDirectory((Join-Path $desktop 'scripts')).FullName
     $exeName = 'SC-v1.2.3.exe'
     $exePath = Join-Path $dist $exeName
-    $readmePath = Join-Path $root 'README.md'
+    $templatePath = Join-Path $scripts 'README-PORTABLE.txt'
+    $readmeName = 'SC-v1.2.3-README.txt'
+    $readmePath = Join-Path $dist $readmeName
     $zipPath = Join-Path $dist 'SC-v1.2.3.zip'
-    [IO.File]::WriteAllText((Join-Path $desktop 'package.json'), '{"version":"1.2.3"}')
+    [IO.File]::WriteAllText((Join-Path $desktop 'package.json'), '{"version":"1.2.3"}', $utf8NoBom)
     [IO.File]::WriteAllBytes($exePath, [byte[]](0, 128, 255))
-    [IO.File]::WriteAllText($readmePath, "SC`r`n")
+    [IO.File]::WriteAllText($templatePath, ('SC {{VERSION}}' + "`n"), $utf8NoBom)
+    [IO.File]::WriteAllText($readmePath, ('SC 1.2.3' + "`n"), $utf8NoBom)
 
-    function Write-FixtureZip([string[]]$Names, [switch]$DataDescriptor) {
+    function Write-FixtureZip([string[]]$Names, [switch]$DataDescriptor, [string]$ReadmeSource = $readmePath) {
         [IO.File]::Delete($zipPath)
         # ZipArchive writes data descriptors when the destination cannot seek.
         $pipe = if ($DataDescriptor) { [IO.Pipelines.Pipe]::new() }
@@ -23,7 +28,7 @@ try {
         }
         try {
             foreach ($name in $Names) {
-                $source = if ($name -ceq $exeName) { $exePath } else { $readmePath }
+                $source = if ($name -ceq $exeName) { $exePath } else { $ReadmeSource }
                 [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $source, $name)
             }
         } finally {
@@ -66,8 +71,18 @@ try {
     [IO.File]::WriteAllBytes($exePath, [byte[]](0, 129, 255))
     Assert-Rejected "ZIP bytes differ for $exeName."
     [IO.File]::WriteAllBytes($exePath, [byte[]](0, 128, 255))
-    [IO.File]::WriteAllText($readmePath, "Sc`r`n")
+
+    $tamperedReadme = Join-Path $root 'tampered-README.txt'
+    [IO.File]::WriteAllText($tamperedReadme, ('Sc 1.2.3' + "`n"), $utf8NoBom)
+    Write-FixtureZip @('README.txt', $exeName) -ReadmeSource $tamperedReadme
     Assert-Rejected 'ZIP bytes differ for README.txt.'
+
+    Write-FixtureZip @('README.txt', $exeName)
+    [IO.File]::WriteAllText($readmePath, ('Sc 1.2.3' + "`n"), $utf8NoBom)
+    Assert-Rejected "Rendered README bytes differ for $readmeName."
+    [IO.File]::Delete($readmePath)
+    Assert-Rejected "Missing rendered portable README: $readmeName."
+    [IO.File]::WriteAllText($readmePath, ('SC 1.2.3' + "`n"), $utf8NoBom)
 
     Write-FixtureZip @($exeName, 'README.txt', 'extra.txt')
     Assert-Rejected 'Expected exactly two ZIP entries.'
@@ -123,7 +138,7 @@ try {
     Copy-Item -LiteralPath $readmePath -Destination $stagedReadme
     Compress-Archive -LiteralPath @($exePath, $stagedReadme) -DestinationPath $zipPath -Force
     & $verify $desktop
-    Write-Output 'Passed all 19 portable ZIP fixtures.'
+    Write-Output 'Passed all 21 portable ZIP fixtures.'
 } finally {
     [IO.Directory]::Delete($root, $true)
 }

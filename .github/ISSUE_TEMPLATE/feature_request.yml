@@ -1,0 +1,54 @@
+name: Feature or maintenance request
+description: Propose an enhancement, workflow improvement, or repository maintenance task.
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/Ziyadin23/ScreenCompanion/issues) and [project status](https://github.com/Ziyadin23/ScreenCompanion/blob/main/docs/STATUS.md) before opening a new request. Keep credentials and private lab state out of public issues.
+
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: Describe the problem to solve and the intended user or contributor outcome.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected platform or area
+      description: Select the affected platform(s) or repository area(s).
+      multiple: true
+      options:
+        - Windows 11 x64
+        - Fedora 44 (KDE Plasma / Wayland)
+        - Fedora 44 (Hyprland / Wayland)
+        - Desktop UI / Settings
+        - Pipeline / Providers
+        - Storage / Diagnostics
+        - Build / CI / Tooling
+        - Documentation / Specs
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance conditions
+      description: List concrete, verifiable conditions that establish when this task is complete.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Related issues, OpenSpec changes, or constraints (optional)
+      description: Link related issues, OpenSpec change paths, or known platform limits. Do not include credentials or private lab state.
+    validations:
+      required: false

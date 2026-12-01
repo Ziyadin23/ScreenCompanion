@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security vulnerability report
+    url: https://github.com/Ziyadin23/ScreenCompanion/blob/main/SECURITY.md
+    about: Report suspected security vulnerabilities privately. Do not open public issues for security bugs.
+  - name: User guide and troubleshooting
+    url: https://github.com/Ziyadin23/ScreenCompanion/blob/main/docs/USER_GUIDE.md
+    about: Read setup, shortcuts, privacy, and diagnostic troubleshooting guidance for SC.

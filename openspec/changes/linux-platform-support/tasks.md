@@ -55,7 +55,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
 ### 2.1 Installed capture checkpoint (2026-11-25)
 
 - [Issue #14](https://github.com/Ziyadin23/ScreenCompanion/issues/14) owns
-  this continuation. The [verification record](../../../docs/VERIFICATION.md#linux-portal-capture-and-cancellation-2026-11-25)
+  this continuation. The [verification record](../../../docs/history/verification-0.5-beta-archive.md#linux-portal-capture-and-cancellation-2026-11-25)
   preserves the isolated installed beta.18 failures. [Issue #153](https://github.com/Ziyadin23/ScreenCompanion/issues/153)
   and [PR #155](https://github.com/Ziyadin23/ScreenCompanion/pull/155) own the
   immediate cancellation, consent wait and first-frame fix.
@@ -68,14 +68,14 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
   root passed the real chooser run, exit 0 each. The run checked 65 seconds
   of consent wait, prompt Cancel, one selected 1280 × 900 JPEG per successful
   request, and zero provider calls on Cancel and injected post-consent
-  failure. The [verification record](../../../docs/VERIFICATION.md#linux-portal-capture-and-cancellation-2026-11-25)
+  failure. The [verification record](../../../docs/history/verification-0.5-beta-archive.md#linux-portal-capture-and-cancellation-2026-11-25)
   lists the RPM transaction and packaging limitations.
 - The same isolated installed matrix passed on the combined beta.19 RPM from
   `ebc84d1`, exit 0. Its SHA-256 and captured dimensions are in the
   verification record.
 - Keep task 2.1 open for both physical monitor selections, their output
   identity and dimensions, consent, and cleanup. PR #155 merged at `6aa75c9`.
-  The [combined beta.19 local handoff](../../../docs/VERIFICATION.md#beta19-local-handoff-2026-11-25)
+  The [combined beta.19 local handoff](../../../docs/history/verification-0.5-beta-archive.md#beta19-local-handoff-2026-11-25)
   passed copied-byte verification.
 
 ### 2.3 Desktop controls and relaunch checkpoint (2026-11-26)
@@ -83,7 +83,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
 - [Issue #16](https://github.com/Ziyadin23/ScreenCompanion/issues/16) owns
   this check on base `8419dd3`. The transferred beta.19 RPM from `ebc84d1`
   passed installed desktop qualification. The
-  [verification record](../../../docs/VERIFICATION.md#linux-desktop-controls-and-relaunch-2026-11-26)
+  [verification record](../../../docs/history/verification-0.5-beta-archive.md#linux-desktop-controls-and-relaunch-2026-11-26)
   records the candidate, environment and results.
 - The private harness ran `bash "$fixture_dir/run.sh" "$PWD" bound` and
   `bash "$fixture_dir/run.sh" "$PWD" fallback`. Both exited 0. It used
@@ -103,7 +103,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
   continuation from main `8419dd3`. The transfer RPMs came from beta.13
   `1c0483f` and beta.19 `ebc84d1`. The isolated Fedora 44 x86-64 and nested
   Hyprland run exited 0. Both transfer hashes and installed payload hashes
-  matched. [Candidate details and commands](../../../docs/VERIFICATION.md#linux-installed-rpm-upgrade-2026-11-26)
+  matched. [Candidate details and commands](../../../docs/history/verification-0.5-beta-archive.md#linux-installed-rpm-upgrade-2026-11-26)
 - `rpm -ivh`, `rpm -Uvh` and `rpm -ev sc-desktop` each exited 0 with
   the actual dependencies and scriptlets. Both installed desktop entries and
   named launcher starts passed. The exact encrypted synthetic key and saved
@@ -119,8 +119,8 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
   this documentation-only continuation on base
   `cb78358b0947d5dcbf78385689193d2b0fe5243f`. The transferred beta.19 RPM
   from `ebc84d1cad664c18ea496dec5cda9375572d9531` retained the
-  [local handoff hash](../../../docs/VERIFICATION.md#beta19-local-handoff-2026-11-25).
-  The [installed verification](../../../docs/VERIFICATION.md#linux-installed-proxy-and-transport-qualification-2026-11-26)
+  [local handoff hash](../../../docs/history/verification-0.5-beta-archive.md#beta19-local-handoff-2026-11-25).
+  The [installed verification](../../../docs/history/verification-0.5-beta-archive.md#linux-installed-proxy-and-transport-qualification-2026-11-26)
   records the package, running executable, ASAR digest and per-case results.
 - `timeout 175s bash "$fixture_dir/run.sh"` passed 13/13, exit 0.
   `timeout 65s bash "$fixture_dir/run-pac.sh"` passed the separate
@@ -138,7 +138,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
 
 - [Issue #18](https://github.com/Ziyadin23/ScreenCompanion/issues/18) owns this continuation on branch `Ziyadin23/issue-18-linux-proxy`, based on `9caa0c26af6670363b6991a78939d3c991a2b0c0`. Application commit `211d2eda7b8d0ef8e3d6e51b9b68011a465a0374` changes `desktop/src/platform/linux-transport.ts`, `desktop/src/providers/index.ts` and the corresponding two regression suites. The proxy credentials are scoped to the selected HTTP proxy and passed through curl's private config pipe.
 - `npm --prefix desktop ci`: exit 0. `npm --prefix desktop test -- tests/platform/linux-transport.test.ts tests/providers/network.test.ts`: red exit 1 with eight failures and 157 passes. Authenticated CONNECT returned 407 and seven errors gave Windows-specific guidance. Green exit 0 with 165/165 passing. `flock /tmp/sc-20261119-desktop-verify.lock npm --prefix desktop run verify`: exit 0, 1,236 tests across 35 files, type checking, lint and production bundles.
-- The [isolated Fedora/Hyprland transport matrix](../../../docs/VERIFICATION.md#linux-authenticated-proxy-qualification-2026-11-19) passed 14/14 on the issue branch. Pinned beta.7 and unmodified main each passed 12/14 and failed the two uses of supplied proxy credentials. This evidence comes from Electron's real proxy resolver, curl and loopback endpoints.
+- The [isolated Fedora/Hyprland transport matrix](../../../docs/history/verification-0.5-beta-archive.md#linux-authenticated-proxy-qualification-2026-11-19) passed 14/14 on the issue branch. Pinned beta.7 and unmodified main each passed 12/14 and failed the two uses of supplied proxy credentials. This evidence comes from Electron's real proxy resolver, curl and loopback endpoints.
 - The private harness ran the following commands with the named fixture and Electron distribution directories. The runner invokes bubblewrap, an isolated D-Bus session and nested Hyprland before starting each test.
 
   ```sh
@@ -203,7 +203,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
   started at main `9caa0c2`, then moved to `ee6ed7c` for the frozen review tree
   `8e73add970a81a1ec03b5838beb307c686c7a591`. The remap correction uses
   main `a0536bfa76ba663f2a49f770ac8645af7a89f1e5`. Issue #61 owns the shared resize suppression
-  defect. [Candidate identities, reproduction and outcomes](../../../docs/VERIFICATION.md#hyprland-panel-geometry-2026-11-19).
+  defect. [Candidate identities, reproduction and outcomes](../../../docs/history/verification-0.5-beta-archive.md#hyprland-panel-geometry-2026-11-19).
 - `npm --prefix desktop ci` exited 0 on the original base. The package and
   lockfile matched the updated bases. `VITEST_MAX_WORKERS=1 npm --prefix desktop
   run verify` on the remap correction exited 0 with 1,256 tests in 36 files,
@@ -227,7 +227,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
   resize guard uses the latest effective bounds so a later manual resize to an
   earlier size still reaches the size store. The fit and remap paths refresh
   the Wayland size hints when releasing temporary constraints, so a native
-  drag can resize the mapped panel again. [Tested source and results](../../../docs/VERIFICATION.md#combined-settings-sizing-and-manual-resize).
+  drag can resize the mapped panel again. [Tested source and results](../../../docs/history/verification-0.5-beta-archive.md#combined-settings-sizing-and-manual-resize).
 - With the shared verification lock and one Vitest worker, full desktop verify
   and the eight focused suites exited 0. The isolated
   [Hyprland regression](../../../tests/README.md#hyprland-panel-geometry) passed
@@ -256,7 +256,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
 - The checked-in regression rejects edited Back and Save persistence in
   floating and tiled layouts. It also verifies an actual pointer drag to a
   different floating size, the drag back to the earlier automatic size and
-  same-profile restart. [Source and verification](../../../docs/VERIFICATION.md#hyprland-resize-ownership-correction).
+  same-profile restart. [Source and verification](../../../docs/history/verification-0.5-beta-archive.md#hyprland-resize-ownership-correction).
 - The coordinator owns independent review and source integration. Windows
   Settings and resize restart, named recorder, final packaging and the
   numbered beta handoff remain open in tasks 2.6 and 2.7.
@@ -276,7 +276,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
   passing scenarios. The final desktop tree
   `33acc7dcef647bdeb78bad34dcdcf59d4d4a0c3b` passed 11 scenarios, exit 0.
   The independent production probe passed 22 checks on the same Fedora
-  host. [Candidate identity and outcomes](../../../docs/VERIFICATION.md#hyprland-layout-and-resize-follow-up)
+  host. [Candidate identity and outcomes](../../../docs/history/verification-0.5-beta-archive.md#hyprland-layout-and-resize-follow-up)
 - `npm --prefix desktop test -- --maxWorkers=1 tests/main/panel-resize.test.ts`
   exited 1 with two failures and four passes on the prior code. The first
   correction also failed the Wayland and portable regressions for an
@@ -311,7 +311,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
   head. It took one
   compositor command to tile in each of the three corrected runs. All 12
   repository scenarios and five independent layout scenarios passed.
-  [Red and green evidence](../../../docs/VERIFICATION.md#hyprland-panel-geometry-lifecycle-2026-11-20)
+  [Red and green evidence](../../../docs/history/verification-0.5-beta-archive.md#hyprland-panel-geometry-lifecycle-2026-11-20)
 - With `VITEST_MAX_WORKERS=1` and the shared lock at
   `/tmp/sc-20261119-desktop-verify.lock`,
   `npm --prefix desktop run verify` passed 1,272 tests in 37 files, type
@@ -331,7 +331,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
   SC preserves matching resize results across Hide and Show in resize order.
   Before hiding the panel for Settings, it checks the current compositor
   placement. When a rule floats the returning panel, SC restores the prior
-  tiled mode. [Regression evidence](../../../docs/VERIFICATION.md#hyprland-size-and-tiling-restoration-2026-11-20)
+  tiled mode. [Regression evidence](../../../docs/history/verification-0.5-beta-archive.md#hyprland-size-and-tiling-restoration-2026-11-20)
 - Protected main advanced to `7d258e3` with the icon integration. The branch
   merge uses the approved icon with the existing panel and dialog factory and
   keeps the working tray indicator on both surfaces.
@@ -351,7 +351,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
   portable IPC replay reproduced the lost latest resize, lost Exit save and
   lingering remap guard. The correction associates each mapped resize with
   its own compositor snapshot. Normal Exit waits within one deadline for
-  outstanding confirmations and writes. [Regression evidence](../../../docs/VERIFICATION.md#hyprland-resize-order-and-normal-exit-2026-11-20)
+  outstanding confirmations and writes. [Regression evidence](../../../docs/history/verification-0.5-beta-archive.md#hyprland-resize-order-and-normal-exit-2026-11-20)
 - The revised replay expects the latest real 503×264 resize across Hide,
   Show and a same-profile restart. A separate unmatched Electron notification
   preserves the 510×252 resize. Active remap, automatic sizing and tiling
@@ -376,7 +376,7 @@ Continue the broader Linux qualification at task 2.1. Six groups remain open.
   keep the bounded size drain. The panel records placement before Hide or
   Settings. Each later remap resize still needs a matching compositor
   snapshot. The portable main-process and isolated Wayland fixtures cover
-  the three failures and their controls. [Regression evidence](../../../docs/VERIFICATION.md#hyprland-quit-hidden-settings-and-remap-2026-11-20)
+  the three failures and their controls. [Regression evidence](../../../docs/history/verification-0.5-beta-archive.md#hyprland-quit-hidden-settings-and-remap-2026-11-20)
 - With `VITEST_MAX_WORKERS=1` and `flock /tmp/sc-20261119-desktop-verify.lock`,
   `npm --prefix desktop run verify` exited 0 with 1,288 tests, type checking,
   lint and production bundles. All 219 focused tests passed. The documented
@@ -596,7 +596,7 @@ The installed and portable beta.17 packages, the named Edge recording and
 all four destination files passed on frozen Windows source `c7635e5`.
 Hyprland's final native configure correction is `8b8002f`. The other six
 Linux qualification groups remain open.
-[Windows qualification](../../../docs/VERIFICATION.md#beta17-windows-panel-sizing-2026-11-24)
+[Windows qualification](../../../docs/history/verification-0.5-beta-archive.md#beta17-windows-panel-sizing-2026-11-24)
 and [independent review](https://github.com/Ziyadin23/ScreenCompanion/pull/122#issuecomment-7126321089).
 
 ### 2.2 Keyring recovery checkpoint (2026-11-25)
@@ -613,7 +613,7 @@ and [independent review](https://github.com/Ziyadin23/ScreenCompanion/pull/122#i
   `npx playwright test --config playwright.preview.config.ts` passed all 17
   compact Setup cases, and `npx astryx doctor --built out/renderer` exited 0
   with warnings about the existing theme font stylesheet.
-- The [installed receipt](../../../docs/VERIFICATION.md#linux-keyring-recovery-2026-11-25)
+- The [installed receipt](../../../docs/history/verification-0.5-beta-archive.md#linux-keyring-recovery-2026-11-25)
   records the original dialog deadline, three startup failure modes and secure
   recovery on the candidate. The local lab RPM SHA-256 is
   `4ce5f27b5a13e7ba991bf782d26f69d72770d513f5171191f8b53e21713dc33e`.
@@ -625,10 +625,10 @@ and [independent review](https://github.com/Ziyadin23/ScreenCompanion/pull/122#i
   RPM transactions had a copied-database conflict and missing scriptlet paths.
   The corrected transaction and installed qualify run both exited 0.
 - The combined beta.19 RPM at `ebc84d1cad664c18ea496dec5cda9375572d9531`
-  passed the same [installed matrix](../../../docs/VERIFICATION.md#combined-beta19-rpm),
+  passed the same [installed matrix](../../../docs/history/verification-0.5-beta-archive.md#combined-beta19-rpm),
   exit 0. All three recovery dialogs closed normally, all six vault comparisons
   matched, and the two failed Setup saves left no vault. Independent source
-  review passed. The coordinator confirmed the [local delivery](../../../docs/VERIFICATION.md#beta19-local-handoff-2026-11-25)
+  review passed. The coordinator confirmed the [local delivery](../../../docs/history/verification-0.5-beta-archive.md#beta19-local-handoff-2026-11-25)
   after all five destination files matched the qualified build.
   [PR #154](https://github.com/Ziyadin23/ScreenCompanion/pull/154) merged the
   task 2.2 checkpoint.
@@ -637,7 +637,7 @@ and [independent review](https://github.com/Ziyadin23/ScreenCompanion/pull/122#i
 
 - [Issue #20](https://github.com/Ziyadin23/ScreenCompanion/issues/20) owns
   this evidence-only continuation from `64cc206`. The
-  [baseline comparison and platform results](../../../docs/VERIFICATION.md#linux-final-qualification-baseline-2026-11-27)
+  [baseline comparison and platform results](../../../docs/history/verification-0.5-beta-archive.md#linux-final-qualification-baseline-2026-11-27)
   reconcile L1–L6, hosted Windows CI and the private beta.19 package receipt.
   The earlier beta.19 artifacts came from `ebc84d1`. The final diff against
   main changes only status, publishing, verification and this task file.
@@ -667,16 +667,16 @@ and [independent review](https://github.com/Ziyadin23/ScreenCompanion/pull/122#i
   merged first at `27c31af` and closed #163. Application, package and
   distributed README inputs match the freeze at
   `38d1e3ee65675e9fdd34d59d592b238aa9da64e1`. Both
-  [installed help runs](../../../docs/VERIFICATION.md#linux-shortcut-help-in-beta20-2026-11-27)
+  [installed help runs](../../../docs/history/verification-0.5-beta-archive.md#linux-shortcut-help-in-beta20-2026-11-27)
   passed. A supplemental 320 × 225 logical-pixel run passed on both
   Settings surfaces.
-- The [beta.19 to beta.20 RPM upgrade](../../../docs/VERIFICATION.md#beta19-to-beta20-installed-rpm-upgrade)
+- The [beta.19 to beta.20 RPM upgrade](../../../docs/history/verification-0.5-beta-archive.md#beta19-to-beta20-installed-rpm-upgrade)
   passed on Fedora 44 with the frozen beta.20 package. The full
   `timeout 180s bash run.sh` fixture exited 0. Package verification,
   both installed desktop launches, encrypted settings readback and
   owned-file cleanup passed. The vault and four unrelated files kept
   their original hashes.
-- The [beta.20 Windows verification](../../../docs/VERIFICATION.md#beta20-windows-verification)
+- The [beta.20 Windows verification](../../../docs/history/verification-0.5-beta-archive.md#beta20-windows-verification)
   records two hosted full verify passes with 1,337 tests and 56 Linux-only
   skips each. The first local full run reached two synthetic test deadlines.
   The bounded retry passed all 16 ledger tests. The local native suite passed
@@ -684,7 +684,7 @@ and [independent review](https://github.com/Ziyadin23/ScreenCompanion/pull/122#i
   UI cases passed. Exact Windows Commands text matched in the packaged
   renderer. Windows packaging, per-user installer and portable startup,
   uninstall and lab restoration passed.
-- The [local handoff](../../../docs/VERIFICATION.md#beta20-local-handoff)
+- The [local handoff](../../../docs/history/verification-0.5-beta-archive.md#beta20-local-handoff)
   covers the exact frozen RPM and four Windows files. All five transferred
   files, the RPM digests and both ZIP entries passed readback.
 - This evidence branch includes main `5e6fb3e`. The only desktop change

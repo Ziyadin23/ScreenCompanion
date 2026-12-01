@@ -1,0 +1,83 @@
+name: Bug report
+description: Report an unexpected behavior or failure in SC.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a suspected security vulnerability, follow the [security policy](https://github.com/Ziyadin23/ScreenCompanion/blob/main/SECURITY.md) and report it privately instead of opening a public issue.
+
+        **Privacy reminder:** Never attach or paste API keys, encrypted settings vaults, screenshots of private data, real question/answer content, recordings, or raw provider responses. Use synthetic material only.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Select the affected platform or repository area.
+      options:
+        - Windows 11 x64 (Installer)
+        - Windows 11 x64 (Portable)
+        - Fedora 44 (KDE Plasma / Wayland)
+        - Fedora 44 (Hyprland / Wayland)
+        - Build / CI / Repo
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: SC version
+      description: Enter the installed version, prerelease tag, or commit SHA.
+      placeholder: "0.5.0-beta.24"
+    validations:
+      required: true
+
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+      description: Describe what happened. For a shortcut problem, name the action and how you triggered it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Describe what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Provide minimal reproduction steps using a small synthetic example.
+      placeholder: |
+        1. Open SC...
+        2. Trigger action...
+        3. Observe result...
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic code and report ID (optional)
+      description: >-
+        Paste output from "Copy diagnostic details" (Code and Report ID) or relevant redacted diagnostics.log entries.
+        NEVER paste API keys, encrypted settings vaults, screenshots of private data, real question/answer content, recordings, or raw provider responses.
+      placeholder: |
+        Code: ANSWER-TIMEOUT
+        Report ID: ...
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Privacy check
+      options:
+        - label: This report contains no API keys, encrypted vaults, screenshots of private data, recordings, or raw provider responses, and is not a security vulnerability.
+          required: true
