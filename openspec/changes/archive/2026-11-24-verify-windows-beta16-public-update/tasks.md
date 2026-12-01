@@ -11,7 +11,7 @@
 
 The issue branch starts at `ef930f7`. Desktop dependency setup is skipped because the test uses the published installers and changes documentation only.
 
-The predecessor installation, first download and ordinary exit, explicit restart, fresh target launch and normal uninstall each exited 0. A separate guest process verified the target, both shortcuts and the synthetic DPAPI settings. Guest and host postflight passed, the VM was powered off and the shared claim was released. Private evidence replay passed all 37 assertions. The [verification record](../../../../docs/VERIFICATION.md#public-windows-update-from-beta6-to-beta16-2026-11-24) includes the measured bytes, migration and fixture stops.
+The predecessor installation, first download and ordinary exit, explicit restart, fresh target launch and normal uninstall each exited 0. A separate guest process verified the target, both shortcuts and the synthetic DPAPI settings. Guest and host postflight passed, the VM was powered off and the shared claim was released. Private evidence replay passed all 37 assertions. The [verification record](../../../../docs/history/verification-0.5-beta-archive.md#public-windows-update-from-beta6-to-beta16-2026-11-24) includes the measured bytes, migration and fixture stops.
 
 Before archive, the workflow checker self-test, documentation checker (144 Markdown files and 612 local links or anchors), strict OpenSpec validation (15 items) and `git diff --check` exited 0.
 

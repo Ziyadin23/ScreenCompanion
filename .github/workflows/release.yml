@@ -1,0 +1,368 @@
+name: Draft release
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'fedora-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (defaults to fedora-v<version> for fedora target, otherwise v<version>)'
+        required: false
+        type: string
+      prerelease:
+        description: 'Mark the draft release as a prerelease'
+        required: false
+        type: boolean
+        default: true
+      targets:
+        description: 'Release targets to build'
+        required: false
+        type: choice
+        default: both
+        options:
+          - both
+          - windows
+          - fedora
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref_name }}-${{ inputs.tag || inputs.targets || 'default' }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      build_windows: ${{ steps.meta.outputs.build_windows }}
+      build_fedora: ${{ steps.meta.outputs.build_fedora }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - id: meta
+        name: Validate release metadata
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          INPUT_TARGETS: ${{ inputs.targets }}
+        run: |
+          node --input-type=module - <<'JS'
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const { version } = JSON.parse(readFileSync('desktop/package.json', 'utf8'));
+          if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+            throw new Error(`Invalid version in desktop/package.json: ${version}`);
+          }
+
+          const eventName = process.env.EVENT_NAME;
+          const expectedStandardTag = `v${version}`;
+          const expectedFedoraTag = `fedora-v${version}`;
+
+          let tag;
+          let prerelease;
+          let buildWindows;
+          let buildFedora;
+
+          if (eventName === 'push') {
+            tag = (process.env.REF_NAME ?? '').trim();
+            if (tag === expectedStandardTag) {
+              buildWindows = true;
+              buildFedora = true;
+            } else if (tag === expectedFedoraTag) {
+              buildWindows = false;
+              buildFedora = true;
+            } else {
+              throw new Error(
+                `Tag "${tag}" does not match desktop/package.json version "${version}" (expected "${expectedStandardTag}" or "${expectedFedoraTag}").`,
+              );
+            }
+            prerelease = version.includes('-');
+          } else {
+            const targets = (process.env.INPUT_TARGETS || 'both').trim();
+            if (!['both', 'windows', 'fedora'].includes(targets)) {
+              throw new Error(`Unsupported release targets: ${targets}`);
+            }
+            buildWindows = targets === 'both' || targets === 'windows';
+            buildFedora = targets === 'both' || targets === 'fedora';
+            const inputTag = (process.env.INPUT_TAG ?? '').trim();
+            tag = inputTag || (targets === 'fedora' ? expectedFedoraTag : expectedStandardTag);
+            if (tag !== expectedStandardTag && tag !== expectedFedoraTag) {
+              throw new Error(
+                `Tag "${tag}" does not match desktop/package.json version "${version}" (expected "${expectedStandardTag}" or "${expectedFedoraTag}").`,
+              );
+            }
+            if (tag === expectedFedoraTag && buildWindows) {
+              throw new Error(`Tag "${tag}" is Fedora-only and cannot include Windows targets.`);
+            }
+            prerelease = (process.env.INPUT_PRERELEASE || 'true') === 'true';
+          }
+
+          const outputs = [
+            `version=${version}`,
+            `tag=${tag}`,
+            `prerelease=${prerelease}`,
+            `build_windows=${buildWindows}`,
+            `build_fedora=${buildFedora}`,
+          ];
+          appendFileSync(process.env.GITHUB_OUTPUT, `${outputs.join('\n')}\n`);
+          console.log(outputs.join('\n'));
+          JS
+
+  build-windows:
+    needs: prepare
+    if: needs.prepare.outputs.build_windows == 'true'
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Resolve the Windows temporary directory
+        shell: pwsh
+        run: |
+          $originalTemp = node -p "require('node:path').resolve(require('node:os').tmpdir())"
+          if ($LASTEXITCODE -ne 0 -or -not $originalTemp) { throw 'Unable to read the temporary directory' }
+          $canonicalTemp = node -p "require('node:fs').realpathSync.native(require('node:os').tmpdir())"
+          if ($LASTEXITCODE -ne 0 -or -not $canonicalTemp) { throw 'Unable to resolve the temporary directory' }
+          Write-Output "Temporary path already canonical: $($originalTemp -ieq $canonicalTemp)"
+          $env:TEMP = $canonicalTemp
+          $env:TMP = $canonicalTemp
+          @'
+          const { mkdtemp, realpath, rm } = require('node:fs/promises');
+          const { tmpdir } = require('node:os');
+          const { join, resolve } = require('node:path');
+          (async () => {
+            const directory = await mkdtemp(join(tmpdir(), 'sc-ci-path-'));
+            try {
+              if (resolve(directory).toLowerCase() !== (await realpath(directory)).toLowerCase()) {
+                throw new Error('Temporary fixture directory is not canonical');
+              }
+              console.log('Temporary fixture directory is canonical');
+            } finally {
+              await rm(directory, { recursive: true, force: true });
+            }
+          })().catch(error => { console.error(error.message); process.exitCode = 1; });
+          '@ | node
+          if ($LASTEXITCODE -ne 0) { throw 'Temporary directory validation failed' }
+          "TEMP=$canonicalTemp" >> $env:GITHUB_ENV
+          "TMP=$canonicalTemp" >> $env:GITHUB_ENV
+      - run: npm ci
+      - run: npm run verify
+      - run: npm run notices:check
+      - run: npm run version:check
+      - run: npm run native:build
+      - name: Verify legacy vault interoperability
+        run: npx vitest run --config vitest.windows.config.ts
+      - name: Build the developer preview before testing its exclusion from the Windows package
+        run: npm exec -- vite build --config vite.preview.config.ts
+      - run: npm run package:win
+      - run: npm run package:zip
+      - name: Verify the packaged EXE and README in the portable ZIP
+        run: ../.github/scripts/verify-windows-zip.ps1
+      - name: Confirm expected Windows release assets exist
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          $expected = @(
+            "dist/SC-Setup-v$env:VERSION.exe",
+            "dist/SC-Setup-v$env:VERSION.exe.blockmap",
+            "dist/latest.yml",
+            "dist/SC-v$env:VERSION.exe",
+            "dist/SC-v$env:VERSION.zip",
+            "dist/SC-v$env:VERSION-README.txt"
+          )
+          foreach ($file in $expected) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+              throw "Missing expected Windows release asset: $file"
+            }
+          }
+      - name: Upload Windows release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-assets
+          if-no-files-found: error
+          path: |
+            desktop/dist/SC-Setup-v${{ needs.prepare.outputs.version }}.exe
+            desktop/dist/SC-Setup-v${{ needs.prepare.outputs.version }}.exe.blockmap
+            desktop/dist/latest.yml
+            desktop/dist/SC-v${{ needs.prepare.outputs.version }}.exe
+            desktop/dist/SC-v${{ needs.prepare.outputs.version }}.zip
+            desktop/dist/SC-v${{ needs.prepare.outputs.version }}-README.txt
+
+  build-fedora:
+    needs: prepare
+    if: needs.prepare.outputs.build_fedora == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:44
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Install Fedora RPM build prerequisites
+        shell: bash
+        working-directory: .
+        run: dnf install -y --setopt=install_weak_deps=False rpm-build libxcrypt-compat tar gzip xz git-core which curl-minimal openssl
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run verify
+      - run: npm run notices:check
+      - run: npm run version:check
+      - name: Build the developer preview before testing its exclusion from the Linux package
+        run: npm exec -- vite build --config vite.preview.config.ts
+      - run: npm run package:rpm
+      - name: Confirm expected Fedora RPM exists
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: test -f "dist/SC-v${VERSION}-x86_64.rpm"
+      - name: Upload Fedora release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: fedora-release-assets
+          if-no-files-found: error
+          path: desktop/dist/SC-v${{ needs.prepare.outputs.version }}-x86_64.rpm
+
+  draft-release:
+    needs: [prepare, build-windows, build-fedora]
+    if: >-
+      always() &&
+      !cancelled() &&
+      needs.prepare.result == 'success' &&
+      (needs.build-windows.result == 'success' || (needs.prepare.outputs.build_windows == 'false' && needs.build-windows.result == 'skipped')) &&
+      (needs.build-fedora.result == 'success' || (needs.prepare.outputs.build_fedora == 'false' && needs.build-fedora.result == 'skipped'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Windows release assets
+        if: needs.prepare.outputs.build_windows == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release-assets
+          path: release-assets
+      - name: Download Fedora release assets
+        if: needs.prepare.outputs.build_fedora == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: fedora-release-assets
+          path: release-assets
+      - name: Assemble licensing files, SHA-256 checksums, and draft GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          test -z "$(find release-assets -mindepth 1 -maxdepth 1 -type d)"
+          rm -f release-assets/SHA256SUMS.txt
+          cp LICENSE release-assets/LICENSE.txt
+          cp THIRD_PARTY_NOTICES.txt release-assets/THIRD_PARTY_NOTICES.txt
+
+          mapfile -t upload_assets < <(LC_ALL=C find release-assets -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' | LC_ALL=C sort)
+          test "${#upload_assets[@]}" -gt 0
+
+          release_exists=false
+          existing_assets=()
+          if release_json=$(gh release view "$TAG" --json isDraft,assets 2>view_err.txt); then
+            is_draft=$(jq -r '.isDraft' <<<"$release_json")
+            if [ "$is_draft" != "true" ]; then
+              echo "Release $TAG already exists and is published; refusing to modify a published release." >&2
+              exit 1
+            fi
+            release_exists=true
+            existing_assets_raw=$(jq -r '.assets[]?.name' <<<"$release_json")
+            if [ -n "$existing_assets_raw" ]; then
+              mapfile -t existing_assets <<<"$existing_assets_raw"
+            fi
+          elif grep -qi 'release not found' view_err.txt; then
+            release_exists=false
+          else
+            cat view_err.txt >&2
+            exit 1
+          fi
+          rm -f view_err.txt
+
+          if [ "$release_exists" = "true" ] && [ "${#existing_assets[@]}" -gt 0 ]; then
+            download_patterns=()
+            missing_assets=()
+            for asset in "${existing_assets[@]}"; do
+              if [ -z "$asset" ] || [ "$asset" = "SHA256SUMS.txt" ] || [ -e "release-assets/$asset" ]; then
+                continue
+              fi
+              if [[ "$asset" == */* || "$asset" == "." || "$asset" == ".." ]]; then
+                echo "Refusing unexpected release asset name: $asset" >&2
+                exit 1
+              fi
+              download_patterns+=(--pattern="$asset")
+              missing_assets+=("$asset")
+            done
+            if [ "${#download_patterns[@]}" -gt 0 ]; then
+              rm -rf existing-assets
+              mkdir -p existing-assets
+              gh release download "$TAG" --dir existing-assets "${download_patterns[@]}"
+              for asset in "${missing_assets[@]}"; do
+                test -f "existing-assets/$asset"
+                mv -- "existing-assets/$asset" "release-assets/$asset"
+              done
+              rm -rf existing-assets
+            fi
+          fi
+
+          (
+            cd release-assets
+            rm -f SHA256SUMS.txt
+            mapfile -t files < <(LC_ALL=C find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' | LC_ALL=C sort)
+            test "${#files[@]}" -gt 0
+            sha256sum -- "${files[@]}" > SHA256SUMS.txt
+            sha256sum --check SHA256SUMS.txt
+          )
+          upload_assets+=(release-assets/SHA256SUMS.txt)
+
+          if [ "$release_exists" = "true" ]; then
+            gh release upload "$TAG" --clobber -- "${upload_assets[@]}"
+          else
+            args=(
+              release create "$TAG"
+              --draft
+              --target "$GITHUB_SHA"
+              --title "SC $TAG"
+            )
+            if [ "$PRERELEASE" = "true" ]; then
+              args+=(--prerelease)
+            fi
+            if [ "$PRERELEASE" = "true" ] || [[ "$TAG" == fedora-v* ]]; then
+              args+=(--latest=false)
+            fi
+            if [ -f "docs/releases/${TAG}.md" ]; then
+              args+=(--notes-file "docs/releases/${TAG}.md")
+            else
+              args+=(--notes "Automated draft release for ${TAG} built from commit ${GITHUB_SHA}. Complete Windows and Fedora verification gates before publishing. For Windows releases, attach ThirdPartySources-v${VERSION}.zip and refresh SHA256SUMS.txt before publishing.")
+            fi
+            gh "${args[@]}" -- "${upload_assets[@]}"
+          fi

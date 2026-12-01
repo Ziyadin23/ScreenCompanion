@@ -12,8 +12,8 @@ report it privately. Do not include vulnerability details in public issues or PR
 Search [open and closed issues](https://github.com/Ziyadin23/ScreenCompanion/issues)
 before starting. Check [project status](docs/STATUS.md) for current work and its
 existing plan, then comment on the issue you want to take so work is not duplicated.
-For a new task, open an issue describing the problem, intended outcome and how to
-verify it. Agree the scope before implementation.
+For a new task, use the GitHub issue forms (`.github/ISSUE_TEMPLATE/`) to describe
+the problem, intended outcome and how to verify it. Agree the scope before implementation.
 
 For a bug, include the SC version, OS, steps to reproduce, expected and actual
 behavior, and any diagnostic code/report ID. For Fedora, include the release,
@@ -25,17 +25,19 @@ screenshots you attach.
 
 ## Prepare a checkout
 
-Fork the repository, clone your fork and create a branch from current `main`:
+Fork the repository, clone your fork and create a branch from current `main`
+using `<type>/<issue-or-topic>` (`feat/`, `fix/`, `docs/`, `chore/` or `release/`):
 
 ```sh
 git clone https://github.com/YOUR-USERNAME/ScreenCompanion.git
 cd ScreenCompanion
-git switch -c short-task-name
+git switch -c fix/short-task-name
 ```
 
 Sync an existing fork with upstream `main` before branching.
 Use one branch/worktree per task and preserve unrelated local changes. Application
-source is under `desktop/`; development requires **Node.js 22.13 or later** and npm.
+source is under `desktop/`; development requires **Node.js 22.13 or later** (matching
+`.node-version`) and npm.
 A public checkout is enough for portable and documentation work. Maintainers
 coordinate checks that need private lab access.
 
@@ -60,10 +62,12 @@ npm --prefix desktop run verify
 ```
 
 This checks types, lint, portable tests and production bundles. Portable checks
-use synthetic fixtures and need no real API key. Add or update meaningful tests
-for changed behavior; a bug fix should cover its reproduction.
+use synthetic fixtures and need no real API key. CI also runs `npm --prefix desktop run version:check`
+and `npm --prefix desktop run notices:check` (see [development guide](docs/DEVELOPMENT.md#continuous-integration)).
+Add or update meaningful tests for changed behavior; a bug fix should cover its reproduction.
 
-For Markdown-only changes, dependency installation can be skipped. Run:
+For Markdown-only changes, dependency installation can be skipped. Run the pinned
+OpenSpec CLI version from `.github/tool-versions.json`:
 
 ```sh
 node .github/scripts/workflow-checks.mjs selftest
@@ -80,15 +84,18 @@ and private lab checks with a maintainer before running them.
 
 ## Send a pull request
 
-Open the PR against `main` and include:
+Open the PR against `main` and complete the pull request checklist
+(`.github/PULL_REQUEST_TEMPLATE.md`). Include:
 
 - The linked issue and any OpenSpec change that owns the work.
 - The problem and resulting behavior, with a short example when useful.
 - Verification commands, results and the platform tested, including unrun checks.
 - Synthetic screenshots for visible UI changes, without real credentials or content.
 
-Keep the PR focused on one outcome and avoid unrelated formatting or dependency
-updates. Review your final diff, respond to feedback and keep the branch current;
+`.github/CODEOWNERS` assigns repository review ownership, and
+`.github/dependabot.yml` manages scheduled dependency update PRs. Keep your PR
+focused on one outcome and avoid unrelated formatting or dependency updates.
+Review your final diff, respond to feedback and keep the branch current;
 required CI checks must pass before integration. CI may run additional checks
 even for a documentation contribution.
 

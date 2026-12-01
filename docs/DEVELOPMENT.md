@@ -46,14 +46,18 @@ Read the [pipeline contracts](PIPELINE.md), [user behavior](USER_GUIDE.md) and a
 
 ## Setup and checks
 
-Use Node.js 22.13 or later (required by the Astryx CLI). From the repository root:
+Use Node.js 22.13 or later (required by the Astryx CLI; the pinned major version lives in `.node-version`). From the repository root:
 
 ```sh
 npm --prefix desktop ci
 npm --prefix desktop run verify
 ```
 
-`verify` runs type checking, lint, portable tests and production bundles. [Tests and fixtures](../tests/README.md) own platform commands, prerequisites, GUI isolation and live-run budgets. [Publishing](PUBLISHING.md) owns distribution and the local beta handoff. GUI checks require the documented isolated environment; ordinary setup does not launch the application or contact a model.
+`verify` runs type checking, lint, portable tests and production bundles. To check version consistency and third-party license notices, run `npm --prefix desktop run version:check` and `npm --prefix desktop run notices:check`. [Tests and fixtures](../tests/README.md) own platform commands, prerequisites, GUI isolation and live-run budgets. [Publishing](PUBLISHING.md) owns distribution and the local beta handoff. GUI checks require the documented isolated environment; ordinary setup does not launch the application or contact a model.
+
+### Planned legacy sunset
+
+The frozen C# vault-interoperability fixture (`desktop/tests/windows/interop/legacy/`, requiring the `.NET 10` SDK) and legacy C# DPAPI migration (`%LOCALAPPDATA%\ScreenCompanion\screencompanion.user.key`) remain supported through the 0.5.x beta series. Both are planned for retirement at the **v1.0.0** milestone.
 
 ### Orca setup
 
@@ -71,9 +75,18 @@ The setup script is a local Orca setting; a fresh Orca registration must configu
 
 ### Continuous integration
 
-[Desktop checks](../.github/workflows/desktop.yml) keeps the `portable` and `windows-build` check names. Known Markdown documentation, OpenSpec artifacts and agent Markdown use the lightweight documentation route. Application, executable tooling, CI and unknown paths require full application checks. A missing or unreadable diff baseline requires the full route too. Documentation failure propagates to the existing named application checks through an explicit gate; it cannot become a successful skip.
+[Desktop checks](../.github/workflows/desktop.yml) triggers on `pull_request` and on `push` to `main` and version tags (`v*`, `fedora-v*`). Limiting push triggers to `main` and version tags prevents duplicate PR and feature-branch push runs. A new pull request revision cancels the previous run for that PR through workflow concurrency.
 
-A new pull request revision cancels the previous run for that PR. A separate workflow reads the ref type, protection and default branch recorded when each push arrived. It cancels active feature pushes on the exact branch with a lower Desktop workflow run number. Each default-branch, protected-branch and tag push keeps its own run. [Feature push cancellation](../.github/workflows/retire-desktop-pushes.yml)
+`Desktop checks` keeps the `portable` and `windows-build` check names and adds a `linux-rpm` packaging job. Known Markdown documentation, OpenSpec artifacts and agent Markdown use the lightweight documentation route. Application, executable tooling, CI and unknown paths require full application checks. A missing or unreadable diff baseline requires the full route too. Documentation failure propagates to the existing named application checks through an explicit gate; it cannot become a successful skip.
+
+Path-gated jobs keep CI focused on changed areas:
+
+- `portable` runs desktop verification plus `version:check` and `notices:check`.
+- `linux-rpm` builds and inspects the Fedora x86-64 RPM when application or packaging paths change.
+- `agent-workflow` runs only when `tools/agent-workflow/**` or CI routing changes.
+- Windows `.NET 10` legacy vault interoperability tests run only when storage or interop fixture paths change (planned for retirement at `v1.0.0`).
+- `.node-version` and `.github/tool-versions.json` are the single source of truth for CI Node.js and pinned OpenSpec CLI versions.
+- `.github/dependabot.yml` schedules dependency updates, `.github/CODEOWNERS` assigns review ownership and `.github/ISSUE_TEMPLATE/` plus `.github/PULL_REQUEST_TEMPLATE.md` standardize issue and PR intake.
 
 Run the lightweight checks from the root:
 
@@ -84,7 +97,7 @@ openspec validate --all --strict --no-interactive
 git diff --check
 ```
 
-The documentation checker resolves local Markdown links, heading anchors and HTML image sources such as the README logo. Review external URLs and factual claims against their owning sources. Hosted CI pins the OpenSpec CLI version.
+The documentation checker resolves local Markdown links, heading anchors and HTML image sources such as the README logo. Review external URLs and factual claims against their owning sources. Hosted CI reads the pinned OpenSpec CLI version from `.github/tool-versions.json`.
 
 ## OpenSpec lifecycle
 
@@ -129,7 +142,7 @@ Link the PR and use `Closes #N` only when it satisfies the entire issue. For a p
 
 ### Worktree ownership
 
-Start from the matching GitHub task issue and use one writing task per worktree. Base independent work on the repository default branch; use parent/stacked branches only when that dependency is intended. Keep the primary checkout available for coordination and read-only inspection. Before edits, run `git status` and read the existing handoff. If required planning is uncommitted elsewhere, carry those specific files explicitly and record their origin; preserve the original checkout. New worktrees contain committed source, not another checkout's dirty files.
+Start from the matching GitHub task issue and use one writing task per worktree. Name branches `<type>/<issue-or-topic>` using `feat/`, `fix/`, `docs/`, `chore/` or `release/` (for example, `fix/174-portable-readme`). Base independent work on the repository default branch; use parent/stacked branches only when that dependency is intended. Keep the primary checkout available for coordination and read-only inspection. Before edits, run `git status` and read the existing handoff. If required planning is uncommitted elsewhere, carry those specific files explicitly and record their origin; preserve the original checkout. New worktrees contain committed source, not another checkout's dirty files.
 
 When work must share a checkout, agree on the owner and touched paths before writing. Preserve unrelated changes and include only task-owned paths in any authorized commit. Link an existing OpenSpec plan from the issue or PR. Parallel lab/VM work must first inspect the shared private context for resource ownership.
 

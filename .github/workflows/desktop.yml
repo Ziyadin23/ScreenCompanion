@@ -1,46 +1,50 @@
 name: Desktop checks
-on: [push, pull_request]
-# The helper reads the ref type, protection and default branch as they were at push time.
-run-name: ${{ github.event_name == 'push' && format('Push {0} (default {1}) - {2}',
-             github.ref_protected && 'protected' || github.ref_type,
-             github.event.repository.default_branch, github.event.head_commit.message) || github.event.pull_request.title }}
+on:
+  push:
+    branches: [main]
+    tags: ['v*', 'fedora-v*']
+  pull_request:
+permissions:
+  contents: read
+run-name: ${{ github.event_name == 'pull_request' && github.event.pull_request.title || format('{0} - {1}', github.ref_name, github.event.head_commit.message) }}
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('desktop-pr-{0}', github.event.pull_request.number) ||
-             format('desktop-{0}-push-{1}', github.ref_protected && 'protected' || github.ref_type, github.run_id) }}
+  group: desktop-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('ref-{0}-{1}', github.ref_name, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   changes:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     outputs:
       application: ${{ steps.paths.outputs.application }}
+      agent_workflow: ${{ steps.paths.outputs.agent_workflow }}
+      windows_interop: ${{ steps.paths.outputs.windows_interop }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: .node-version
       - id: paths
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.sha }}
+          FORCE_FULL: ${{ github.event_name == 'push' }}
         run: node .github/scripts/workflow-checks.mjs changes
   documentation:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: .node-version
       - run: node .github/scripts/workflow-checks.mjs selftest
       - run: node .github/scripts/workflow-checks.mjs docs
-      - run: npx --yes @fission-ai/openspec@1.16.0 validate --all --strict --no-interactive
+      - name: Validate OpenSpec specifications
+        run: |
+          openspec_version=$(node -p "const v = JSON.parse(require('node:fs').readFileSync('.github/tool-versions.json', 'utf8')).openspec; if (typeof v !== 'string' || !/^[0-9A-Za-z.+-]+$/.test(v)) process.exit(1); v")
+          npx --yes "@fission-ai/openspec@${openspec_version}" validate --all --strict --no-interactive
         env:
           OPENSPEC_TELEMETRY: '0'
       - run: git show --format= --check HEAD
@@ -49,31 +53,31 @@ jobs:
     runs-on: ubuntu-24.04
     if: ${{ !cancelled() }}
     timeout-minutes: 15
-    permissions:
-      contents: read
     steps:
       - name: Require documentation validation
         env:
           DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
         run: test "$DOCUMENTATION_RESULT" = success
       - uses: actions/checkout@v4
+        if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
       - uses: actions/setup-node@v4
+        if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
         with:
-          node-version: '22'
+          node-version-file: .node-version
       - name: Verify Linux prerequisite installer
-        if: needs.changes.result != 'success' || needs.changes.outputs.application != 'false'
+        if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
         run: node --test .github/scripts/install-bubblewrap.test.mjs
       - name: Provision fixed Linux workflow prerequisites
-        if: needs.changes.result != 'success' || needs.changes.outputs.application != 'false'
+        if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
         run: bash .github/scripts/agent-workflow-prerequisites.sh
       - name: Verify local agent workflow and real Linux isolation
-        if: needs.changes.result != 'success' || needs.changes.outputs.application != 'false'
+        if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
         run: |
           npm --prefix tools/agent-workflow ci
           npm --prefix tools/agent-workflow run verify
-      - name: Observe deliberate documentation route
-        if: needs.changes.result == 'success' && needs.changes.outputs.application == 'false'
-        run: echo 'Documentation and routing gates passed; executable workflow checks are unchanged.'
+      - name: Skip unchanged agent-workflow checks
+        if: needs.changes.result == 'success' && needs.changes.outputs.agent_workflow == 'false'
+        run: echo 'Agent workflow inputs are unchanged; skipping bwrap provisioning and agent-workflow verification.'
   portable:
     needs: [changes, documentation]
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.application != 'false' || needs.documentation.result != 'success') }}
@@ -91,11 +95,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: .node-version
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - run: npm run verify
+      - run: npm run notices:check
+      - run: npm run version:check
   windows-build:
     needs: [changes, documentation]
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.application != 'false' || needs.documentation.result != 'success') }}
@@ -113,10 +119,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: .node-version
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - uses: actions/setup-dotnet@v4
+        if: needs.changes.result != 'success' || needs.changes.outputs.windows_interop != 'false'
         with:
           dotnet-version: '10.0.x'
       - name: Resolve the Windows temporary directory
@@ -152,6 +159,7 @@ jobs:
       - run: npm run verify
       - run: npm run native:build
       - name: Verify legacy vault interoperability
+        if: needs.changes.result != 'success' || needs.changes.outputs.windows_interop != 'false'
         run: npx vitest run --config vitest.windows.config.ts
       - name: Build the developer preview before testing its exclusion from the Windows package
         run: npm exec -- vite build --config vite.preview.config.ts
@@ -162,3 +170,33 @@ jobs:
       - name: Verify the packaged EXE and README in the portable ZIP
         run: ../.github/scripts/verify-windows-zip.ps1
       # Interactive capture/UI/recorder gates run separately on a Windows desktop.
+  linux-rpm:
+    needs: [changes, documentation]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.application != 'false' || needs.documentation.result != 'success') }}
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:44
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Require documentation validation
+        shell: bash
+        working-directory: .
+        env:
+          DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
+        run: test "$DOCUMENTATION_RESULT" = success
+      - name: Install Fedora RPM build prerequisites
+        shell: bash
+        working-directory: .
+        run: dnf install -y --setopt=install_weak_deps=False rpm-build libxcrypt-compat tar gzip xz git-core which
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Build the developer preview before testing its exclusion from the Linux package
+        run: npm exec -- vite build --config vite.preview.config.ts
+      - run: npm run package:rpm

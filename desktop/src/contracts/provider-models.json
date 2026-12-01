@@ -1,0 +1,24 @@
+{
+  "OpenAI": [
+    "gpt-6-luna",
+    "gpt-6-sol",
+    "gpt-6-astra"
+  ],
+  "Groq": [
+    "qwen/qwen3.8-27b"
+  ],
+  "Gemini": [
+    "gemini-3.8-flash"
+  ],
+  "Mistral": [
+    "ministral-14b-2512",
+    "ministral-8b-2512"
+  ],
+  "OpenRouter": [
+    "qwen/qwen3.8-27b:free"
+  ],
+  "DeepSeek": [
+    "deepseek-flash",
+    "deepseek-v4-pro"
+  ]
+}

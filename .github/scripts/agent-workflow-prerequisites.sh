@@ -36,5 +36,6 @@ test "$(sysctl -n user.max_user_namespaces)" -gt 0
 /usr/bin/bwrap --unshare-user --unshare-pid --unshare-net --ro-bind / / --proc /proc -- \
   /usr/bin/bwrap --unshare-user --unshare-pid --unshare-net --ro-bind / / --proc /proc -- /usr/bin/true
 
-npm install --global --no-audit --no-fund @fission-ai/openspec@1.16.0
-test "$(openspec --version)" = 1.16.0
+openspec_version=$(TOOL_VERSIONS="$(dirname "$0")/../tool-versions.json" node -p "const v = JSON.parse(require('node:fs').readFileSync(process.env.TOOL_VERSIONS, 'utf8')).openspec; if (typeof v !== 'string' || !/^[0-9A-Za-z.+-]+$/.test(v)) process.exit(1); v")
+npm install --global --no-audit --no-fund "@fission-ai/openspec@${openspec_version}"
+test "$(openspec --version)" = "$openspec_version"

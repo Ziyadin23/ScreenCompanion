@@ -98,7 +98,7 @@ Edge whole-monitor output passed 24 manual local/received/saved phases. OBS
 saved-video inspection covered 24 phases independently; its automated report
 retains exit 1 for a final receiver-preview failure. Both cover six SC surfaces
 in plain and simulated-proctoring layouts in one Windows 11 VM. The
-[verification record](../VERIFICATION.md#beta4-final-packaged-and-recorder-checks-2026-10-26)
+[verification record](verification-0.5-beta-archive.md#beta4-final-packaged-and-recorder-checks-2026-10-26)
 owns exact methods, retained failures and compatibility limits.
 
 Release preparation adds MIT licensing, third-party notices and upstream sources

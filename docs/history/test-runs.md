@@ -10,7 +10,7 @@ the initial lab-ledger recovery fix, Linux and Windows verification passed
 in ten files**, exit 0. After further continuity hardening, Linux and Windows
 verification passed **1,215 tests in 26 files** and the lab selftest passed
 **254 tests in 11 files**, exit 0. See
-[current recorded results](../VERIFICATION.md#beta5-implementation-and-verification)
+[current recorded results](verification-0.5-beta-archive.md#beta5-implementation-and-verification)
 for the separate native, UI, package and live boundaries.
 
 Beta.4 passed **1,065 tests in 21 files** on Linux, exit 0, including **143 lab tests in seven files**. Its dated evidence remains in the verification reference.
@@ -30,7 +30,7 @@ condition fixed that test-only race without fixed sleeps or retries.
 Beta.5 passed **37 UI workflows** on
 Windows 11, none skipped, exit 0, including every panel resize edge and actual
 shortcut contention. An earlier run had one visibility-restoration failure that
-was not reproduced in the subsequent run; see the [recorded evidence](../VERIFICATION.md#beta5-implementation-and-verification).
+was not reproduced in the subsequent run; see the [recorded evidence](verification-0.5-beta-archive.md#beta5-implementation-and-verification).
 Beta.4 passed **16 UI workflows**, none skipped, exit 0, including real service/key
 setup and five early-close relaunches.
 

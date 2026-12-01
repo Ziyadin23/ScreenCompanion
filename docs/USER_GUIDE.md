@@ -133,11 +133,10 @@ closed, Escape and Cancel exit setup while it is idle. Setup stays open during
 Save so it can finish or show an error.
 
 1. Close any running copy of SC. Choose the installer or portable ZIP for
-   your version. For local beta.24, run `SC-Setup-v0.5.0-beta.24.exe` or
-   extract and run `SC-v0.5.0-beta.24.exe`. The public beta.16 files have
-   `beta.16` in their names. The installer creates Desktop and Start menu
-   shortcuts for your account and works without administrator rights. The ZIP
-   includes the portable EXE and `README.txt`. Both editions include their
+   your release. Run `SC-Setup-v<version>.exe` to install, or extract the
+   portable ZIP and run `SC-v<version>.exe`. The installer creates Desktop and
+   Start menu shortcuts for your account and works without administrator rights.
+   The ZIP includes the portable EXE and `README.txt`. Both editions include their
    runtime. [Public Windows downloads](../README.md#release-status) · [Build from source](../README.md#build-and-further-documentation)
 2. Launch installed SC from its shortcut, or double-click the portable EXE. On first launch, choose your **API service**, enter that service's API key and click **Save**. There is no app password and setup makes no model request or account-access check. SC saves the selected service's default models. Open **Settings → Models & API** to change models, pipeline or keys later. Internet access, model access and any required credits must be available on your selected provider account.
 3. On later launches in the same Windows account, the app loads the encrypted key automatically. The saved key and settings are in `%LOCALAPPDATA%\SC\sc.user.key`, protected for that Windows account. SC copies the encrypted key and settings from the old `%LOCALAPPDATA%\ScreenCompanion\screencompanion.user.key` location on its first launch when no SC vault exists; the original is retained. Replacing the EXE on the same PC keeps them. A different Windows account or PC needs its own key setup. Older password-protected `screencompanion.key` files are left untouched; enter the API key once in this version, then reapply any old custom settings you need.
@@ -213,7 +212,7 @@ Closing SC normally does not install a downloaded update automatically.
 Installed beta builds can accept newer beta and stable releases. Stable builds
 accept stable releases. An update requires a published Electron installer and its
 matching metadata. The public beta.4 → beta.6 and beta.6 → beta.16 updates both
-passed on Windows 11. [Beta.6 update test](VERIFICATION.md#public-github-installed-update-2026-11-03) · [Beta.16 update test](VERIFICATION.md#public-windows-update-from-beta6-to-beta16-2026-11-24)
+passed on Windows 11. [Beta.6 update test](history/verification-0.5-beta-archive.md#public-github-installed-update-2026-11-03) · [Beta.16 update test](history/verification-0.5-beta-archive.md#public-windows-update-from-beta6-to-beta16-2026-11-24)
 
 API keys, model preferences, shortcuts and appearance remain in the same
 Windows-account encrypted vault across installation and updates. Uninstalling SC
@@ -243,7 +242,7 @@ Saved service/model and pipeline choices take priority over process defaults. Se
 
 OpenAI uses Responses with `store: false`; the new DeepSeek option also uses stateless Responses. The other services use stateless Chat Completions with no conversation history. OpenRouter requests providers supporting all required parameters and disallows routing that permits data collection. This does not guarantee zero retention. The Settings page describes provider data policies; review your account settings before sending sensitive screen content. Groq requests containing more than three task images fail explicitly rather than dropping images.
 
-All six provider adapters have mocked transport coverage. Live answer accuracy for beta.16 still needs testing. See the [live model evidence](VERIFICATION.md#live-providers-and-model-quality) and [beta.16 Windows checks](VERIFICATION.md#beta16-windows-qualification-2026-11-22). The earlier [beta.7 Windows matrix](VERIFICATION.md#windows-full-ui-matrix-2026-11-03) and [beta.6 checks](VERIFICATION.md#beta6-extraction-guidance) describe those builds.
+All six provider adapters have mocked transport coverage. Live answer accuracy for beta.16 still needs testing. See the [live model evidence](VERIFICATION.md#live-providers-and-model-quality) and [beta.16 Windows checks](history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22). The earlier [beta.7 Windows matrix](history/verification-0.5-beta-archive.md#windows-full-ui-matrix-2026-11-03) and [beta.6 checks](history/verification-0.5-beta-archive.md#beta6-extraction-guidance) describe those builds.
 
 ## Installed and portable updates
 
