@@ -1665,6 +1665,47 @@ describe('settings drafts and protected controls', () => {
     expect(driver.saved[0]?.values.Models?.Thinking).toBe('High');
     await openSettings(); tab('Models & API'); expect((screen.getByTestId('service-key') as HTMLInputElement).value).toBe('');
   });
+  it.each([
+    ['Answer model', '{ArrowDown}', 0],
+    ['Screen-reading model', '{ArrowUp}', -1],
+  ] as const)('keeps an unlisted %s on Enter and still accepts an arrow-selected preset', async (name, arrow, optionIndex) => {
+    const user = userEvent.setup();
+    fixture();
+    render(<App />);
+    await screen.findByTestId('answer-text');
+    await openSettings();
+    tab('Models & API');
+    advanced();
+
+    const input = screen.getByRole<HTMLInputElement>('combobox', { name });
+    for (const customId of ['vendor/synthetic-model', 'gpt-6']) {
+      await user.clear(input);
+      await user.type(input, customId);
+      expect(input.getAttribute('aria-expanded')).toBe('true');
+      // The newly opened list can appear under the pointer without any movement.
+      fireEvent.mouseEnter(screen.getAllByRole('option')[0]!);
+      await user.keyboard('{Enter}');
+      expect(input.value).toBe(customId);
+      expect(screen.queryByRole('listbox')).toBeNull();
+    }
+
+    await user.click(screen.getByRole('button', { name: `${name} suggestions` }));
+    expect(input.getAttribute('aria-activedescendant')).toBeNull();
+    const preset = screen.getAllByRole('option').at(optionIndex)!;
+    await user.keyboard(arrow);
+    expect(input.getAttribute('aria-activedescendant')).toBe(preset.id);
+    await user.keyboard('{Enter}');
+    const presetId = preset.textContent!;
+    expect(input.value).toBe(presetId);
+    expect(screen.queryByRole('listbox')).toBeNull();
+
+    await user.clear(input);
+    await user.type(input, presetId);
+    expect(input.getAttribute('aria-activedescendant')).not.toBeNull();
+    await user.keyboard('{Enter}');
+    expect(input.value).toBe(presetId);
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
   it('discards model and key replacements on Back and keeps all six providers available', async () => {
     const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Models & API');
     fireEvent.click(screen.getByRole('combobox', { name: 'API service' }));

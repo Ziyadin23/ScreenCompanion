@@ -147,7 +147,7 @@ In Settings:
   Summarize and Custom response modes.
 - **Panel** controls colors, font size, background transparency and text visibility.
 - **Models & API** keeps provider keys, answer models and screenshot pipelines
-  together; expand advanced controls when needed.
+  together. In Advanced model settings, press Enter to keep a custom model ID.
 - **Commands** shows shortcut help for your desktop. **Updates** manages updates
   for the Windows installer. On Fedora, install the newer RPM with DNF.
 - **Save** applies changes. If an earlier save is finishing, wait and try **Save** again. **Back** discards the current draft.
