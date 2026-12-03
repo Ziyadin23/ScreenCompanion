@@ -760,6 +760,19 @@ describe('production Settings save overlap', () => {
     expect(production.save.mock.calls[1]![0].Appearance).toEqual(DEFAULT_APPEARANCE);
   });
 
+  it('rejects a fractional Text size with a field error instead of a generic Save failure', async () => {
+    const production = controllerFixture();
+    await renderController(production);
+    await openSettingsFromPanel();
+    tab('Panel');
+    const size = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Answer text size' });
+    fireEvent.change(size, { target: { value: '12.5' } });
+    fireEvent.click(screen.getByTestId('settings-save'));
+    expect((await screen.findByRole('alert')).textContent).toBe('Set the text size to a whole number between 8 and 28 points.');
+    expect(size.getAttribute('aria-invalid')).toBe('true');
+    expect(production.save).not.toHaveBeenCalled();
+  });
+
   it('uses the reasoning suggestion for a legacy vault with an implicit process token limit', async () => {
     const initial = { ...defaultSettings('synthetic-key'), CommandsShown: true, Models: null };
     const production = controllerFixture(initial, 'Direct');
@@ -1625,6 +1638,17 @@ describe('settings drafts and protected controls', () => {
     await openSettings(); tab('Panel'); disclose('Advanced appearance'); fireEvent.click(screen.getByRole('button', { name: 'Restore appearance' }));
     fireEvent.click(screen.getByTestId('settings-save')); await screen.findByTestId('answer-text');
     expect(driver.saved[1]?.values.Appearance).toEqual(DEFAULT_APPEARANCE);
+  });
+  it('accepts a two-digit Text size typed one keystroke at a time and saves it', async () => {
+    const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Panel');
+    const user = userEvent.setup();
+    const size = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Answer text size' });
+    await user.clear(size);
+    await user.type(size, '14');
+    expect(size.value).toBe('14');
+    fireEvent.click(screen.getByTestId('settings-save'));
+    await screen.findByTestId('answer-text');
+    expect(driver.saved[0]?.values.Appearance.TextSizePoints).toBe(14);
   });
   it('uses the protected color API, updates only the draft, and handles cancel', async () => {
     const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Panel'); disclose('Advanced appearance');
