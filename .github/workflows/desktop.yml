@@ -18,10 +18,10 @@ jobs:
       agent_workflow: ${{ steps.paths.outputs.agent_workflow }}
       windows_interop: ${{ steps.paths.outputs.windows_interop }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
       - id: paths
@@ -33,10 +33,10 @@ jobs:
   documentation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
       - run: node .github/scripts/workflow-checks.mjs selftest
@@ -58,9 +58,9 @@ jobs:
         env:
           DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
         run: test "$DOCUMENTATION_RESULT" = success
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
         with:
           node-version-file: .node-version
@@ -92,8 +92,8 @@ jobs:
         env:
           DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
         run: test "$DOCUMENTATION_RESULT" = success
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -116,13 +116,13 @@ jobs:
         env:
           DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
         run: test "$DOCUMENTATION_RESULT" = success
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
           cache-dependency-path: desktop/package-lock.json
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         if: needs.changes.result != 'success' || needs.changes.outputs.windows_interop != 'false'
         with:
           dotnet-version: '10.0.x'
@@ -190,8 +190,8 @@ jobs:
         shell: bash
         working-directory: .
         run: dnf install -y --setopt=install_weak_deps=False rpm-build libxcrypt-compat tar gzip xz git-core which
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
