@@ -8,4 +8,4 @@
 - Preserve valid strings exactly, including an empty string for an image option with valid referenced visual evidence.
 - Verify the production pipeline with synthetic inputs and preserve existing request budgets, task ordering, answer validation and cleanup.
 
-This change enforces the existing extraction schema. The earlier frozen fix and pilot results remain with the [workflow checkpoint](../../add-local-langgraph-workflow/tasks.md#workflow-and-pilot-checkpoint--2026-11-19).
+This change enforces the existing extraction schema. The earlier frozen fix and pilot results remain with the [workflow checkpoint](../2026-12-03-add-local-langgraph-workflow/tasks.md#workflow-and-pilot-checkpoint--2026-11-19).

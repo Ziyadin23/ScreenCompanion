@@ -11,7 +11,7 @@ Report suspected vulnerabilities through the [private security process](../SECUR
 
 An older issue that only proposes a plan can use the small-fix route when it meets those conditions. Its acceptance criteria still apply.
 
-In Orca, start Codex directly in the issue worktree. The [LangGraph runner](AGENT_WORKFLOW.md) is available for explicitly requested runs.
+In Orca, start Codex directly in the issue worktree.
 
 ### Completion checklist
 
@@ -63,14 +63,6 @@ The frozen C# vault-interoperability fixture (`desktop/tests/windows/interop/leg
 
 Configure the SC repository setup script as `npm --prefix desktop ci` and select agent startup after successful setup. Inspect the saved repository settings and the setup terminal before starting implementation. A running agent does not establish successful dependency installation. A nonzero setup exit blocks implementation: record the failure in the task owner/card and repair setup before continuing. An explicit setup skip is appropriate only when the task does not need dependencies or the same checkout has a recorded successful installation.
 
-The local LangGraph coordinator has a delegated setup path: it creates the
-issue-linked worktree with host setup and automatic agent launch explicitly
-skipped, then runs the same documented installation command in a credential-free
-sandbox. It records success and dependency integrity before starting a fresh
-OpenSpec apply worker. Documentation-only work can record an explicit dependency
-skip. This contract is described in [the workflow guide](AGENT_WORKFLOW.md);
-a generated planning session does not approve new behavior or wider permissions.
-
 The setup script is a local Orca setting; a fresh Orca registration must configure it using these instructions. Use a documented CLI setter when available, otherwise the repository settings UI. Keep other repository and account settings unchanged.
 
 ### Continuous integration
@@ -83,7 +75,6 @@ Path-gated jobs keep CI focused on changed areas:
 
 - `portable` runs desktop verification plus `version:check` and `notices:check`.
 - `linux-rpm` builds and inspects the Fedora x86-64 RPM when application or packaging paths change.
-- `agent-workflow` runs only when `tools/agent-workflow/**` or CI routing changes.
 - Windows `.NET 10` legacy vault interoperability tests run only when storage or interop fixture paths change (planned for retirement at `v1.0.0`).
 - `.node-version` and `.github/tool-versions.json` are the single source of truth for CI Node.js and pinned OpenSpec CLI versions.
 - `.github/dependabot.yml` schedules dependency updates, `.github/CODEOWNERS` assigns review ownership and `.github/ISSUE_TEMPLATE/` plus `.github/PULL_REQUEST_TEMPLATE.md` standardize issue and PR intake.
