@@ -48,9 +48,9 @@ For a small bug with clear expected behavior, write a regression test that fails
 on the original code, fix it, and show that the test passes. Link the issue and
 test results in the PR and have someone independently review the fix.
 
-For larger or multi-session work, create or reuse an [OpenSpec change](docs/DEVELOPMENT.md#openspec-lifecycle).
-Continue an active change if it already covers the issue. If a small fix grows,
-keep the same issue and link the change there. Codex users start with [AGENTS.md](AGENTS.md).
+For larger or multi-session work, create or reuse a [plan](docs/DEVELOPMENT.md#planned-work).
+Continue an active plan if it already covers the issue. If a small fix grows,
+keep the same issue and link the plan there. Codex users start with [AGENTS.md](AGENTS.md).
 
 ## Check your change
 
@@ -66,13 +66,11 @@ use synthetic fixtures and need no real API key. CI also runs `npm --prefix desk
 and `npm --prefix desktop run notices:check` (see [development guide](docs/DEVELOPMENT.md#continuous-integration)).
 Add or update meaningful tests for changed behavior; a bug fix should cover its reproduction.
 
-For Markdown-only changes, dependency installation can be skipped. Run the pinned
-OpenSpec CLI version from `.github/tool-versions.json`:
+For Markdown-only changes, dependency installation can be skipped. Run:
 
 ```sh
 node .github/scripts/workflow-checks.mjs selftest
 node .github/scripts/workflow-checks.mjs docs
-npx --yes @fission-ai/openspec@1.16.0 validate --all --strict --no-interactive
 git diff --check
 ```
 
@@ -87,7 +85,7 @@ and private lab checks with a maintainer before running them.
 Open the PR against `main` and complete the pull request checklist
 (`.github/PULL_REQUEST_TEMPLATE.md`). Include:
 
-- The linked issue and any OpenSpec change that owns the work.
+- The linked issue and any plan that owns the work.
 - The problem and resulting behavior, with a short example when useful.
 - Verification commands, results and the platform tested, including unrun checks.
 - Synthetic screenshots for visible UI changes, without real credentials or content.

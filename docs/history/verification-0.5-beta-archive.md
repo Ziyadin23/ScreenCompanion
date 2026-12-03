@@ -108,7 +108,7 @@ operator released the lab. The public Windows prerelease is beta.16.
 | `SC-v0.5.0-beta.17.zip` | 104,286,596 | `333e8b8500f5d54214eda88e723ebd6f41bd66e7f6ee8c3e796c755c1cd8e36e` |
 | `SC-v0.5.0-beta.17-README.txt` | 14,242 | `4b2ee29741e1ce844bd41e717c7843d6cbe0854a697a903c8c0ef2b9ef7d3e6b` |
 
-[Panel-size tasks](../../openspec/changes/archive/2026-11-24-persist-final-panel-size/tasks.md#beta17-product-and-windows-handoff)
+[Panel-size tasks](../plans/archive/2026-11-24-persist-final-panel-size/tasks.md#beta17-product-and-windows-handoff)
 
 ## Beta.16 Windows qualification (2026-11-22)
 
@@ -141,7 +141,7 @@ The local handoff contains the versioned portable EXE, installer, ZIP and README
 
 ## Windows package size benchmark (2026-11-17)
 
-[Issue #84](https://github.com/Ziyadin23/ScreenCompanion/issues/84) and its [OpenSpec owner](../../openspec/changes/archive/2026-11-22-reduce-windows-package-size/tasks.md) track Windows-only package pruning on main `e7a844f`, reserved source **0.5.0-beta.14**. Dependency versions, application/native logic and bundler configuration are unchanged. Windows retains `en-US` and `ru` Chromium locales and omits separate renderer-library copies; Linux composition settings retain their original inputs.
+[Issue #84](https://github.com/Ziyadin23/ScreenCompanion/issues/84) and its [OpenSpec owner](../plans/archive/2026-11-22-reduce-windows-package-size/tasks.md) track Windows-only package pruning on main `e7a844f`, reserved source **0.5.0-beta.14**. Dependency versions, application/native logic and bundler configuration are unchanged. Windows retains `en-US` and `ru` Chromium locales and omits separate renderer-library copies; Linux composition settings retain their original inputs.
 
 The user authorized source integration while runtime and handoff remain pending. [PR #85](https://github.com/Ziyadin23/ScreenCompanion/pull/85) squash-merged at `6c8d67116f3b4855759fac80402445917eda7bcb` on **2026-11-17T16:42:25Z**, with a Git tree identical to reviewed head `b6920027549d0b4b1b5e9b19b0690d1093260e15`. Both [PR](https://github.com/Ziyadin23/ScreenCompanion/actions/runs/44124269171) and [push](https://github.com/Ziyadin23/ScreenCompanion/actions/runs/44124143229) passed all five exact-head jobs, including workflow **316/316** and hosted Windows build/vault/package. Protection is unchanged and issue #84 remains open. This source integration adds no local Windows runtime or runnable-beta delivery result.
 
@@ -186,15 +186,15 @@ Host verification passed 1,259 tests in 37 files. Windows 11 x64 build 26200 at 
 
 All 14 distinct protected setup cases passed across three executions. The first execution passed 11 of 14. Two recovery tests required an explicit false ARIA attribute where the toolkit omits it. The idle-exit window closed while Playwright was still sending Escape. A targeted retry passed both storage cases. Its process observer then lost the disposed Playwright object during exit. The final idle-exit retry cached the process handle and verified the exact exit command and exit code. The contrast measurements used Electron's Chromium forced-colors emulation.
 
-The exact source's full Windows UI run discovered 38 cases. It ran with one worker and zero retries and exited 1 after 38.4 minutes. Thirty-six cases passed, including the native color picker, encrypted first-launch relaunch, and both #61 cases. For each #61 surface, the test used real resize input to return from B to programmatic size A. The same profile reopened at A and its vault bytes matched. The busy-main-thread wheel case failed when the stall ended before the fixture sent the native wheel input. The final serial shortcut-recording case did not run. A focused invocation of the same two tests against the same build passed both, exit 0. The first filter invocation found no tests. The later beta.16 run passed the full matrix in one invocation. [Beta.16 Windows qualification](#beta16-windows-qualification-2026-11-22) and [resize qualification owner for #61](../../openspec/changes/archive/2026-11-24-persist-final-panel-size/tasks.md).
+The exact source's full Windows UI run discovered 38 cases. It ran with one worker and zero retries and exited 1 after 38.4 minutes. Thirty-six cases passed, including the native color picker, encrypted first-launch relaunch, and both #61 cases. For each #61 surface, the test used real resize input to return from B to programmatic size A. The same profile reopened at A and its vault bytes matched. The busy-main-thread wheel case failed when the stall ended before the fixture sent the native wheel input. The final serial shortcut-recording case did not run. A focused invocation of the same two tests against the same build passed both, exit 0. The first filter invocation found no tests. The later beta.16 run passed the full matrix in one invocation. [Beta.16 Windows qualification](#beta16-windows-qualification-2026-11-22) and [resize qualification owner for #61](../plans/archive/2026-11-24-persist-final-panel-size/tasks.md).
 
 The direct portable beta.15 EXE opened visible setup with a blank key field using an isolated profile. Three further launches exercised `en-US`, `ru` and the English fallback for `de-DE`. Each used unsent synthetic Unicode input and a Settings round trip. All four launches exited 0 and removed their profiles.
 
 The exact NSIS package installed as a disposable standard user. The installed executable matched the embedded payload digest and opened key-free setup. Both per-user shortcuts targeted it. The application and uninstaller exited 0. Cleanup removed the disposable profile and left the original installed payload hashes matched. The first wrapper stopped at the Windows account-description length limit. The second installed the package but rejected a single registry entry because of its collection check. The corrected wrapper passed with the same installer.
 
-Microsoft Edge 157.0.4341.60 saved a 1920×1080 whole-monitor VP8 WebM through `getDisplayMedia` and `MediaRecorder`. The fixture ran the unpacked packaged application. Its executable, ASAR and native addon matched the bytes embedded in the portable and installer packages. An unset fixture variable stopped the first attempt before Edge opened. The corrected run exited 0 and all 11 phase markers appeared in 183 decoded samples. The first pair showed the backdrop and Edge sharing bar as a control. In each of the other ten pairs, the fixture raised an SC surface that was visible locally and absent from its paired saved frame. The surfaces were first-run setup, the setup listbox at each of the two tested sizes, empty-key validation, Capture Test, Answer, Input, Settings, the pipeline listbox and the native color picker. The backdrop and sharing bar remained visible throughout the 11 pairs. The [recorder owner](../../openspec/changes/verify-windows-recorder-exclusion/tasks.md) tracks the wider recorder matrix.
+Microsoft Edge 157.0.4341.60 saved a 1920×1080 whole-monitor VP8 WebM through `getDisplayMedia` and `MediaRecorder`. The fixture ran the unpacked packaged application. Its executable, ASAR and native addon matched the bytes embedded in the portable and installer packages. An unset fixture variable stopped the first attempt before Edge opened. The corrected run exited 0 and all 11 phase markers appeared in 183 decoded samples. The first pair showed the backdrop and Edge sharing bar as a control. In each of the other ten pairs, the fixture raised an SC surface that was visible locally and absent from its paired saved frame. The surfaces were first-run setup, the setup listbox at each of the two tested sizes, empty-key validation, Capture Test, Answer, Input, Settings, the pipeline listbox and the native color picker. The backdrop and sharing bar remained visible throughout the 11 pairs. The [recorder owner](../plans/verify-windows-recorder-exclusion/tasks.md) tracks the wider recorder matrix.
 
-Windows packaging and ZIP creation exited 0. The package audit matched x64 application payloads, exact ZIP entries and bytes, executable versions, compiled bundles, native bridge, the retained dependency graph, two locale packs, licenses and installer update metadata. Both packages contained the same ASAR. Its inventory exited 1 with 191 development files, ten of which contained machine-specific paths. This beta is held from delivery. [Setup qualification task owner](../../openspec/changes/archive/2026-11-28-verify-windows-first-run-setup/tasks.md)
+Windows packaging and ZIP creation exited 0. The package audit matched x64 application payloads, exact ZIP entries and bytes, executable versions, compiled bundles, native bridge, the retained dependency graph, two locale packs, licenses and installer update metadata. Both packages contained the same ASAR. Its inventory exited 1 with 191 development files, ten of which contained machine-specific paths. This beta is held from delivery. [Setup qualification task owner](../plans/archive/2026-11-28-verify-windows-first-run-setup/tasks.md)
 
 | Retained file | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -229,7 +229,7 @@ The exact optimized NSIS installer and its installed app passed a startup check 
 
 Two separate postflight checks matched the four protected profile records, original installation registration and shortcut files. The Windows guest shut down normally at 4 GiB. The original device filter, snapshots and hardware settings matched before release to the first-run setup queue.
 
-The Windows builds and their original receipts remain private. All 11 earlier transfer files matched their original hashes. At the close of the beta.14 check, beta.9 was the latest verified local delivery. Package acceptance requires a clean ASAR inventory. UI acceptance requires one passing full matrix. See the [OpenSpec task owner](../../openspec/changes/archive/2026-11-22-reduce-windows-package-size/tasks.md).
+The Windows builds and their original receipts remain private. All 11 earlier transfer files matched their original hashes. At the close of the beta.14 check, beta.9 was the latest verified local delivery. Package acceptance requires a clean ASAR inventory. UI acceptance requires one passing full matrix. See the [OpenSpec task owner](../plans/archive/2026-11-22-reduce-windows-package-size/tasks.md).
 
 ## Windows application archive filter (2026-11-20)
 
@@ -243,7 +243,7 @@ On Fedora 44, two Windows x64 unpacked builds used the same application from mai
 
 ## Astryx beta.13 qualification checkpoint (2026-11-17)
 
-[Issue #63](https://github.com/Ziyadin23/ScreenCompanion/issues/63) continues the [archived integration tasks](../../openspec/changes/archive/2026-11-21-integrate-astryx-interface/tasks.md), tasks 3.1–3.2, from shared main `545223d`. Candidate **0.5.0-beta.13** is reserved, unpublished and undelivered. Application logic, native code and tests match that baseline; only the manifest and two root lockfile version fields change. The private 165-file non-Markdown source/build/test/licensing manifest has SHA-256 `19feb82a5a91366ec341bbd63f2a6fdac6704f8eb3a4e56660b4c25e9d441855`.
+[Issue #63](https://github.com/Ziyadin23/ScreenCompanion/issues/63) continues the [archived integration tasks](../plans/archive/2026-11-21-integrate-astryx-interface/tasks.md), tasks 3.1–3.2, from shared main `545223d`. Candidate **0.5.0-beta.13** is reserved, unpublished and undelivered. Application logic, native code and tests match that baseline; only the manifest and two root lockfile version fields change. The private 165-file non-Markdown source/build/test/licensing manifest has SHA-256 `19feb82a5a91366ec341bbd63f2a6fdac6704f8eb3a4e56660b4c25e9d441855`.
 
 Source integration on **2026-11-17** used the reviewed head `2a43f035a19bb432907fd353b42f64d06ff872d6`, squash-merged as `f8fecd198384b4b5e1d6f9585ef269b73e4b5e32`. Both trees are `fcbbdfe9a3947e97cf1f5c91c506146c89f2ab2a`. [Exact-head PR CI](https://github.com/Ziyadin23/ScreenCompanion/actions/runs/44095638047) passed all five jobs, including **316/316** workflow tests with no skips/cancellations and hosted Windows build/vault/package checks. The earlier `b2772d3` attempts failed **315/316** because new documentation wording removed required version markers; restoring the two existing markers passed the 11-case delivery suite locally and the full hosted suite without tool/test changes. Those failed runs remain retained. Protection is unchanged. The [main postflight](https://github.com/Ziyadin23/ScreenCompanion/actions/runs/44098078969) was started and remains pending at this receipt; no main-postflight success is claimed. Source integration adds no target UI/recorder or local delivery result.
 
@@ -315,11 +315,11 @@ The five local transfer files matched the audited bytes below. The ZIP contains 
 
 The original RPM was unavailable at its recorded SHA-256 `569c5dab5ec0174d60f3cccbe092a5171752b0f84fb62233f51e362a144206b9`. The qualified replacement listed above matched all 83 retained payload entries and passed 11 isolated Linux checks.
 
-The beta.13 transfer is local and the candidate is unpublished. Independent evidence review passed on draft PR #128 at `98f6dea`. The integration change records all eight completed tasks in its archive. PR #128 merged the archive on 21 November and closed issue #63. Beta.14 package work, beta.10 qualification and broader recorder, clean-machine, mixed-DPI and installed Linux checks have their own owners. [Archived integration tasks](../../openspec/changes/archive/2026-11-21-integrate-astryx-interface/tasks.md), [merged PR #128](https://github.com/Ziyadin23/ScreenCompanion/pull/128), [Astryx #63](https://github.com/Ziyadin23/ScreenCompanion/issues/63), [package optimization #84](https://github.com/Ziyadin23/ScreenCompanion/issues/84), [pipeline #57](https://github.com/Ziyadin23/ScreenCompanion/issues/57)
+The beta.13 transfer is local and the candidate is unpublished. Independent evidence review passed on draft PR #128 at `98f6dea`. The integration change records all eight completed tasks in its archive. PR #128 merged the archive on 21 November and closed issue #63. Beta.14 package work, beta.10 qualification and broader recorder, clean-machine, mixed-DPI and installed Linux checks have their own owners. [Archived integration tasks](../plans/archive/2026-11-21-integrate-astryx-interface/tasks.md), [merged PR #128](https://github.com/Ziyadin23/ScreenCompanion/pull/128), [Astryx #63](https://github.com/Ziyadin23/ScreenCompanion/issues/63), [package optimization #84](https://github.com/Ziyadin23/ScreenCompanion/issues/84), [pipeline #57](https://github.com/Ziyadin23/ScreenCompanion/issues/57)
 
 ## Astryx interface integration (2026-11-15)
 
-[PR #64](https://github.com/Ziyadin23/ScreenCompanion/pull/64) merged the completed Astryx setup/Settings preview into main at `a6258db` on 2026-11-15, closing source issue #55. The baseline was `3b29e41`. Issue #63 continued with runtime and delivery. The archived task owner records the later outcome. [Archived integration tasks](../../openspec/changes/archive/2026-11-21-integrate-astryx-interface/tasks.md) and [issue #63](https://github.com/Ziyadin23/ScreenCompanion/issues/63). The source preserves Thorough/Direct, per-model preferences and separate text-only/screenshot sends. Main/controller/native/storage/provider/pipeline/preload files have no diff from the main baseline.
+[PR #64](https://github.com/Ziyadin23/ScreenCompanion/pull/64) merged the completed Astryx setup/Settings preview into main at `a6258db` on 2026-11-15, closing source issue #55. The baseline was `3b29e41`. Issue #63 continued with runtime and delivery. The archived task owner records the later outcome. [Archived integration tasks](../plans/archive/2026-11-21-integrate-astryx-interface/tasks.md) and [issue #63](https://github.com/Ziyadin23/ScreenCompanion/issues/63). The source preserves Thorough/Direct, per-model preferences and separate text-only/screenshot sends. Main/controller/native/storage/provider/pipeline/preload files have no diff from the main baseline.
 
 Combined `npm --prefix desktop run verify` passed **1,227 tests / 34 files**, types, lint and production bundles, exit 0. The initial attempt stopped at type checking because the development-only preview bridge lacked the new input-action subscription; its no-op fixture subscription was added and no behavioral assertion was weakened. `npx astryx doctor --built out/renderer` passed **20 checks / 0 failures**, exit 0, with two related system-font advisories; no external fonts are fetched. Independent Standards and Spec reviews each found zero substantive issues against head `2f24543`.
 
@@ -332,7 +332,7 @@ The local host/browser checks do not run a provider, real capture/keyring, nativ
 ## Pipeline beta.10 verification (2026-11-14)
 
 [Issue #57](https://github.com/Ziyadin23/ScreenCompanion/issues/57) and its
-[OpenSpec owner](../../openspec/changes/simplify-pipelines-screen-submit/tasks.md)
+[OpenSpec owner](../plans/simplify-pipelines-screen-submit/tasks.md)
 track the unreleased two-mode and explicit screenshot-send candidate. The user
 requested source integration while remaining qualification and runnable delivery
 stay open in issue #57; source merge does not complete these gates. Its
@@ -425,12 +425,12 @@ the approved exports. [Original beta.9 and website evidence](#sc-icon-integratio
 The refreshed candidate still needs independent review, hosted checks, Windows
 package and UI qualification, a named recorder check, installed Linux checks and
 a separately reserved delivery version. [PR #56](https://github.com/Ziyadin23/ScreenCompanion/pull/56),
-[OpenSpec tasks](../../openspec/changes/refresh-sc-icon-integration/tasks.md)
+[OpenSpec tasks](../plans/refresh-sc-icon-integration/tasks.md)
 
 ## SC icon integration (2026-11-12)
 
 [Issue #52](https://github.com/Ziyadin23/ScreenCompanion/issues/52) and the
-[integration owner](../../openspec/changes/archive/2026-11-13-integrate-sc-icon/tasks.md) track the
+[integration owner](../plans/archive/2026-11-13-integrate-sc-icon/tasks.md) track the
 approved artwork across the app and website. Beta.9 retains the beta.8 interface
 merged at `0627df2`; application integration is `592307f` and the final UI
 fixture correction is `4d784fb`. The final 160-file source manifest has SHA-256
@@ -514,7 +514,7 @@ qualification owners retain their limits.
 ## Interface beta.8 verification (2026-11-12)
 
 [Issue #49](https://github.com/Ziyadin23/ScreenCompanion/issues/49) and its
-[OpenSpec owner](../../openspec/changes/archive/2026-11-12-redesign-desktop-interface/tasks.md) track
+[OpenSpec owner](../plans/archive/2026-11-12-redesign-desktop-interface/tasks.md) track
 this local, unpublished candidate, based on `28421dd`. The 153-file Windows
 source manifest has SHA-256
 `2eb9185bed7a7a72e624abdc2291b0633b4d73b5498ad7b2db88caeaa327f45f`.
@@ -588,7 +588,7 @@ recorder and live-quality owners retain their existing gates.
 ## Recorder continuation (2026-11-08)
 
 [Issue #7](https://github.com/Ziyadin23/ScreenCompanion/issues/7) and
-[task 2.1](../../openspec/changes/verify-windows-recorder-exclusion/tasks.md)
+[task 2.1](../plans/verify-windows-recorder-exclusion/tasks.md)
 remain open. This continuation uses documentation baseline `d249cb5` and retains
 the unchanged published Windows beta.6 candidate; no new application build or
 recorder qualification is claimed.
@@ -680,7 +680,7 @@ release or transfer-build update was made. Private recordings and operational
 receipts remain outside Git.
 
 Continuation is owned by
-[the W2 OpenSpec checkpoint](../../openspec/changes/verify-windows-recorder-exclusion/tasks.md).
+[the W2 OpenSpec checkpoint](../plans/verify-windows-recorder-exclusion/tasks.md).
 Resume by resolving the continuation's exact-size and received-frame timestamp
 blockers below, preserving its strict checks and earlier failures. Other
 recorder/device paths require their own evidence.
@@ -828,7 +828,7 @@ preflight separately passed five synthetic filesystem-boundary checks.
 This qualifies the published beta.6 installer hop in one Windows 11 VM. Earlier
 failed local updates and other runtime, recorder, Windows-version and live-quality
 limits retain their separate scope. See the
-[OpenSpec task record](../../openspec/changes/archive/2026-11-12-verify-windows-public-update/tasks.md).
+[OpenSpec task record](../plans/archive/2026-11-12-verify-windows-public-update/tasks.md).
 
 ## Linux source-publication checks (2026-11-02)
 
@@ -841,7 +841,7 @@ Windows native, recorder, live-provider or package-upgrade qualification.
 Dependency installation reported **25 moderate advisories** for the existing
 pinned dependency set. No dependency upgrade or automatic audit fix was applied.
 The seven Linux qualification/integration groups remain open in the
-[OpenSpec task owner](../../openspec/changes/linux-platform-support/tasks.md).
+[OpenSpec task owner](../plans/linux-platform-support/tasks.md).
 Prior runtime and package results below retain their original candidate scope.
 
 ## CI ledger deadline (2026-11-02)
@@ -972,7 +972,7 @@ evidence.
 | L3 / 2.3 | Combined beta.19 passed all seven Lua bindings, early activation, same-process relaunch with drafts and fallback controls. [Installed controls](#linux-desktop-controls-and-relaunch-2026-11-26) | [PR #159](https://github.com/Ziyadin23/ScreenCompanion/pull/159) merged the controls evidence. [PR #164](https://github.com/Ziyadin23/ScreenCompanion/pull/164) closed the in-app help gap in #163. [Installed beta.20 help](#linux-shortcut-help-in-beta20-2026-11-27) |
 | L4 / 2.4 | The full beta.13 to beta.19 transaction passed with installed desktop launches, retained encrypted settings and owned-file cleanup. [RPM run](#linux-installed-rpm-upgrade-2026-11-26) | Merged in [PR #158](https://github.com/Ziyadin23/ScreenCompanion/pull/158). This is the full upgrade receipt for beta.19. |
 | L5 / 2.5 | Combined beta.19 passed 13 installed Basic CONNECT/TLS/cancellation/deadline cases and the separate PAC deadline. [Installed transport](#linux-installed-proxy-and-transport-qualification-2026-11-26) | Merged in [PR #162](https://github.com/Ziyadin23/ScreenCompanion/pull/162). The later fixture change affects portable verification. Repeat the installed proxy matrix if routing, transport or its runtime inputs change. |
-| L6 / 2.6 | The Linux correction at `8b8002f` and the Windows beta.17 Settings, resize, restart and Edge observations at `c7635e5` have their own receipts. [Linux correction](../../openspec/changes/linux-platform-support/tasks.md#native-configure-before-the-first-geometry-reply), [Windows results](#beta17-windows-panel-sizing-2026-11-24) | Merged in [PR #122](https://github.com/Ziyadin23/ScreenCompanion/pull/122). The earlier Windows installed resize and Edge output remain beta.17 evidence. |
+| L6 / 2.6 | The Linux correction at `8b8002f` and the Windows beta.17 Settings, resize, restart and Edge observations at `c7635e5` have their own receipts. [Linux correction](../plans/linux-platform-support/tasks.md#native-configure-before-the-first-geometry-reply), [Windows results](#beta17-windows-panel-sizing-2026-11-24) | Merged in [PR #122](https://github.com/Ziyadin23/ScreenCompanion/pull/122). The earlier Windows installed resize and Edge output remain beta.17 evidence. |
 
 [Main CI at `8419dd3`](https://github.com/Ziyadin23/ScreenCompanion/actions/runs/45566432369)
 ran Windows `npm run verify` (1,334 passed, 56 Linux-only skips), native
@@ -1017,7 +1017,7 @@ the Windows production verification and native/vault suites, two focused
 Windows Commands and shortcut UI cases, an exact Commands text comparison
 in the packaged Windows renderer, and key-free installed and portable
 startup. The Windows lab ran four selected UI cases within this scope.
-The [task 2.7 checkpoint](../../openspec/changes/linux-platform-support/tasks.md#27-final-qualification-checkpoint-2026-11-27)
+The [task 2.7 checkpoint](../plans/linux-platform-support/tasks.md#27-final-qualification-checkpoint-2026-11-27)
 records the scope, results and remaining physical check.
 
 #### Beta.20 Windows verification
@@ -1474,7 +1474,7 @@ The installed result covers a controlled Basic HTTP CONNECT proxy and the
 text-only provider path on the named Fedora/Hyprland target. Other proxy
 schemes, provider account access and live services were outside this run.
 The [earlier source and portable checks](#linux-authenticated-proxy-qualification-2026-11-19)
-retain their own candidate and scope. [Task 2.7](../../openspec/changes/linux-platform-support/tasks.md#2-remaining-target-qualification-and-integration-readiness)
+retain their own candidate and scope. [Task 2.7](../plans/linux-platform-support/tasks.md#2-remaining-target-qualification-and-integration-readiness)
 owns final merged-source reconciliation. [Issue #18](https://github.com/Ziyadin23/ScreenCompanion/issues/18)
 
 ## Linux authenticated proxy qualification (2026-11-19)
@@ -1511,7 +1511,7 @@ socket-observation problems. The stalled-CONNECT fixture needed to finish its
 own side after receiving the peer close. The passing issue-branch run used
 Electron's in-process GPU flag to avoid a startup timeout under host load.
 
-Portable regression evidence is [recorded in task 2.5](../../openspec/changes/linux-platform-support/tasks.md#25-authenticated-proxy-checkpoint-2026-11-19).
+Portable regression evidence is [recorded in task 2.5](../plans/linux-platform-support/tasks.md#25-authenticated-proxy-checkpoint-2026-11-19).
 This scope covers Basic authentication to a loopback HTTP CONNECT proxy using
 matching process credentials. Pinned beta.7 remains affected. Repeat the
 applicable checks on the selected integrated candidate under task 2.7.
@@ -1521,7 +1521,7 @@ delivery remained pending at this checkpoint. The later [installed beta.19 run](
 ## Hyprland panel geometry (2026-11-19)
 
 [Issue #19](https://github.com/Ziyadin23/ScreenCompanion/issues/19) tracks this
-work in [Linux task 2.6](../../openspec/changes/linux-platform-support/tasks.md#2-remaining-target-qualification-and-integration-readiness).
+work in [Linux task 2.6](../plans/linux-platform-support/tasks.md#2-remaining-target-qualification-and-integration-readiness).
 The checks used Fedora 44 x86-64, Electron 45.0.0 and native Wayland on Hyprland
 0.56.2, nested in headless KWin 6.7.5 with one 1280×900 output at scale 1.
 Each run used a synthetic profile, a separate D-Bus session and a network
@@ -2005,7 +2005,7 @@ was removed. The original failed attempt and later standalone observation were
 rechecked byte-identical.
 
 This completes the named beta.6 qualification scope and bounded explanation in
-the [activation task owner](../../openspec/changes/archive/2026-11-12-verify-windows-packaged-activation/tasks.md).
+the [activation task owner](../plans/archive/2026-11-12-verify-windows-packaged-activation/tasks.md).
 It does not prove the historical timeout's cause or general reliability beyond
 this run, qualify beta.7 packages, or settle recorder/live-quality, fresh-machine,
 Windows 10, mixed-DPI or Linux gates.
