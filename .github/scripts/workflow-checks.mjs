@@ -147,7 +147,7 @@ function selftest() {
     '.claude/skills/sample/SKILL.md', '.opencode/guide.md', '.opencode/nested/rules.md']), true);
   for (const file of ['desktop/src/main/index.ts', 'desktop/package.json', 'desktop/package-lock.json',
     '.gitattributes', '.github/workflows/desktop.yml', '.github/workflows/release.yml', '.github/dependabot.yml',
-    '.github/tool-versions.json', '.node-version', '.github/scripts/workflow-checks.mjs',
+    '.node-version', '.github/scripts/workflow-checks.mjs',
     '.agents/skills/sample/run.sh', '.claude/skills/sample/script.py',
     'tools/example/run.mjs', 'tools/example/README.md',
     'docs/retro/reproduce.cjs', 'desktop/tests/fixtures/input.json', 'desktop/tests/fixtures/input.md',
@@ -166,7 +166,7 @@ function selftest() {
     assert.equal(isWindowsInteropFile(file), true, file);
   }
   for (const file of ['desktop/src/main/index.ts', 'desktop/vitest.config.ts', 'README.md',
-    'tools/example/run.mjs', '.github/tool-versions.json']) {
+    'tools/example/run.mjs']) {
     assert.equal(isWindowsInteropFile(file), false, file);
   }
 

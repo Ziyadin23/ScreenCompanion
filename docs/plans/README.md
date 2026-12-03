@@ -7,6 +7,6 @@ Each folder holds the plan for one piece of larger or multi-session work. `tasks
 Until 2026-12-03 these plans were OpenSpec changes under `openspec/changes/`, and the specs lived under `openspec/specs/`. The OpenSpec tool is no longer used ([issue #219](https://github.com/Ziyadin23/ScreenCompanion/issues/219)). Older records keep their original wording:
 
 - "Change" means plan. "Task owner" or "OpenSpec owner" means the plan's `tasks.md`.
-- A `specs/` folder inside a plan holds proposed requirement changes. They are not part of `docs/specs/` unless the plan's checkpoint says they were synced.
+- A `specs/` folder inside a plan holds requirement changes. For archived plans, OpenSpec merged them into `docs/specs/` at archive time, even when the checkpoint does not say so. The exception is the withdrawn `2026-12-03-add-local-langgraph-workflow`, whose changes were never merged. For the active plans `linux-platform-support` and `simplify-pipelines-screen-submit`, the changes are not merged yet: merge them into `docs/specs/` when the plan closes.
 - A step that asks for `openspec validate`, `openspec status` or an `$openspec-*` skill now means: run the [documentation checks](../DEVELOPMENT.md#continuous-integration) and read or update the plan's files directly.
 - "Archive" and "sync" mean the [closing steps](../DEVELOPMENT.md#closing-a-plan).

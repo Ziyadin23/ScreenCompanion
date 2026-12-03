@@ -97,13 +97,13 @@ Larger or multi-session work uses a plan: a folder under [`docs/plans/`](plans) 
 - `proposal.md` (why and what) and `design.md` (how, decisions and alternatives) are optional. Add them when the work needs agreement before implementation.
 - Link the plan from its GitHub issue, and the issue from the plan.
 
-Read the plan files and the relevant [specs](specs) before resuming. A completed plan is not completed implementation: read progress from the checked tasks and the latest checkpoint. The [completion checklist](#completion-checklist) distinguishes task completion, handoff and publication.
+Read the plan files and the relevant [specs](specs) before resuming. Finished planning files do not mean finished implementation: read progress from the checked tasks and the latest checkpoint. The [completion checklist](#completion-checklist) distinguishes task completion, handoff and publication.
 
 [`docs/specs/`](specs) records lasting behavior requirements by capability. When planned work changes lasting behavior, update the matching `docs/specs/<capability>/spec.md` in the same PR.
 
 ### Closing a plan
 
-The implementing agent owns closure as part of the accepted delivery scope. When the whole plan meets its acceptance conditions, tracked tasks and required review, close it before reporting completion; a separate user reminder is unnecessary. Respect an explicit request to keep the plan active or to stop at planning or a partial result.
+The implementing agent owns closure as part of the accepted delivery scope. When the whole plan meets its acceptance conditions, tracked tasks and required review, close it before reporting completion; a separate user reminder is unnecessary. A verified local result can be archived before source publication. Respect an explicit request to keep the plan active or to stop at planning or a partial result.
 
 1. Check the actual acceptance evidence and task counts. Resolve discrepancies before closure; preserve candidate and environment limits.
 2. Update `docs/specs/` for any lasting behavior the plan changed.
@@ -112,7 +112,7 @@ The implementing agent owns closure as part of the accepted delivery scope. When
 
 To withdraw a plan, add a dated withdrawal note at the top of `tasks.md`, leave unfinished tasks unchecked and archive it the same way.
 
-Keep a plan active while its acceptance conditions, tasks or review prevent closure. Its checkpoint must name the concrete reason, responsible owner and next action. Closure grants no additional permission to publish, merge, release or perform lab operations.
+Keep a plan active while its acceptance conditions, tasks or review prevent closure. Its checkpoint must name the concrete reason, responsible owner and next action. Keep any work that can only start after closure in a plain follow-up list outside the tracked tasks, so the plan can close without marking unfinished work complete. Closure grants no additional permission to publish, merge, release or perform lab operations.
 
 ### GitHub Issues and Orca Tasks
 
@@ -122,7 +122,7 @@ After scope is settled, the agent publishes or reuses the issue and assigns it t
 
 **Choose the issue boundary.** Use one issue and worktree per independently deliverable outcome. A plan may span several such issues, as Linux tasks #14–#20 do.
 
-**Prepare the issue.** Describe the expected and observed behavior, affected platform, acceptance conditions and relevant dependencies. For planned work, link the published change and task IDs, or identify planning or publication as the next step.
+**Prepare the issue.** Describe the expected and observed behavior, affected platform, acceptance conditions and relevant dependencies. For planned work, link the plan and task IDs, or identify planning or publication as the next step.
 
 **Publish and verify.** Search open and closed issues by outcome first. Reuse the matching issue when possible. A follow-up to a closed issue needs distinct remaining work. Read back the body, assignee and state after publication. If the create response is ambiguous, check GitHub before retrying. For planned work, include a stable marker such as `<!-- sc-task:plan-name:task-group -->` and record the issue in its plan. Preserve unrelated assignees, labels and issue content. Use the GitHub connector or `gh issue create --body-file <file> --assignee Ziyadin23`. Keep private lab data and credentials out of issues.
 
@@ -146,20 +146,20 @@ When work must share a checkout, agree on the owner and touched paths before wri
 
 ### Checkpoints and fresh sessions
 
-A small fix records its test results and review in the PR. For planned work, update the change's `tasks.md` at task boundaries and before transferring or restarting work. Record the following information.
+A small fix records its test results and review in the PR. For planned work, update the plan's `tasks.md` at task boundaries and before transferring or restarting work. Record the following information.
 
 - Accepted scope and decisions, including what the user authorized.
 - Changed paths, branch/base revision and current dirty/committed state.
 - Exact verification commands, exit statuses, results and candidate/environment limits.
 - The next task and any unresolved decision, blocker or approval.
 
-When no task record exists, use the handoff message for this contract. Resume by reading that record, current rules and actual Git status; treat unrecorded decisions and approvals as unknown. Use the Orca session history to recover missing context; persist the recovered decision in the task owner before relying on it later. Start a fresh session at a recorded task boundary when a new task or stale conversation context warrants it.
+When no task record exists, use the handoff message for this contract. Resume by reading that record, current rules and actual Git status; treat unrecorded decisions and approvals as unknown. Use the Orca session history to recover missing context; persist the recovered decision in the plan's `tasks.md` before relying on it later. Start a fresh session at a recorded task boundary when a new task or stale conversation context warrants it.
 
 Update the [status overview](STATUS.md) when a result changes a listed workstream, candidate or release. Preserve the source and environment of earlier evidence.
 
 ### Orca cards
 
-Use `todo` for queued work, `in-progress` for execution, `in-review` for a reviewable result and `completed` only for the card's verified scope. Agent inactivity describes process state; inspect the task owner before choosing task status.
+Use `todo` for queued work, `in-progress` for execution, `in-review` for a reviewable result and `completed` only for the card's verified scope. Agent inactivity describes process state; inspect the plan's `tasks.md` or the PR before choosing task status.
 
 Link the issue or PR from the card. Update its status or blocker when the next action changes. Detailed checks live in the PR for a small fix and in `tasks.md` for planned work.
 
