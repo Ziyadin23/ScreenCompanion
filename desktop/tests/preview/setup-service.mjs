@@ -58,3 +58,61 @@ for (const direction of ['ltr', 'rtl']) {
     assert.ok(gaps.every((gap) => gap > 0), 'chevron has its own space at the inline end');
   });
 }
+
+const providers = [
+  ['OpenAI', 'OpenAI'], ['Groq', 'Groq'], ['Gemini', 'Google Gemini'],
+  ['Mistral', 'Mistral'], ['OpenRouter', 'OpenRouter'], ['DeepSeek', 'DeepSeek']
+];
+
+for (const [index, [id, label]] of providers.entries()) {
+  test(`Setup links preselect ${id} and reset the draft on reload`, async (t) => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    await page.route('**/*', (route) => new URL(route.request().url()).origin === new URL(previewUrl).origin ? route.continue() : route.abort());
+    await page.goto(`${previewUrl}&provider=${id}`);
+    const service = page.getByRole('combobox', { name: 'API service', exact: true });
+    const key = page.getByLabel(`${label} API key`, { exact: true });
+    await expect(service).toHaveText(label);
+    await expect(key).toHaveValue('');
+
+    await service.press('ArrowDown');
+    await service.press('ArrowDown');
+    await service.press('Enter');
+    const [, nextLabel] = providers[(index + 1) % providers.length];
+    await expect(service).toHaveText(nextLabel);
+    const newKey = page.getByLabel(`${nextLabel} API key`, { exact: true });
+    await expect(newKey).toBeFocused();
+    await newKey.fill('synthetic-unsaved-key');
+
+    await page.reload();
+    await expect(service).toHaveText(label);
+    await expect(key).toHaveValue('');
+  });
+}
+
+test('Setup keeps its default for a missing or unknown provider', async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const service = page.getByRole('combobox', { name: 'API service', exact: true });
+  for (const suffix of ['', '&provider=unknown']) {
+    await page.goto(previewUrl + suffix);
+    await expect(service).toHaveText('OpenAI');
+    await expect(page.getByLabel('OpenAI API key', { exact: true })).toHaveValue('');
+  }
+});
+
+test('A provider link also works with the Linux preview and applies only to direct Setup links', async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const service = page.getByRole('combobox', { name: 'API service', exact: true });
+  const origin = new URL(previewUrl).origin;
+  await page.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+
+  await page.goto(`${previewUrl}&platform=linux&desktop=plasma&provider=Gemini`);
+  await expect(service).toHaveText('Google Gemini');
+  await expect(page.getByText(/your unlocked Linux keyring/)).toBeVisible();
+
+  await page.goto(`${origin}/?provider=Groq`);
+  await page.getByRole('button', { name: 'Setup preview', exact: true }).click();
+  await expect(service).toHaveText('OpenAI');
+});
