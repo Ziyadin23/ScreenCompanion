@@ -81,7 +81,7 @@ export function Choice({ label, value, options, onChange, editable = false, disa
       else setOpen(false);
     } else if (event.key === ' ' && !editable) { event.preventDefault(); if (open && choices[active]) select(choices[active]); else show(); }
     else if (event.key === 'Tab') setOpen(false);
-    else if (!editable && event.key.length === 1) {
+    else if (!editable && event.key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey) {
       const index = choices.findIndex((option) => display(option).toLowerCase().startsWith(event.key.toLowerCase()));
       if (index >= 0) { event.preventDefault(); setActive(index); if (!open) onChange(choices[index]!); }
     }

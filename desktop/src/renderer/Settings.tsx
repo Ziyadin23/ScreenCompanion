@@ -273,8 +273,11 @@ export function Settings({ state }: { state: AppState }) {
     if (!draft) return null;
     const answer = (message: string, field: string): ValidationProblem => ({ message, field, page: 'Answer & shortcuts' });
     const model = (message: string, field: string): ValidationProblem => ({ message, field, page: 'Models & API', advanced: true });
+    const panel = (message: string, field: string): ValidationProblem => ({ message, field, page: 'Panel' });
     const instructionError = customInstructionError(draft.values);
     if (instructionError) return answer(instructionError, 'custom-instruction');
+    const textSize = draft.values.Appearance.TextSizePoints;
+    if (!Number.isInteger(textSize) || textSize < 8 || textSize > 28) return panel('Set the text size to a whole number between 8 and 28 points.', 'font-size');
     if (state.platform === 'windows') {
       const invalidShortcut = SHORTCUT_FIELDS.find(({ field }) => shortcutProblem(shortcuts[field]));
       if (invalidShortcut) return answer('Choose valid shortcuts. F12 and Windows reserved combinations are unavailable.', `shortcut-${invalidShortcut.field}`);
@@ -447,8 +450,14 @@ export function Settings({ state }: { state: AppState }) {
           <label htmlFor="transparency">Background transparency: {draft.values.Appearance.TransparencyPercent}% (100%: text only)</label>
           <input id="transparency" aria-label="Background transparency" type="range" min={0} max={100}
             value={draft.values.Appearance.TransparencyPercent} onChange={(event) => appearance({ TransparencyPercent: Number(event.target.value) })} />
-          <label className="number-row" htmlFor="font-size">Text size (points)<input id="font-size" aria-label="Answer text size" type="number" min={8} max={28}
-            value={draft.values.Appearance.TextSizePoints} onChange={(event) => appearance({ TextSizePoints: Math.max(8, Math.min(28, Number(event.target.value) || 8)) })} /></label>
+          <label className="number-row" htmlFor="font-size">Text size (points)<input id="font-size" aria-label="Answer text size" type="number" min={8} max={28} step={1} {...fieldAria('font-size')}
+            value={draft.values.Appearance.TextSizePoints} onChange={(event) => {
+              const parsed = Number(event.target.value);
+              if (!Number.isFinite(parsed)) return;
+              // Strip a stray leading zero immediately: React treats "01" and 1 as equal and otherwise leaves it in the field.
+              event.target.value = String(parsed);
+              appearance({ TextSizePoints: parsed });
+            }} /></label>
           </section><section className="form-section" aria-labelledby="panel-colors-heading"><Heading level={3} id="panel-colors-heading">Panel colors</Heading>
           <Choice {...choiceAria('panel-theme')} label="Panel color theme" value={paletteName(draft.values.Appearance)} options={[...Object.keys(PALETTES), 'Custom']}
             onChange={(value) => { if (value in PALETTES) appearance(PALETTES[value as keyof typeof PALETTES]); }} />
