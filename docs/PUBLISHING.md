@@ -50,8 +50,8 @@ for the window, tray and renderer in the application bundles.
 
    Keep the README candidate row (`| Local candidate source | **<version>** |`)
    and the single version sentences in this guide and `docs/STATUS.md` intact so
-   `version:check` continues to match. Reconcile any dated release notes and private context while
-   preserving dated evidence for earlier builds.
+   `version:check` continues to match. Reconcile any dated release notes and
+   private context while preserving dated evidence for earlier builds.
 3. Keep third-party license notices synchronized whenever production dependencies
    change:
 

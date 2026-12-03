@@ -14,6 +14,7 @@ function isDocOnlyFile(file) {
     file === 'openspec/config.yaml' ||
     file === 'openspec/changes/archive/.gitkeep' ||
     file === 'openspec/specs/.gitkeep' ||
+    file === 'openspec/changes/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json' ||
     /^openspec\/changes\/(?:.+\/)?\.openspec\.yaml$/.test(file) ||
     file === '.github/CODEOWNERS' ||
     /^\.github\/ISSUE_TEMPLATE\/[^/]+\.yml$/.test(file) ||
@@ -145,6 +146,7 @@ function selftest() {
     '.impeccable/surfaces/desktop-src-renderer-app-tsx.md']), true);
   assert.equal(documentationOnly(['openspec/config.yaml', 'openspec/changes/work/.openspec.yaml',
     'openspec/changes/archive/dated-work/.openspec.yaml', 'openspec/specs/work/spec.md',
+    'openspec/changes/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json',
     'openspec/changes/archive/.gitkeep', 'openspec/specs/.gitkeep']), true);
   assert.equal(documentationOnly(['.github/CODEOWNERS', '.github/ISSUE_TEMPLATE/bug_report.yml',
     '.github/ISSUE_TEMPLATE/config.yml', '.github/PULL_REQUEST_TEMPLATE.md',
