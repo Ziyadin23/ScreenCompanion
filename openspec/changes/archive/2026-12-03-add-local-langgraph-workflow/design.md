@@ -222,7 +222,7 @@ Read back the merged PR, target revision and integration result; a queued or unk
 
 ### 12. Treat beta handoff as a real delivery capability
 
-The existing [local beta handoff](../../../docs/PUBLISHING.md#local-beta-handoff) requires a new version and verified EXE, matching two-file portable ZIP, installer and README, plus copied-byte hashes and the private latest-build record. The tool addition itself does not change application bytes and does not require a new beta build.
+The existing [local beta handoff](../../../../docs/PUBLISHING.md#local-beta-handoff) requires a new version and verified EXE, matching two-file portable ZIP, installer and README, plus copied-byte hashes and the private latest-build record. The tool addition itself does not change application bytes and does not require a new beta build.
 
 For future application-fix runs, the trusted coordinator resolves the primary checkout/private guidance and acquires the existing lab/transfer resource ownership. A delivery adapter must obtain artifacts built from the exact candidate version/source, run the required packaged key-free checks in the documented Windows environment, verify/copy bytes and record the private receipt. Public workflow records contain only source/version/status/digests that the publishing rules allow, never the transfer path or lab identity.
 
@@ -269,7 +269,7 @@ Rollback is to stop dispatch, disable the local merge policy and retain worktree
 - [Fault tolerance](https://docs.langchain.com/oss/javascript/langgraph/fault-tolerance): retry boundaries and unknown acknowledgements require effect-level reconciliation.
 - [Codex non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode): script/CI execution; installed CLI help verified JSON/schema/cwd capabilities.
 - [GitHub merge endpoint](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request): expected-head matching; installed `gh pr merge --help` also exposes a head guard.
-- [Contributor workflow](../../../docs/DEVELOPMENT.md), [engineering rules](../../../CODING_STANDARDS.md), [tests](../../../tests/README.md) and [verification](../../../docs/VERIFICATION.md): task ownership, check selection and evidence limits.
+- [Contributor workflow](../../../../docs/DEVELOPMENT.md), [engineering rules](../../../../CODING_STANDARDS.md), [tests](../../../../tests/README.md) and [verification](../../../../docs/VERIFICATION.md): task ownership, check selection and evidence limits.
 
 
 ### Operator-selected continuation and real Windows profile — 2026-11-16

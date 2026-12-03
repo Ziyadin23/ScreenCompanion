@@ -14,7 +14,7 @@ function isDocOnlyFile(file) {
     file === 'openspec/config.yaml' ||
     file === 'openspec/changes/archive/.gitkeep' ||
     file === 'openspec/specs/.gitkeep' ||
-    file === 'openspec/changes/add-local-langgraph-workflow/protection-proposal.json' ||
+    file === 'openspec/changes/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json' ||
     /^openspec\/changes\/(?:.+\/)?\.openspec\.yaml$/.test(file) ||
     file === '.github/CODEOWNERS' ||
     /^\.github\/ISSUE_TEMPLATE\/[^/]+\.yml$/.test(file) ||
@@ -29,15 +29,6 @@ function isDocOnlyFile(file) {
 const documentationOnly = files => files.length > 0 && files.every(isDocOnlyFile);
 const checkMarkdown = file =>
   file.endsWith('.md') && !file.startsWith('desktop/tests/fixtures/') && (!file.startsWith('.') || isDocOnlyFile(file));
-
-const isAgentWorkflowFile = file =>
-  file.startsWith('tools/agent-workflow/') ||
-  file === '.github/scripts/agent-workflow-prerequisites.sh' ||
-  /^\.github\/scripts\/install-bubblewrap\.[^/]+$/.test(file) ||
-  file === '.github/scripts/workflow-checks.mjs' ||
-  file === '.github/workflows/desktop.yml' ||
-  file === '.github/tool-versions.json' ||
-  file === '.node-version';
 
 const isWindowsInteropFile = file =>
   file.startsWith('desktop/src/storage/') ||
@@ -64,11 +55,10 @@ function changedFiles(base, head, gitOptions) {
 
 function routeChanges(base, head, { forceFull = false, gitOptions } = {}) {
   const files = changedFiles(base, head, gitOptions);
-  if (!files) return { application: true, agentWorkflow: true, windowsInterop: true };
+  if (!files) return { application: true, windowsInterop: true };
   const application = !documentationOnly(files);
   return {
     application,
-    agentWorkflow: application && (forceFull || files.some(isAgentWorkflowFile)),
     windowsInterop: application && (forceFull || files.some(isWindowsInteropFile)),
   };
 }
@@ -156,7 +146,7 @@ function selftest() {
     '.impeccable/surfaces/desktop-src-renderer-app-tsx.md']), true);
   assert.equal(documentationOnly(['openspec/config.yaml', 'openspec/changes/work/.openspec.yaml',
     'openspec/changes/archive/dated-work/.openspec.yaml', 'openspec/specs/work/spec.md',
-    'openspec/changes/add-local-langgraph-workflow/protection-proposal.json',
+    'openspec/changes/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json',
     'openspec/changes/archive/.gitkeep', 'openspec/specs/.gitkeep']), true);
   assert.equal(documentationOnly(['.github/CODEOWNERS', '.github/ISSUE_TEMPLATE/bug_report.yml',
     '.github/ISSUE_TEMPLATE/config.yml', '.github/PULL_REQUEST_TEMPLATE.md',
@@ -166,7 +156,7 @@ function selftest() {
     '.gitattributes', '.github/workflows/desktop.yml', '.github/workflows/release.yml', '.github/dependabot.yml',
     '.github/tool-versions.json', '.node-version', '.github/scripts/workflow-checks.mjs',
     '.agents/skills/sample/run.sh', '.claude/skills/sample/script.py',
-    'tools/agent-workflow/src/cli.ts', 'tools/agent-workflow/package-lock.json', 'tools/agent-workflow/README.md',
+    'tools/example/run.mjs', 'tools/example/README.md',
     'docs/retro/reproduce.cjs', 'desktop/tests/fixtures/input.json', 'desktop/tests/fixtures/input.md',
     'desktop/scripts/README-PORTABLE.txt', '.impeccable/design.json', '.opencode/config.json',
     'openspec/changes/work/report.mjs', 'openspec/changes/work/example.json', 'openspec/unknown.yaml',
@@ -174,17 +164,6 @@ function selftest() {
     assert.equal(documentationOnly(['docs/a.md', file]), false, file);
   }
   assert.equal(documentationOnly([]), false);
-
-  for (const file of ['tools/agent-workflow/src/cli.ts', 'tools/agent-workflow/tests/e2e.test.ts',
-    '.github/scripts/agent-workflow-prerequisites.sh', '.github/scripts/install-bubblewrap.mjs',
-    '.github/scripts/install-bubblewrap.test.mjs', '.github/scripts/workflow-checks.mjs',
-    '.github/workflows/desktop.yml', '.github/tool-versions.json', '.node-version']) {
-    assert.equal(isAgentWorkflowFile(file), true, file);
-  }
-  for (const file of ['desktop/src/main/index.ts', 'README.md', '.github/workflows/release.yml',
-    '.github/scripts/verify-windows-zip.ps1']) {
-    assert.equal(isAgentWorkflowFile(file), false, file);
-  }
 
   for (const file of ['desktop/src/storage/vault.ts', 'desktop/src/platform/windows-bridge.ts',
     'desktop/src/contracts/defaults.ts', 'desktop/native/runtime.cpp',
@@ -194,7 +173,7 @@ function selftest() {
     assert.equal(isWindowsInteropFile(file), true, file);
   }
   for (const file of ['desktop/src/main/index.ts', 'desktop/vitest.config.ts', 'README.md',
-    'tools/agent-workflow/src/cli.ts', '.github/tool-versions.json']) {
+    'tools/example/run.mjs', '.github/tool-versions.json']) {
     assert.equal(isWindowsInteropFile(file), false, file);
   }
 
@@ -259,7 +238,7 @@ function selftest() {
     writeFileSync(join(root, 'production.js'), 'export const value = 1;\n');
     commit();
     const base = fixtureGit('rev-parse', 'HEAD').trim();
-    const allTrue = { application: true, agentWorkflow: true, windowsInterop: true };
+    const allTrue = { application: true, windowsInterop: true };
     assert.deepEqual(routeChanges('', 'HEAD', { gitOptions: fixture }), allTrue);
     assert.deepEqual(routeChanges('0'.repeat(40), 'HEAD', { gitOptions: fixture }), allTrue);
     assert.deepEqual(routeChanges('missing-workflow-checks-ref', 'HEAD', { gitOptions: fixture }), allTrue);
@@ -267,17 +246,17 @@ function selftest() {
     writeFileSync(join(root, 'README.md'), '# Documentation update\n');
     commit();
     assert.deepEqual(routeChanges(base, 'HEAD', { gitOptions: fixture }), {
-      application: false, agentWorkflow: false, windowsInterop: false,
+      application: false, windowsInterop: false,
     });
     assert.deepEqual(routeChanges(base, 'HEAD', { forceFull: true, gitOptions: fixture }), {
-      application: false, agentWorkflow: false, windowsInterop: false,
+      application: false, windowsInterop: false,
     });
     assert.deepEqual(routeChanges('HEAD', 'HEAD', { gitOptions: fixture }), allTrue);
 
     renameSync(join(root, 'production.js'), join(root, 'README.md'));
     commit();
     assert.deepEqual(routeChanges('HEAD^', 'HEAD', { gitOptions: fixture }), {
-      application: true, agentWorkflow: false, windowsInterop: false,
+      application: true, windowsInterop: false,
     });
     assert.deepEqual(routeChanges('HEAD^', 'HEAD', { forceFull: true, gitOptions: fixture }), allTrue);
 
@@ -285,14 +264,14 @@ function selftest() {
     writeFileSync(join(root, 'desktop', 'src', 'storage', 'vault.ts'), 'export const vault = 1;\n');
     commit();
     assert.deepEqual(routeChanges('HEAD^', 'HEAD', { gitOptions: fixture }), {
-      application: true, agentWorkflow: false, windowsInterop: true,
+      application: true, windowsInterop: true,
     });
 
-    mkdirSync(join(root, 'tools', 'agent-workflow', 'src'), { recursive: true });
-    writeFileSync(join(root, 'tools', 'agent-workflow', 'src', 'cli.ts'), 'export const cli = 1;\n');
+    mkdirSync(join(root, 'tools', 'example'), { recursive: true });
+    writeFileSync(join(root, 'tools', 'example', 'README.md'), '# Tool\n');
     commit();
     assert.deepEqual(routeChanges('HEAD^', 'HEAD', { gitOptions: fixture }), {
-      application: true, agentWorkflow: true, windowsInterop: false,
+      application: true, windowsInterop: false,
     });
 
     mkdirSync(join(root, '.github', 'scripts'), { recursive: true });
@@ -307,7 +286,7 @@ function selftest() {
 
 switch (process.argv[2]) {
   case 'changes': {
-    const { application, agentWorkflow, windowsInterop } = routeChanges(
+    const { application, windowsInterop } = routeChanges(
       process.env.BASE_SHA,
       process.env.HEAD_SHA ?? 'HEAD',
       { forceFull: process.env.FORCE_FULL === 'true' },
@@ -315,11 +294,10 @@ switch (process.argv[2]) {
     if (process.env.GITHUB_OUTPUT) {
       appendFileSync(
         process.env.GITHUB_OUTPUT,
-        `application=${application}\nagent_workflow=${agentWorkflow}\nwindows_interop=${windowsInterop}\n`,
+        `application=${application}\nwindows_interop=${windowsInterop}\n`,
       );
     }
     console.log(`Application checks required: ${application}`);
-    console.log(`Agent workflow checks required: ${agentWorkflow}`);
     console.log(`Windows interop checks required: ${windowsInterop}`);
     break;
   }
