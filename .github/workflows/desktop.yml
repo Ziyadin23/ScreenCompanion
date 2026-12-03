@@ -40,12 +40,6 @@ jobs:
           node-version-file: .node-version
       - run: node .github/scripts/workflow-checks.mjs selftest
       - run: node .github/scripts/workflow-checks.mjs docs
-      - name: Validate OpenSpec specifications
-        run: |
-          openspec_version=$(node -p "const v = JSON.parse(require('node:fs').readFileSync('.github/tool-versions.json', 'utf8')).openspec; if (typeof v !== 'string' || !/^[0-9A-Za-z.+-]+$/.test(v)) process.exit(1); v")
-          npx --yes "@fission-ai/openspec@${openspec_version}" validate --all --strict --no-interactive
-        env:
-          OPENSPEC_TELEMETRY: '0'
       - run: git show --format= --check HEAD
   portable:
     needs: [changes, documentation]
