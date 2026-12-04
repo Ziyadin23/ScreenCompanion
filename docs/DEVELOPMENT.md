@@ -7,11 +7,11 @@ New contributors can start with [Contributing to SC](../CONTRIBUTING.md). The [d
 Report suspected vulnerabilities through the [private security process](../SECURITY.md#report-a-vulnerability-privately). For ordinary work, start from [one GitHub issue](#github-issues-and-orca-tasks) with an agreed outcome. Read the [handoff](#checkpoints-and-fresh-sessions), check `git status`, and use the issue's [worktree](#worktree-ownership). Complete [setup](#setup-and-checks) and read the [rules for the affected area](../CODING_STANDARDS.md#choose-the-rules-for-your-task).
 
 - **Small bug with clear expected behavior.** Write a regression test that fails on the original code. Fix the bug, run the test and affected checks, and link the results and issue in the PR. An independent reviewer checks the final diff against the issue.
-- **Larger or multi-session work.** Create or resume an [OpenSpec change](#openspec-lifecycle) and track implementation in its `tasks.md`. Continue the plan when it already owns the issue. If a small fix grows or needs a second session, link the plan to the same issue and carry forward the reproduction and verification already done.
+- **Larger or multi-session work.** Create or resume a [plan](#planned-work) and track implementation in its `tasks.md`. Continue the plan when it already owns the issue. If a small fix grows or needs a second session, link the plan to the same issue and carry forward the reproduction and verification already done.
 
 An older issue that only proposes a plan can use the small-fix route when it meets those conditions. Its acceptance criteria still apply.
 
-In Orca, start Codex directly in the issue worktree. The [LangGraph runner](AGENT_WORKFLOW.md) is available for explicitly requested runs.
+In Orca, start Codex directly in the issue worktree.
 
 ### Completion checklist
 
@@ -20,7 +20,7 @@ Before reporting a task complete:
 - Its agreed acceptance conditions are met and the actual final diff has been reviewed.
 - Required [checks](#setup-and-checks) passed for the claimed scope; recorded results identify the candidate/environment and limits.
 - Affected behavior and development documentation are current in their [owning references](#document-ownership).
-- For a small fix, the issue and reviewed PR record the outcome and verification. For planned work, update the [checkpoint](#checkpoints-and-fresh-sessions) and record [closure](#closing-a-change) or the owner and next action for unfinished tasks.
+- For a small fix, the issue and reviewed PR record the outcome and verification. For planned work, update the [checkpoint](#checkpoints-and-fresh-sessions) and record [closure](#closing-a-plan) or the owner and next action for unfinished tasks.
 - Beta application changes have completed the [local beta handoff](PUBLISHING.md#local-beta-handoff). Distribution and publication follow [publishing](PUBLISHING.md).
 
 For a partial handoff, name unfinished work and keep its tasks open. A source merge, target qualification and published release are separate states. Keep unfinished qualification open after a source merge.
@@ -63,29 +63,20 @@ The frozen C# vault-interoperability fixture (`desktop/tests/windows/interop/leg
 
 Configure the SC repository setup script as `npm --prefix desktop ci` and select agent startup after successful setup. Inspect the saved repository settings and the setup terminal before starting implementation. A running agent does not establish successful dependency installation. A nonzero setup exit blocks implementation: record the failure in the task owner/card and repair setup before continuing. An explicit setup skip is appropriate only when the task does not need dependencies or the same checkout has a recorded successful installation.
 
-The local LangGraph coordinator has a delegated setup path: it creates the
-issue-linked worktree with host setup and automatic agent launch explicitly
-skipped, then runs the same documented installation command in a credential-free
-sandbox. It records success and dependency integrity before starting a fresh
-OpenSpec apply worker. Documentation-only work can record an explicit dependency
-skip. This contract is described in [the workflow guide](AGENT_WORKFLOW.md);
-a generated planning session does not approve new behavior or wider permissions.
-
 The setup script is a local Orca setting; a fresh Orca registration must configure it using these instructions. Use a documented CLI setter when available, otherwise the repository settings UI. Keep other repository and account settings unchanged.
 
 ### Continuous integration
 
 [Desktop checks](../.github/workflows/desktop.yml) triggers on `pull_request` and on `push` to `main` and version tags (`v*`, `fedora-v*`). Limiting push triggers to `main` and version tags prevents duplicate PR and feature-branch push runs. A new pull request revision cancels the previous run for that PR through workflow concurrency.
 
-`Desktop checks` keeps the `portable` and `windows-build` check names and adds a `linux-rpm` packaging job. Known Markdown documentation, OpenSpec artifacts and agent Markdown use the lightweight documentation route. Application, executable tooling, CI and unknown paths require full application checks. A missing or unreadable diff baseline requires the full route too. Documentation failure propagates to the existing named application checks through an explicit gate; it cannot become a successful skip.
+`Desktop checks` keeps the `portable` and `windows-build` check names and adds a `linux-rpm` packaging job. Known Markdown documentation, plans, specs and agent Markdown use the lightweight documentation route. Application, executable tooling, CI and unknown paths require full application checks. A missing or unreadable diff baseline requires the full route too. Documentation failure propagates to the existing named application checks through an explicit gate; it cannot become a successful skip.
 
 Path-gated jobs keep CI focused on changed areas:
 
 - `portable` runs desktop verification plus `version:check` and `notices:check`.
 - `linux-rpm` builds and inspects the Fedora x86-64 RPM when application or packaging paths change.
-- `agent-workflow` runs only when `tools/agent-workflow/**` or CI routing changes.
 - Windows `.NET 10` legacy vault interoperability tests run only when storage or interop fixture paths change (planned for retirement at `v1.0.0`).
-- `.node-version` and `.github/tool-versions.json` are the single source of truth for CI Node.js and pinned OpenSpec CLI versions.
+- `.node-version` is the single source of truth for the CI Node.js version.
 - `.github/dependabot.yml` schedules dependency updates, `.github/CODEOWNERS` assigns review ownership and `.github/ISSUE_TEMPLATE/` plus `.github/PULL_REQUEST_TEMPLATE.md` standardize issue and PR intake.
 
 Run the lightweight checks from the root:
@@ -93,40 +84,47 @@ Run the lightweight checks from the root:
 ```sh
 node .github/scripts/workflow-checks.mjs selftest
 node .github/scripts/workflow-checks.mjs docs
-openspec validate --all --strict --no-interactive
 git diff --check
 ```
 
-The documentation checker resolves local Markdown links, heading anchors and HTML image sources such as the README logo. Review external URLs and factual claims against their owning sources. Hosted CI reads the pinned OpenSpec CLI version from `.github/tool-versions.json`.
+The documentation checker resolves local Markdown links, heading anchors and HTML image sources such as the README logo. Review external URLs and factual claims against their owning sources.
 
-## OpenSpec lifecycle
+## Planned work
 
-Read the proposal, design, relevant specs and `tasks.md` before resuming a change. The repository ships its Codex skills under [`.agents/skills`](../.agents/skills). Use `$openspec-propose` to plan, `$openspec-apply-change <name>` to implement, and `$openspec-archive-change <name>` to close. From a shell, use `openspec list --json`, `openspec status --change <name> --json` and `openspec instructions apply --change <name> --json`.
+Larger or multi-session work uses a plan: a folder under [`docs/plans/`](plans) named after the outcome, such as `docs/plans/verify-windows-mixed-dpi/`. No tool is required.
 
-`openspec status` reports planning artifacts; completed planning is not completed implementation. Read apply progress from the change's task owner. The [completion checklist](#completion-checklist) distinguishes task completion, handoff and publication.
+- `tasks.md` is required. It holds numbered checkbox tasks and the dated [checkpoints](#checkpoints-and-fresh-sessions).
+- `proposal.md` (why and what) and `design.md` (how, decisions and alternatives) are optional. Add them when the work needs agreement before implementation.
+- Link the plan from its GitHub issue, and the issue from the plan.
 
-### Closing a change
+Read the plan files and the relevant [specs](specs) before resuming. Finished planning files do not mean finished implementation: read progress from the checked tasks and the latest checkpoint. The [completion checklist](#completion-checklist) distinguishes task completion, handoff and publication.
 
-The implementing agent owns closure as part of the accepted delivery scope. When the whole change satisfies its requirements, tracked tasks and required review, complete the archive workflow before reporting completion; a separate user reminder is unnecessary. A verified local result can be archived before source publication. Respect an explicit request to keep the change active or to stop at planning or a partial result.
+[`docs/specs/`](specs) records lasting behavior requirements by capability. When planned work changes lasting behavior, update the matching `docs/specs/<capability>/spec.md` in the same PR.
 
-1. Check actual acceptance evidence, artifact status and task counts with the installed OpenSpec workflow. Resolve discrepancies before closure; preserve candidate and environment limits.
-2. Assess delta specs and synchronize applicable requirements into the main specs through the sync/archive workflow. A declared `skip_specs` change needs no spec sync. Resolve any blocked sync or required user choice before archiving.
-3. Archive the finished change with its metadata and checkpoint intact. Repair incoming links and relative links inside the moved artifacts, then run the [documentation checks](#continuous-integration), strict OpenSpec validation and `git diff --check` against the final tree.
-4. Record the archive path and verification results in the archived task owner; refresh status/card navigation and report the result's local or published state separately.
+### Closing a plan
 
-Keep a change active while requirements, tasks, review, sync or an explicit scope restriction prevent closure. Its checkpoint must name the concrete reason, responsible owner and next action. Keep any work that requires the current change to be archived in a plain workflow follow-up list outside tracked task progress, so archive readiness can be reached without marking unfinished work complete. Closure grants no additional permission to publish, merge, release or perform lab operations.
+The implementing agent owns closure as part of the accepted delivery scope. When the whole plan meets its acceptance conditions, tracked tasks and required review, close it before reporting completion; a separate user reminder is unnecessary. A verified local result can be archived before source publication. Respect an explicit request to keep the plan active or to stop at planning or a partial result.
+
+1. Check the actual acceptance evidence and task counts. Resolve discrepancies before closure; preserve candidate and environment limits.
+2. Update `docs/specs/` for any lasting behavior the plan changed.
+3. Move the folder to `docs/plans/archive/YYYY-MM-DD-<name>/` with its checkpoint intact. Repair incoming links and relative links inside the moved files, then run the [documentation checks](#continuous-integration) and `git diff --check` against the final tree.
+4. Record the archive path and verification results in the archived `tasks.md`; refresh status/card navigation and report the result's local or published state separately.
+
+To withdraw a plan, add a dated withdrawal note at the top of `tasks.md`, leave unfinished tasks unchecked and archive it the same way.
+
+Keep a plan active while its acceptance conditions, tasks or review prevent closure. Its checkpoint must name the concrete reason, responsible owner and next action. Keep any work that can only start after closure in a plain follow-up list outside the tracked tasks, so the plan can close without marking unfinished work complete. Closure grants no additional permission to publish, merge, release or perform lab operations.
 
 ### GitHub Issues and Orca Tasks
 
-GitHub Issues is the entry point for agreed independent work suitable for public reporting. Follow the [security policy](../SECURITY.md#report-a-vulnerability-privately) for suspected vulnerabilities. The issue describes the outcome and acceptance conditions and opens its worktree in Orca Tasks. When a change needs a plan, OpenSpec's `tasks.md` owns its detailed steps.
+GitHub Issues is the entry point for agreed independent work suitable for public reporting. Follow the [security policy](../SECURITY.md#report-a-vulnerability-privately) for suspected vulnerabilities. The issue describes the outcome and acceptance conditions and opens its worktree in Orca Tasks. When work needs a plan, its `tasks.md` owns the detailed steps.
 
 After scope is settled, the agent publishes or reuses the issue and assigns it to the verified `Ziyadin23` account as part of the requested workflow. This standing instruction covers scoped task publication/assignment. The issue does not authorize additional implementation, paid model usage, lab changes or releases; those retain their existing scope and approvals. Exploration and unaccepted audit recommendations remain discussion/evidence until selected as work.
 
-**Choose the issue boundary.** Use one issue and worktree per independently deliverable outcome. An OpenSpec change may span several such issues, as Linux tasks #14–#20 do.
+**Choose the issue boundary.** Use one issue and worktree per independently deliverable outcome. A plan may span several such issues, as Linux tasks #14–#20 do.
 
-**Prepare the issue.** Describe the expected and observed behavior, affected platform, acceptance conditions and relevant dependencies. For planned work, link the published change and task IDs, or identify planning or publication as the next step.
+**Prepare the issue.** Describe the expected and observed behavior, affected platform, acceptance conditions and relevant dependencies. For planned work, link the plan and task IDs, or identify planning or publication as the next step.
 
-**Publish and verify.** Search open and closed issues by outcome first. Reuse the matching issue when possible. A follow-up to a closed issue needs distinct remaining work. Read back the body, assignee and state after publication. If the create response is ambiguous, check GitHub before retrying. For planned work, include a stable marker such as `<!-- sc-task:change-name:task-group -->` and record the issue in its OpenSpec owner. Preserve unrelated assignees, labels and issue content. Use the GitHub connector or `gh issue create --body-file <file> --assignee Ziyadin23`. Keep private lab data and credentials out of issues.
+**Publish and verify.** Search open and closed issues by outcome first. Reuse the matching issue when possible. A follow-up to a closed issue needs distinct remaining work. Read back the body, assignee and state after publication. If the create response is ambiguous, check GitHub before retrying. For planned work, include a stable marker such as `<!-- sc-task:plan-name:task-group -->` and record the issue in its plan. Preserve unrelated assignees, labels and issue content. Use the GitHub connector or `gh issue create --body-file <file> --assignee Ziyadin23`. Keep private lab data and credentials out of issues.
 
 **Start from Orca:** open Tasks, select the GitHub source/repository and the assigned/open issues filter, refresh if necessary, then select the issue and create/start its worktree. Use the account that has repository access. An issue successfully read back on GitHub is publication proof; visible appearance in Tasks requires observing the installed UI. UI labels and active filters may differ. Reuse an already linked worktree before creating a second one.
 
@@ -136,7 +134,7 @@ A CLI alternative is available when the UI is inconvenient. Replace the placehol
 orca-ide worktree create --repo name:ScreenCompanion --name issue-N-short-name --no-parent --reference https://github.com/Ziyadin23/ScreenCompanion/issues/N --json
 ```
 
-The issue reference is attached during workspace creation. Start Codex when requested and follow the [contributor workflow](#contributor-workflow). An issue with an existing owner, such as [#14](https://github.com/Ziyadin23/ScreenCompanion/issues/14), resumes its matching OpenSpec task.
+The issue reference is attached during workspace creation. Start Codex when requested and follow the [contributor workflow](#contributor-workflow). An issue with an existing owner, such as [#14](https://github.com/Ziyadin23/ScreenCompanion/issues/14), resumes its matching plan task.
 
 Link the PR and use `Closes #N` only when it satisfies the entire issue. For a partial delivery, reference the issue and record the remaining acceptance conditions. The Orca card points to the issue or PR.
 
@@ -144,24 +142,24 @@ Link the PR and use `Closes #N` only when it satisfies the entire issue. For a p
 
 Start from the matching GitHub task issue and use one writing task per worktree. Name branches `<type>/<issue-or-topic>` using `feat/`, `fix/`, `docs/`, `chore/` or `release/` (for example, `fix/174-portable-readme`). Base independent work on the repository default branch; use parent/stacked branches only when that dependency is intended. Keep the primary checkout available for coordination and read-only inspection. Before edits, run `git status` and read the existing handoff. If required planning is uncommitted elsewhere, carry those specific files explicitly and record their origin; preserve the original checkout. New worktrees contain committed source, not another checkout's dirty files.
 
-When work must share a checkout, agree on the owner and touched paths before writing. Preserve unrelated changes and include only task-owned paths in any authorized commit. Link an existing OpenSpec plan from the issue or PR. Parallel lab/VM work must first inspect the shared private context for resource ownership.
+When work must share a checkout, agree on the owner and touched paths before writing. Preserve unrelated changes and include only task-owned paths in any authorized commit. Link an existing plan from the issue or PR. Parallel lab/VM work must first inspect the shared private context for resource ownership.
 
 ### Checkpoints and fresh sessions
 
-A small fix records its test results and review in the PR. For planned work, update the change's `tasks.md` at task boundaries and before transferring or restarting work. Record the following information.
+A small fix records its test results and review in the PR. For planned work, update the plan's `tasks.md` at task boundaries and before transferring or restarting work. Record the following information.
 
 - Accepted scope and decisions, including what the user authorized.
 - Changed paths, branch/base revision and current dirty/committed state.
 - Exact verification commands, exit statuses, results and candidate/environment limits.
 - The next task and any unresolved decision, blocker or approval.
 
-When no task record exists, use the handoff message for this contract. Resume by reading that record, current rules and actual Git status; treat unrecorded decisions and approvals as unknown. Use the Orca session history to recover missing context; persist the recovered decision in the task owner before relying on it later. Start a fresh session at a recorded task boundary when a new task or stale conversation context warrants it.
+When no task record exists, use the handoff message for this contract. Resume by reading that record, current rules and actual Git status; treat unrecorded decisions and approvals as unknown. Use the Orca session history to recover missing context; persist the recovered decision in the plan's `tasks.md` before relying on it later. Start a fresh session at a recorded task boundary when a new task or stale conversation context warrants it.
 
 Update the [status overview](STATUS.md) when a result changes a listed workstream, candidate or release. Preserve the source and environment of earlier evidence.
 
 ### Orca cards
 
-Use `todo` for queued work, `in-progress` for execution, `in-review` for a reviewable result and `completed` only for the card's verified scope. Agent inactivity describes process state; inspect the task owner before choosing task status.
+Use `todo` for queued work, `in-progress` for execution, `in-review` for a reviewable result and `completed` only for the card's verified scope. Agent inactivity describes process state; inspect the plan's `tasks.md` or the PR before choosing task status.
 
 Link the issue or PR from the card. Update its status or blocker when the next action changes. Detailed checks live in the PR for a small fix and in `tasks.md` for planned work.
 
@@ -193,6 +191,6 @@ Keep private context, credentials, vaults, bundles, lab identifiers and recordin
 | [User guide](USER_GUIDE.md), [pipeline](PIPELINE.md) | User behavior/privacy; request/configuration contracts |
 | [Tests](../tests/README.md), [verification](VERIFICATION.md) | Commands/fixtures; candidate-specific outcomes and unresolved gates |
 | [Publishing](PUBLISHING.md), [releases](releases), [history](history) | Distribution; version notes; dated technical history |
-| [OpenSpec changes](../openspec/changes), [specs](../openspec/specs) | Accepted decisions, implementation tasks/checkpoints; lasting behavior after sync/archive |
+| [Plans](plans), [specs](specs) | Accepted decisions, implementation tasks/checkpoints; lasting behavior requirements |
 
-Track OpenSpec configuration, change artifacts, specs and the generated Codex integration together with their work. Existing ignored outputs (`bin/`, `obj/`, `publish/`, `node_modules/`, desktop bundles/packages/native build outputs) stay local. Inspect ownership before cleanup; workflow organization does not authorize deleting local artifacts. Historical C# application source and release assets remain in existing tags; only the frozen test vault oracle remains in the current tree.
+Track plans and specs together with their work. Existing ignored outputs (`bin/`, `obj/`, `publish/`, `node_modules/`, desktop bundles/packages/native build outputs) stay local. Inspect ownership before cleanup; workflow organization does not authorize deleting local artifacts. Historical C# application source and release assets remain in existing tags; only the frozen test vault oracle remains in the current tree.

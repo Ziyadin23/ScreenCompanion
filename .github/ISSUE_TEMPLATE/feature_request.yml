@@ -48,7 +48,7 @@ body:
   - type: textarea
     id: context
     attributes:
-      label: Related issues, OpenSpec changes, or constraints (optional)
-      description: Link related issues, OpenSpec change paths, or known platform limits. Do not include credentials or private lab state.
+      label: Related issues, plans, or constraints (optional)
+      description: Link related issues, plan paths under docs/plans/, or known platform limits. Do not include credentials or private lab state.
     validations:
       required: false

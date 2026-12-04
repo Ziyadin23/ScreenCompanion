@@ -83,7 +83,7 @@ npx vitest run tests/packaging/windows-asar.test.ts
 After `npm run package:win`, Windows CI runs `npm run package:zip`. It opens the
 ZIP, requires the versioned portable EXE and `README.txt` at the root, and
 compares their SHA-256 digests with the standalone EXE and the repository
-`README.md`. CI and the handoff tool use the same [ZIP validator](../tools/agent-workflow/src/portable-zip.mjs).
+`README.md`. CI and the release workflow use the same [ZIP validator](../.github/scripts/portable-zip.mjs).
 It checks local names, flags and compression methods against the central directory.
 It checks the CRC and both sizes in the local header or the data descriptor, then
 checks the size and CRC of the decompressed bytes. Run

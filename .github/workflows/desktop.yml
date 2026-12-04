@@ -15,7 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       application: ${{ steps.paths.outputs.application }}
-      agent_workflow: ${{ steps.paths.outputs.agent_workflow }}
       windows_interop: ${{ steps.paths.outputs.windows_interop }}
     steps:
       - uses: actions/checkout@v7
@@ -41,43 +40,7 @@ jobs:
           node-version-file: .node-version
       - run: node .github/scripts/workflow-checks.mjs selftest
       - run: node .github/scripts/workflow-checks.mjs docs
-      - name: Validate OpenSpec specifications
-        run: |
-          openspec_version=$(node -p "const v = JSON.parse(require('node:fs').readFileSync('.github/tool-versions.json', 'utf8')).openspec; if (typeof v !== 'string' || !/^[0-9A-Za-z.+-]+$/.test(v)) process.exit(1); v")
-          npx --yes "@fission-ai/openspec@${openspec_version}" validate --all --strict --no-interactive
-        env:
-          OPENSPEC_TELEMETRY: '0'
       - run: git show --format= --check HEAD
-  agent-workflow:
-    needs: [changes, documentation]
-    runs-on: ubuntu-24.04
-    if: ${{ !cancelled() }}
-    timeout-minutes: 15
-    steps:
-      - name: Require documentation validation
-        env:
-          DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
-        run: test "$DOCUMENTATION_RESULT" = success
-      - uses: actions/checkout@v7
-        if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
-      - uses: actions/setup-node@v7
-        if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
-        with:
-          node-version-file: .node-version
-      - name: Verify Linux prerequisite installer
-        if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
-        run: node --test .github/scripts/install-bubblewrap.test.mjs
-      - name: Provision fixed Linux workflow prerequisites
-        if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
-        run: bash .github/scripts/agent-workflow-prerequisites.sh
-      - name: Verify local agent workflow and real Linux isolation
-        if: needs.changes.result != 'success' || needs.changes.outputs.agent_workflow != 'false'
-        run: |
-          npm --prefix tools/agent-workflow ci
-          npm --prefix tools/agent-workflow run verify
-      - name: Skip unchanged agent-workflow checks
-        if: needs.changes.result == 'success' && needs.changes.outputs.agent_workflow == 'false'
-        run: echo 'Agent workflow inputs are unchanged; skipping bwrap provisioning and agent-workflow verification.'
   portable:
     needs: [changes, documentation]
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.application != 'false' || needs.documentation.result != 'success') }}
