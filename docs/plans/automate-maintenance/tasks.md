@@ -35,9 +35,10 @@ Follow the [proposal](proposal.md). The bots live in Orca on the maintainer's co
 
 ## Checkpoint — 2026-12-04, bots created
 
-- The maintainer accepted the three proposal cards. Bots, all on Claude: **SC PR review** (`bot:d649d769-41a6-42b6-bcb5-b20de67bd92b`), **SC dependencies** (`bot:77e97ef8-88a8-481a-bb8e-0cf1f8027009`) and **SC community** (`bot:a232ed48-585c-42f2-898a-ac5f03d7eb65`).
+- The maintainer created the bots on Antigravity (Agy). An earlier set on Claude was deleted. Bots: **SC PR review** (`bot:7978711f-3ceb-44e7-b24f-6d61ccee3eb1`), **SC dependencies** (`bot:be13933b-963f-4452-b372-51b4ead8c5d5`) and **SC community** (`bot:fce9bcf0-f300-4b10-9375-9d4caac5cdc7`). **BotMain** proposed them.
+- All three bots are members of the maintainer's "SC project" group. Every automation runs in the bot's group chat, so all reports appear in that group. Group runs use Agy's default model, Gemini 4 Neon (Medium).
 - The bots have no GitHub connector yet, so Orca refuses GitHub event triggers. Until task 3.4, they run on schedules. An hourly automation starts only when its precheck (a `gh` query) finds an item updated in the last 65 minutes.
-- Automations, all reporting to the bot's own chat: SC PR review, "Daily PR summary" (09:00) and "Hourly PR watch"; SC dependencies, "Daily dependency check" (09:15, only when Dependabot pull requests are open); SC community, "Hourly issue watch" and "Daily discussions check" (09:30).
-- Every prompt forbids posting, approving CI runs, merging and closing without the owner's approval in the bot's chat. This is the supervised trial in task 2.1.
-- The bots run only while Orca runs on the maintainer's computer.
+- Automations: SC PR review, "Daily PR summary" (09:00) and "Hourly PR watch"; SC dependencies, "Daily dependency check" (09:15, only when Dependabot pull requests are open); SC community, "Hourly issue watch" and "Daily discussions check" (09:30).
+- Every prompt forbids posting, approving CI runs, merging and closing without the owner's approval in the chat. This is the supervised trial in task 2.1.
+- The bots run only while Orca runs on the maintainer's computer. The deletion also removed the Workspace cleanup and Unreviewed agent work bots and their daily automations.
 - Next: task 2.1, the supervised trial on the next three items; task 3.4 when the connectors are added.
