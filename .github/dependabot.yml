@@ -19,6 +19,13 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      major-updates:
+        update-types:
+          - "major"
+    ignore:
+      # typescript-eslint 8 does not support TypeScript 7 yet; npm install fails with ERESOLVE.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
