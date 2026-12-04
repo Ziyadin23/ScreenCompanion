@@ -5,6 +5,8 @@ import { applyModelPipelineUpdates, rememberModelPipeline } from '../src/contrac
 import { shortcutsByAction } from '../src/contracts/shortcut-display';
 import { version } from '../package.json';
 
+const previewUpdateVersion = '99.0.0-preview.1';
+
 function setupDraft(provider: ApiProvider): SettingsDraft {
   const { ApiKey: _key, ProviderKeys: _keys, ...values } = defaultSettings('');
   values.Models = defaultModels(provider); values.PipelineMode = 'Thorough';
@@ -15,7 +17,8 @@ function setupDraft(provider: ApiProvider): SettingsDraft {
 }
 
 /** In-memory review fixture. No filesystem, network, or credential-storage path. */
-export function previewBridge(surface: Surface = 'settings', platform: AppState['platform'] = 'windows', linuxDesktop?: AppState['linuxDesktop']) {
+export function previewBridge(surface: Surface = 'settings', platform: AppState['platform'] = 'windows',
+  linuxDesktop?: AppState['linuxDesktop'], downloadedUpdate = false) {
   let draft = setupDraft('OpenAI');
   let state: AppState = {
     platform, ready: true, surface, visible: true, busy: false, settingsSession: surface === 'settings' ? 1 : 0, settingsRevision: 0, settingsFocusRevision: 0, settingsDirty: false, settingsSaving: false,
@@ -24,7 +27,9 @@ export function previewBridge(surface: Surface = 'settings', platform: AppState[
     error: null, appearance: { ...draft.values.Appearance },
     shortcuts: shortcutsByAction(draft.values),
     captureProtection: 'Failed', version, setupLegacyNotice: false,
-    updates: { status: 'disabled', version: null, progress: null, message: 'Synthetic preview. Updates are disabled.' }
+    updates: downloadedUpdate && platform === 'windows'
+      ? { status: 'downloaded', version: previewUpdateVersion, progress: 100, message: `SC ${previewUpdateVersion} is ready to install.` }
+      : { status: 'disabled', version: null, progress: null, message: 'Synthetic preview. Updates are disabled.' }
   };
   if (platform === 'linux' && linuxDesktop) state.linuxDesktop = linuxDesktop;
   const listeners = new Set<(state: AppState) => void>();
@@ -77,7 +82,10 @@ export function previewBridge(surface: Surface = 'settings', platform: AppState[
       if (ownsSettings(session)) emit({ surface: 'answer', settingsDirty: false });
     },
     chooseColor: async () => null,
-    update: async () => {},
+    update: async (action) => {
+      if (action !== 'install' || state.updates.status !== 'downloaded' || state.settingsDirty) return;
+      emit({ updates: { ...state.updates, status: 'installing', message: 'Simulated restart. Reload to reset the preview.' } });
+    },
     subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     onScroll: () => () => {},
     onInputAction: () => () => {}

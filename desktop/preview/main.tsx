@@ -16,12 +16,15 @@ import { previewBridge } from './bridge';
 const params = new URLSearchParams(location.search);
 const surface = params.get('surface');
 const desktop = params.get('desktop');
+const platform = params.get('platform') === 'linux' ? 'linux' : 'windows';
+const downloadedUpdate = platform === 'windows' && (surface === null || surface === 'settings') && params.get('update') === 'downloaded';
 const requestedProvider = params.get('provider');
 const setupProvider = surface === 'setup' ? PROVIDERS.find((provider) => provider === requestedProvider) : undefined;
 const bridge = previewBridge(
   surface === 'setup' || surface === 'answer' || surface === 'input' ? surface : 'settings',
-  params.get('platform') === 'linux' ? 'linux' : 'windows',
-  desktop === 'plasma' || desktop === 'hyprland' || desktop === 'other' ? desktop : undefined
+  platform,
+  desktop === 'plasma' || desktop === 'hyprland' || desktop === 'other' ? desktop : undefined,
+  downloadedUpdate
 );
 window.sc = bridge.api;
 
@@ -43,5 +46,5 @@ createRoot(document.getElementById('root')!).render(
 function PreviewFrame() {
   const active = useSyncExternalStore(bridge.api.subscribe, bridge.getSurface);
   const dialog = active === 'setup' || active === 'settings';
-  return <VStack className="preview-frame" role={dialog ? 'main' : undefined}><App initialSetupProvider={setupProvider} /></VStack>;
+  return <VStack className="preview-frame" role={dialog ? 'main' : undefined}><App initialSetupProvider={setupProvider} initialSettingsPage={downloadedUpdate ? 'Updates' : undefined} /></VStack>;
 }
