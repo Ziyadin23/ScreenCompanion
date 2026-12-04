@@ -2,6 +2,8 @@
 
 # SC
 
+[![Desktop checks](https://github.com/Ziyadin23/ScreenCompanion/actions/workflows/desktop.yml/badge.svg)](https://github.com/Ziyadin23/ScreenCompanion/actions/workflows/desktop.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![good first issue](https://img.shields.io/github/issues/Ziyadin23/ScreenCompanion/good%20first%20issue?label=good%20first%20issue)](https://github.com/Ziyadin23/ScreenCompanion/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+
 SC answers on-screen and typed questions in a compact desktop panel. Select and
 copy an answer, keep it visible while you work, and open question input when you
 need it. Panel controls appear on hover or keyboard focus.
@@ -13,6 +15,7 @@ own API key. Provider usage charges apply.
 [Website](https://ziyadin23.github.io/screencompanion-website/) ·
 [Downloads](#release-status) · [Quick start](#quick-start) ·
 [User guide](docs/USER_GUIDE.md) · [Contribute](CONTRIBUTING.md) ·
+[Discussions](https://github.com/Ziyadin23/ScreenCompanion/discussions) ·
 [Security policy](SECURITY.md) ·
 [Build from source](#build-and-further-documentation)
 
@@ -201,18 +204,20 @@ Live answer accuracy and other recorder paths still need testing. See the
 
 ## Build and further documentation
 
-With Node.js 22.13 or later, run these commands from the repository root to verify
-and bundle the application:
+With Node.js 22.13 or later, run these commands from the repository root to install
+dependencies, preview the UI, and verify the application. No API key is needed for
+UI previews or portable tests:
 
 ```sh
-npm --prefix desktop ci
-npm --prefix desktop run verify
+npm run setup
+npm run preview       # Astryx Settings and Setup in browser
+npm run preview:ui    # synthetic Electron desktop panel
+npm run verify        # typecheck, lint, portable tests, and build
 ```
 
-For local interface review, `npm --prefix desktop run preview:astryx` serves a
-synthetic Astryx Settings/setup preview with provider-specific Setup links. The
-[preview guide](tests/README.md#electron-workflows-and-preview)
-explains its in-memory behavior and verification limits.
+The [preview guide](tests/README.md#electron-workflows-and-preview) explains the
+browser preview's in-memory behavior, provider-specific Setup links and
+verification limits.
 
 [Local Answer preview](http://127.0.0.1:43155/?surface=answer) ·
 [Local Question preview](http://127.0.0.1:43155/?surface=input)
@@ -226,8 +231,11 @@ legacy-vault interoperability tests.
 | --- | --- |
 | [User guide](docs/USER_GUIDE.md) | Setup, controls, models, privacy and troubleshooting |
 | [Project status](docs/STATUS.md) | Current workstreams and unfinished work |
-| [Contributing](CONTRIBUTING.md) | First contribution, setup, checks and pull requests |
+| [Contributing](CONTRIBUTING.md) | First contribution, 5-minute quick start, checks and pull requests |
+| [Architecture](ARCHITECTURE.md) | System layers, data flow and contributor recipes |
+| [Code of conduct](CODE_OF_CONDUCT.md) | Community standards and reporting |
 | [Development guide](docs/DEVELOPMENT.md) | Setup, source map and full development workflow |
+| [Maintainer workflow](docs/MAINTAINER_WORKFLOW.md) | Orca, issues, worktrees and private lab procedures |
 | [Pipeline reference](docs/PIPELINE.md) | Request flow and advanced configuration |
 | [Tests](tests/README.md) | Commands, fixtures and platform prerequisites |
 | [Verification](docs/VERIFICATION.md) | Recorded results, failures and support limits |

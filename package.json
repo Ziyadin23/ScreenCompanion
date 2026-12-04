@@ -1,0 +1,25 @@
+{
+  "name": "sc-workspace",
+  "private": true,
+  "description": "Root developer task shortcuts for SC",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "setup": "npm --prefix desktop ci",
+    "dev": "npm --prefix desktop run dev",
+    "preview": "npm --prefix desktop run preview:astryx",
+    "preview:ui": "npm --prefix desktop run preview:ui",
+    "typecheck": "npm --prefix desktop run typecheck",
+    "lint": "npm --prefix desktop run lint",
+    "lint:fix": "npm --prefix desktop run lint:fix",
+    "test": "npm --prefix desktop test",
+    "build": "npm --prefix desktop run build",
+    "verify": "npm --prefix desktop run verify",
+    "check:docs": "node .github/scripts/workflow-checks.mjs selftest && node .github/scripts/workflow-checks.mjs docs",
+    "check:notices": "npm --prefix desktop run notices:check",
+    "check:version": "npm --prefix desktop run version:check",
+    "notices:generate": "npm --prefix desktop run notices:generate",
+    "version:bump": "npm --prefix desktop run version:bump"
+  }
+}

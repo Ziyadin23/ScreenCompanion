@@ -20,6 +20,7 @@
     "build": "electron-vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "test": "vitest run",
     "test:ui": "node scripts/ui-tests.mjs",
     "test:windows": "node scripts/windows-tests.mjs",

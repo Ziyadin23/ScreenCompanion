@@ -137,7 +137,8 @@ function checkDocuments(root, files) {
 function selftest() {
   assert.equal(documentationOnly(['README.md', 'docs/history/a.md', 'docs/plans/a/tasks.md',
     'docs/plans/archive/dated-work/proposal.md', 'docs/specs/work/spec.md']), true);
-  assert.equal(documentationOnly(['CONTRIBUTING.md', 'SECURITY.md', 'DESIGN.md', 'PRODUCT.md',
+  assert.equal(documentationOnly(['CONTRIBUTING.md', 'SECURITY.md', 'ARCHITECTURE.md', 'CODE_OF_CONDUCT.md',
+    'CONTRIBUTORS.md', 'DESIGN.md', 'PRODUCT.md',
     'desktop/AGENTS.md', 'desktop/GEMINI.md', 'desktop/native/VERIFICATION.md', 'assets/brand/sboku/README.md',
     '.impeccable/surfaces/desktop-src-renderer-app-tsx.md']), true);
   assert.equal(documentationOnly(['docs/plans/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json']), true);
@@ -145,7 +146,8 @@ function selftest() {
     '.github/ISSUE_TEMPLATE/config.yml', '.github/PULL_REQUEST_TEMPLATE.md',
     '.agents/skills/sample/SKILL.md',
     '.claude/skills/sample/SKILL.md', '.opencode/guide.md', '.opencode/nested/rules.md']), true);
-  for (const file of ['desktop/src/main/index.ts', 'desktop/package.json', 'desktop/package-lock.json',
+  for (const file of ['package.json', 'desktop/src/main/index.ts', 'desktop/package.json', 'desktop/package-lock.json',
+    '.editorconfig', '.vscode/settings.json', '.devcontainer/devcontainer.json',
     '.gitattributes', '.github/workflows/desktop.yml', '.github/workflows/release.yml', '.github/dependabot.yml',
     '.node-version', '.github/scripts/workflow-checks.mjs',
     '.agents/skills/sample/run.sh', '.claude/skills/sample/script.py',
