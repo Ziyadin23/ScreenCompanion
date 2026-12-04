@@ -90,6 +90,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.`
   }
 };
+// Astryx 0.7.17 removed LICENSE from the theme package; 0.7.15 shipped this same text.
+OMITTED_LICENSE_NOTICES['@astryxdesign/theme-neutral'] = OMITTED_LICENSE_NOTICES['@astryxdesign/core'];
 
 const FALLBACK_PACKAGING_LICENSES = {
   'node-addon-api': `The MIT License (MIT)

@@ -6,7 +6,7 @@ Third-party components retain the licenses and copyright notices below.
 This file is generated from desktop/package.json, desktop/package-lock.json and
 installed package metadata with `npm --prefix desktop run notices:generate`.
 
-Electron 45.0.0 includes Chromium, Node.js, V8 and other components. Its runtime
+Electron 45.5.0 includes Chromium, Node.js, V8 and other components. Its runtime
 ships LICENSE.electron.txt and LICENSES.chromium.html. Preserve both files when
 redistributing the runtime. The Electron notice is also reproduced below.
 
@@ -18,7 +18,7 @@ upstream projects are separate from the SC application source archive.
 Releases: https://github.com/Ziyadin23/ScreenCompanion/releases
 
 
-@astryxdesign/core 0.7.15 — MIT
+@astryxdesign/core 0.7.17 — MIT
 -------------------------------
 
 MIT License
@@ -44,7 +44,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@astryxdesign/theme-neutral 0.7.15 — MIT
+@astryxdesign/theme-neutral 0.7.17 — MIT
 ----------------------------------------
 
 MIT License
@@ -1182,7 +1182,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-Electron 45.0.0
+Electron 45.5.0
 ---------------
 
 Copyright (c) Electron contributors

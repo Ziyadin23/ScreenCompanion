@@ -12,6 +12,7 @@ export const scCompactTheme = defineTheme({
   },
   radius: { base: 4, multiplier: 1 },
   tokens: {
+    '--radius-chat': '28px',
     '--color-background-body': '#1c1d20',
     '--color-background-surface': '#25262b',
     '--color-background-card': '#25262b',
