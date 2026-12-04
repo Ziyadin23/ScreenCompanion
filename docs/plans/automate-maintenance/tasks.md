@@ -8,6 +8,7 @@ Follow the [proposal](proposal.md). The bots live in Orca on the maintainer's co
 - [x] 1.2 Create the **SC dependencies** bot. It watches Dependabot pull requests, asks Dependabot to rebase, regenerates `THIRD_PARTY_NOTICES.txt`, runs `npx astryx upgrade --from <old>` for Astryx updates, and reports updates that cannot install or no longer apply.
 - [x] 1.3 Create the **SC community** bot. It welcomes new issues and discussions, asks for missing details, adds labels, finds duplicates and drafts release notes on request.
 - [x] 1.4 Record each bot's name and Orca address in the checkpoint below.
+- [ ] 1.5 Create the **SC lead** coordinator bot. Move the daily summaries into one SC lead digest, and make the specialists report to SC lead.
 
 ## 2. Supervised trial
 
@@ -20,6 +21,7 @@ Follow the [proposal](proposal.md). The bots live in Orca on the maintainer's co
 - [ ] 3.2 Add a short "How we review" section to `CONTRIBUTING.md`: who reviews, how long it takes, and that maintainers may update the branch.
 - [ ] 3.3 Decide whether path labels (`desktop`, `linux`, `windows`, `docs`, `dependencies`) use a GitHub Action instead of a bot. If yes, add it through its own pull request.
 - [ ] 3.4 Add a GitHub connector to each new bot in its Orca settings. Then replace the hourly checks with GitHub event triggers (`github.pr_opened`, `github.pr_pushed`, `github.ci_finished`, `github.issue_opened`).
+- [x] 3.5 Turn on auto-merge and stop requiring branches to be up to date with `main`. Group Dependabot major updates and ignore TypeScript majors (#228).
 
 ## 4. Less supervision
 
@@ -42,3 +44,10 @@ Follow the [proposal](proposal.md). The bots live in Orca on the maintainer's co
 - Every prompt forbids posting, approving CI runs, merging and closing without the owner's approval in the chat. This is the supervised trial in task 2.1.
 - The bots run only while Orca runs on the maintainer's computer. The deletion also removed the Workspace cleanup and Unreviewed agent work bots and their daily automations.
 - Next: task 2.1, the supervised trial on the next three items; task 3.4 when the connectors are added.
+
+## Checkpoint — 2026-12-04, coordinator
+
+- The maintainer approved all suggestions: a coordinator bot, auto-merge, no up-to-date requirement, the Dependabot change and merging this plan.
+- Done: auto-merge on (`allow_auto_merge=true`); required checks unchanged (`changes`, `documentation`, `portable`, `windows-build`) with `strict=false`; #228 groups major updates and ignores TypeScript majors.
+- In progress: BotMain proposed the **SC lead** card on Antigravity. After it exists, task 1.5 moves the daily summaries into one SC lead digest. BotMain can then be deleted.
+- The first group test run of "Daily PR summary" failed with "Antigravity was Interrupted" because Orca restarted during the run. Run it again after the change.

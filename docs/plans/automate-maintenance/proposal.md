@@ -19,18 +19,39 @@ Each job has one owner. A bot is a long-running Orca agent with its own chat. A 
 
 | Job | Owner | Needs the maintainer's approval |
 | --- | --- | --- |
+| Daily digest with numbered decisions; route requests and answers to the right bot | **SC lead** bot | None; it only reports and routes |
 | Review contributor pull requests, run checks, post the review and a thank-you comment | **SC PR review** bot, with the `sc-reviewer` subagent for the independent review | Each merge, each "changes requested" review |
 | Approve fork CI runs | **SC PR review** bot, only after it reads a diff that does not touch `.github/`, build scripts or dependencies | Any diff that touches those paths |
-| Keep branches current, wait for checks, squash-merge | **SC PR review** and **SC dependencies** bots | Each merge, until task 4.1 relaxes this |
+| Merge with GitHub auto-merge (`gh pr merge --auto --squash`) | **SC PR review** and **SC dependencies** bots | Each merge, until task 4.1 relaxes this |
 | Rebase, fix or close Dependabot pull requests | **SC dependencies** bot | Closing a pull request, a major version update |
 | Regenerate notices, run Astryx codemods for dependency updates | **SC dependencies** bot | Any change to license text |
 | Update `CONTRIBUTORS.md` after a merge | **SC PR review** bot, through its own pull request | The pull request merge |
 | Welcome new issues, ask for missing details, label, find duplicates | **SC community** bot | Closing an issue as a duplicate or "won't fix" |
 | Draft release notes that credit contributors | **SC community** bot, on request before a release | Publishing the notes |
-| Find finished or abandoned Orca workspaces | **Workspace cleanup** bot (exists) | Deleting a workspace |
-| Find agent work with no pull request | **Unreviewed agent work** bot (exists) | None; it only reports |
 
 Deterministic jobs with no judgment, such as path labels, can use a GitHub Action instead of a bot (task 3.3).
+
+## How the bots work together
+
+```text
+              Maintainer
+                  │  one chat, one daily digest, numbered decisions
+                  ▼
+              SC lead
+         ┌────────┼───────────────┐
+         ▼        ▼               ▼
+  SC PR review  SC dependencies  SC community
+```
+
+- The maintainer talks to **SC lead** in the "SC project" group. SC lead routes each request and each answer to the right specialist.
+- At 09:00, SC lead asks each specialist for its status and posts one digest. Each decision has a number and a recommended answer, so the maintainer can reply briefly, for example "yes 1, 3".
+- The specialists run their hourly checks in their own chats. They ask SC lead only when a decision is needed. SC lead reports urgent items at once, such as a failing `main` branch.
+
+## Repository settings that support the bots
+
+- **Auto-merge is on.** A bot enables auto-merge, and GitHub merges when the required checks pass.
+- **Branches need not be up to date with `main`.** The required checks must still pass on each pull request. "Desktop checks" also runs on every push to `main`, so a problem from two combined pull requests shows up there.
+- **Dependabot groups major updates** into one weekly pull request and ignores TypeScript major updates until `typescript-eslint` supports TypeScript 7.
 
 ## Rules for every bot
 
