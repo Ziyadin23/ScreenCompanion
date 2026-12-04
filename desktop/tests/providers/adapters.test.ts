@@ -49,8 +49,9 @@ describe('six provider wire adapters', () => {
     }
   });
   it.each(['None', 'Low', 'High', 'Max'] as const)('preserves DeepSeek reasoning %s without imposing OpenAI-only options', async thinking => {
-    const transport = new StrictTransport([() => envelope('DeepSeek', 'answer')], 'DeepSeek');
-    await sendModel(transport, request('DeepSeek', { thinking, maxOutputTokens: 16000 }));
+    const transport = new StrictTransport([() => ({ ...envelope('DeepSeek', 'answer'), store: false })], 'DeepSeek');
+    expect((await sendModel(transport, request('DeepSeek', { thinking, maxOutputTokens: 16000 }))).text).toBe('answer');
+    expect(transport.payloads[0]).not.toHaveProperty('store');
     expect(transport.payloads[0]).toMatchObject({ reasoning: { effort: thinking.toLowerCase() }, max_output_tokens: 16000 });
     expect(transport.payloads[0]!.input[0].role).toBe('system'); transport.done(); transport.cleared();
   });

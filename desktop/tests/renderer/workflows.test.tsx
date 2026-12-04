@@ -225,6 +225,19 @@ function choose(name: string, value: string) {
 }
 function value(name: string) { return (screen.getByRole('textbox', { name }) as HTMLInputElement).value; }
 
+describe('provider data notices', () => {
+  it('describes DeepSeek store: false as a response field', async () => {
+    fixture();
+    render(<App />);
+    await openSettingsFromPanel();
+    tab('Models & API');
+    choose('API service', 'DeepSeek');
+    expect(screen.getByText('Uses stateless Responses. DeepSeek returns store: false in its API responses. Its data retention policies still apply.')).toBeTruthy();
+    choose('API service', 'OpenAI');
+    expect(screen.getByText('Uses stateless Responses with store: false. Review your provider account data policies before sending sensitive content.')).toBeTruthy();
+  });
+});
+
 describe('text-only question recovery', () => {
   const original = 'Synthetic input for connection recovery';
 

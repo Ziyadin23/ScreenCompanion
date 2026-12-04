@@ -11,17 +11,12 @@ function isDocOnlyFile(file) {
   if (file.startsWith('desktop/tests/fixtures/') || file.startsWith('tools/')) return false;
   if (!file.startsWith('.') && file.endsWith('.md')) return true;
   return (
-    file === 'openspec/config.yaml' ||
-    file === 'openspec/changes/archive/.gitkeep' ||
-    file === 'openspec/specs/.gitkeep' ||
-    file === 'openspec/changes/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json' ||
-    /^openspec\/changes\/(?:.+\/)?\.openspec\.yaml$/.test(file) ||
+    file === 'docs/plans/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json' ||
     file === '.github/CODEOWNERS' ||
     /^\.github\/ISSUE_TEMPLATE\/[^/]+\.yml$/.test(file) ||
     file === '.github/PULL_REQUEST_TEMPLATE.md' ||
     /^\.impeccable\/surfaces\/.*\.md$/.test(file) ||
     /^\.(agents|claude)\/skills\/.+\.md$/.test(file) ||
-    file === '.agents/skills/.openspec-target' ||
     /^\.opencode\/.+\.md$/.test(file)
   );
 }
@@ -140,26 +135,24 @@ function checkDocuments(root, files) {
 }
 
 function selftest() {
-  assert.equal(documentationOnly(['README.md', 'docs/history/a.md', 'openspec/changes/a/tasks.md']), true);
+  assert.equal(documentationOnly(['README.md', 'docs/history/a.md', 'docs/plans/a/tasks.md',
+    'docs/plans/archive/dated-work/proposal.md', 'docs/specs/work/spec.md']), true);
   assert.equal(documentationOnly(['CONTRIBUTING.md', 'SECURITY.md', 'DESIGN.md', 'PRODUCT.md',
     'desktop/AGENTS.md', 'desktop/GEMINI.md', 'desktop/native/VERIFICATION.md', 'assets/brand/sboku/README.md',
     '.impeccable/surfaces/desktop-src-renderer-app-tsx.md']), true);
-  assert.equal(documentationOnly(['openspec/config.yaml', 'openspec/changes/work/.openspec.yaml',
-    'openspec/changes/archive/dated-work/.openspec.yaml', 'openspec/specs/work/spec.md',
-    'openspec/changes/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json',
-    'openspec/changes/archive/.gitkeep', 'openspec/specs/.gitkeep']), true);
+  assert.equal(documentationOnly(['docs/plans/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json']), true);
   assert.equal(documentationOnly(['.github/CODEOWNERS', '.github/ISSUE_TEMPLATE/bug_report.yml',
     '.github/ISSUE_TEMPLATE/config.yml', '.github/PULL_REQUEST_TEMPLATE.md',
-    '.agents/skills/sample/SKILL.md', '.agents/skills/.openspec-target',
+    '.agents/skills/sample/SKILL.md',
     '.claude/skills/sample/SKILL.md', '.opencode/guide.md', '.opencode/nested/rules.md']), true);
   for (const file of ['desktop/src/main/index.ts', 'desktop/package.json', 'desktop/package-lock.json',
     '.gitattributes', '.github/workflows/desktop.yml', '.github/workflows/release.yml', '.github/dependabot.yml',
-    '.github/tool-versions.json', '.node-version', '.github/scripts/workflow-checks.mjs',
+    '.node-version', '.github/scripts/workflow-checks.mjs',
     '.agents/skills/sample/run.sh', '.claude/skills/sample/script.py',
     'tools/example/run.mjs', 'tools/example/README.md',
     'docs/retro/reproduce.cjs', 'desktop/tests/fixtures/input.json', 'desktop/tests/fixtures/input.md',
     'desktop/scripts/README-PORTABLE.txt', '.impeccable/design.json', '.opencode/config.json',
-    'openspec/changes/work/report.mjs', 'openspec/changes/work/example.json', 'openspec/unknown.yaml',
+    'docs/plans/work/report.mjs', 'docs/plans/work/example.json', 'docs/specs/work/config.yaml',
     'unknown', 'CONTRIBUTING.md.ts', 'README.md\nsource.ts', 'foo\nREADME.md', '.private/notes.md']) {
     assert.equal(documentationOnly(['docs/a.md', file]), false, file);
   }
@@ -173,7 +166,7 @@ function selftest() {
     assert.equal(isWindowsInteropFile(file), true, file);
   }
   for (const file of ['desktop/src/main/index.ts', 'desktop/vitest.config.ts', 'README.md',
-    'tools/example/run.mjs', '.github/tool-versions.json']) {
+    'tools/example/run.mjs']) {
     assert.equal(isWindowsInteropFile(file), false, file);
   }
 

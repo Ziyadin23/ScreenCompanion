@@ -22,18 +22,18 @@ import { bindingFromEvent, commandsText, duplicateShortcut, formatShortcut, modi
 import type { ShortcutField } from './shortcuts';
 import appIcon from '../../../assets/brand/sc-icon-512.png';
 
-type Page = 'Answer & shortcuts' | 'Panel' | 'Models & API' | 'Commands' | 'Updates';
-const PAGES: Page[] = ['Answer & shortcuts', 'Panel', 'Models & API', 'Commands', 'Updates'];
-const PAGE_IDS: Record<Page, string> = { 'Answer & shortcuts': 'answer', Panel: 'panel', 'Models & API': 'models', Commands: 'commands', Updates: 'updates' };
-const PAGE_ICONS: Record<Page, IconName> = { 'Answer & shortcuts': 'answer', Panel: 'panel', 'Models & API': 'models', Commands: 'commands', Updates: 'updates' };
-const PAGE_HINTS: Record<Page, string> = {
+export type SettingsPage = 'Answer & shortcuts' | 'Panel' | 'Models & API' | 'Commands' | 'Updates';
+const PAGES: SettingsPage[] = ['Answer & shortcuts', 'Panel', 'Models & API', 'Commands', 'Updates'];
+const PAGE_IDS: Record<SettingsPage, string> = { 'Answer & shortcuts': 'answer', Panel: 'panel', 'Models & API': 'models', Commands: 'commands', Updates: 'updates' };
+const PAGE_ICONS: Record<SettingsPage, IconName> = { 'Answer & shortcuts': 'answer', Panel: 'panel', 'Models & API': 'models', Commands: 'commands', Updates: 'updates' };
+const PAGE_HINTS: Record<SettingsPage, string> = {
   'Answer & shortcuts': 'Choose how SC answers and the keys you use to control it.',
   Panel: 'Preview the answer panel. Settings always keeps this readable palette.',
   'Models & API': 'Connect your service. Model and processing options are available below.',
   Commands: 'Use these shortcuts from any app. Change them in Answer & shortcuts.',
   Updates: 'Check your version and choose when to download or install an update.'
 };
-interface ValidationProblem { message: string; page: Page; field: string; advanced?: boolean; provider?: ApiProvider }
+interface ValidationProblem { message: string; page: SettingsPage; field: string; advanced?: boolean; provider?: ApiProvider }
 interface ModelDraft { models: ModelSelection; fields: ModelField[] }
 const SAVE_BUSY = 'Another Settings save is finishing. Wait a moment, then try Save again.';
 const COLOR_FIELDS = [{ field: 'BackgroundColor', label: 'Background' }, { field: 'TextColor', label: 'Text' }, { field: 'AccentColor', label: 'Buttons' }] as const;
@@ -47,7 +47,7 @@ const DATA_NOTICE: Record<ApiProvider, string> = {
   Gemini: 'Uses stateless requests. Account data policies and free-tier data use may differ. Review your provider account settings.',
   Mistral: 'Uses stateless requests. Provider retention policies and account settings apply.',
   OpenRouter: 'Requires all parameters and disallows routing that permits data collection. This does not guarantee zero retention. Review provider and account policies.',
-  DeepSeek: 'Uses stateless Responses with store: false. This does not guarantee zero retention under DeepSeek API policies.'
+  DeepSeek: 'Uses stateless Responses. DeepSeek returns store: false in its API responses. Its data retention policies still apply.'
 };
 
 function LinuxCommands({ plasma }: { plasma: boolean }) {
@@ -82,13 +82,13 @@ function LinuxCommands({ plasma }: { plasma: boolean }) {
   </>;
 }
 
-export function Settings({ state }: { state: AppState }) {
+export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state: AppState; initialPage?: SettingsPage }) {
   const [draft, setDraft] = useState<SettingsDraft | null>(null);
   const draftRef = useRef<SettingsDraft | null>(null);
   const [originalModels, setOriginalModels] = useState<ModelSelection | null>(null);
   const [dirty, setDirty] = useState(false);
   const dirtyRef = useRef(false);
-  const [page, setPage] = useState<Page>('Answer & shortcuts');
+  const [page, setPage] = useState(initialPage);
   const body = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
