@@ -47,7 +47,7 @@ const DATA_NOTICE: Record<ApiProvider, string> = {
   Gemini: 'Uses stateless requests. Account data policies and free-tier data use may differ. Review your provider account settings.',
   Mistral: 'Uses stateless requests. Provider retention policies and account settings apply.',
   OpenRouter: 'Requires all parameters and disallows routing that permits data collection. This does not guarantee zero retention. Review provider and account policies.',
-  DeepSeek: 'Uses stateless Responses with store: false. This does not guarantee zero retention under DeepSeek API policies.'
+  DeepSeek: 'Uses stateless Responses. DeepSeek returns store: false in its API responses. Its data retention policies still apply.'
 };
 
 function LinuxCommands({ plasma }: { plasma: boolean }) {

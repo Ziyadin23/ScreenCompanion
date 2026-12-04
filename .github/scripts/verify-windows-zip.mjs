@@ -1,4 +1,4 @@
-import { exactArchive } from '../../tools/agent-workflow/src/portable-zip.mjs';
+import { exactArchive } from './portable-zip.mjs';
 
 const [path, exeName, exeHash, readmeHash] = process.argv.slice(2);
 try {

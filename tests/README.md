@@ -83,7 +83,7 @@ npx vitest run tests/packaging/windows-asar.test.ts
 After `npm run package:win`, Windows CI runs `npm run package:zip`. It opens the
 ZIP, requires the versioned portable EXE and `README.txt` at the root, and
 compares their SHA-256 digests with the standalone EXE and the repository
-`README.md`. CI and the handoff tool use the same [ZIP validator](../tools/agent-workflow/src/portable-zip.mjs).
+`README.md`. CI and the release workflow use the same [ZIP validator](../.github/scripts/portable-zip.mjs).
 It checks local names, flags and compression methods against the central directory.
 It checks the CRC and both sizes in the local header or the data descriptor, then
 checks the size and CRC of the decompressed bytes. Run
@@ -115,6 +115,13 @@ to start in **Updates**. **Restart and install** simulates a restart in memory.
 To see the unsaved Settings notice, change **Answer mode** in **Answer & shortcuts**,
 then return to **Updates**. Reload to reset the example.
 
+For a provider-specific Setup review, append `&provider=Groq` to a
+`?surface=setup` link. Use one of the case-sensitive service IDs
+`OpenAI`, `Groq`, `Gemini`, `Mistral`, `OpenRouter`, or `DeepSeek`.
+A missing or unknown ID starts Setup with OpenAI. Reloading restores the
+selection from the link and clears the API key field. Keep credentials out
+of preview links.
+
 Use synthetic input. The preview keeps its draft in memory. Reloading restores
 the fixture. Screen capture, provider calls and installed updates require the
 application.
@@ -125,7 +132,8 @@ application.
 | Question | [Open Question with keyboard focus](http://127.0.0.1:43155/?surface=input) |
 
 With the preview running, use these commands from the repository root to check
-the setup service control at 320px in LTR and RTL. Install the Playwright browser
+the setup service control at 320px in LTR and RTL and verify provider links,
+keyboard selection, and reloads. Install the Playwright browser
 once if needed.
 
 ```sh

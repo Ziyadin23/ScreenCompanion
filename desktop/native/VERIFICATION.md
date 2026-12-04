@@ -121,7 +121,7 @@ is outside that target; its row in the dated 2026-11-05 map above retains the
 original inventory, not a current qualification requirement. Fresh Windows 11
 account/machine qualification remains **open** under
 [follow-up #39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) and the
-[existing OpenSpec owner](../../openspec/changes/verify-windows-clean-environment/tasks.md).
+[existing plan](../../docs/plans/verify-windows-clean-environment/tasks.md).
 The user authorized a separate clean VirtualBox VM; its qualification is pending. See the
 [current support matrix](../../docs/VERIFICATION.md#platform-support); no new
 native or packaged runtime result is claimed by this support update.
