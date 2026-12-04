@@ -1,17 +1,15 @@
 # Developing SC
 
-New contributors can start with [Contributing to SC](../CONTRIBUTING.md). The [document ownership table](#document-ownership) identifies where each policy or reference lives.
+New contributors can start with [Contributing to SC](../CONTRIBUTING.md) and the [architecture overview](../ARCHITECTURE.md). The [document ownership table](#document-ownership) identifies where each policy or reference lives. Internal Orca, issue, worktree, and private-workspace procedures live in the [maintainer workflow](MAINTAINER_WORKFLOW.md).
 
 ## Contributor workflow
 
-Report suspected vulnerabilities through the [private security process](../SECURITY.md#report-a-vulnerability-privately). For ordinary work, start from [one GitHub issue](#github-issues-and-orca-tasks) with an agreed outcome. Read the [handoff](#checkpoints-and-fresh-sessions), check `git status`, and use the issue's [worktree](#worktree-ownership). Complete [setup](#setup-and-checks) and read the [rules for the affected area](../CODING_STANDARDS.md#choose-the-rules-for-your-task).
+Report suspected vulnerabilities through the [private security process](../SECURITY.md#report-a-vulnerability-privately). For ordinary work, start from one GitHub issue with an agreed outcome, complete [setup](#setup-and-checks), and read the [rules for the affected area](../CODING_STANDARDS.md#choose-the-rules-for-your-task). Maintainers and coding agents also follow [worktree ownership](#worktree-ownership) and [checkpoints](#checkpoints-and-fresh-sessions).
 
-- **Small bug with clear expected behavior.** Write a regression test that fails on the original code. Fix the bug, run the test and affected checks, and link the results and issue in the PR. An independent reviewer checks the final diff against the issue.
+- **Small bug or focused change.** Write a regression test that fails on the original code. Fix the bug, run the test and affected checks, and link the results and issue in the PR. An independent reviewer checks the final diff against the issue.
 - **Larger or multi-session work.** Create or resume a [plan](#planned-work) and track implementation in its `tasks.md`. Continue the plan when it already owns the issue. If a small fix grows or needs a second session, link the plan to the same issue and carry forward the reproduction and verification already done.
 
 An older issue that only proposes a plan can use the small-fix route when it meets those conditions. Its acceptance criteria still apply.
-
-In Orca, start Codex directly in the issue worktree.
 
 ### Completion checklist
 
@@ -26,6 +24,8 @@ Before reporting a task complete:
 For a partial handoff, name unfinished work and keep its tasks open. A source merge, target qualification and published release are separate states. Keep unfinished qualification open after a source merge.
 
 ## Source layout
+
+See [ARCHITECTURE.md](../ARCHITECTURE.md) for the system flow diagram and step-by-step contributor recipes.
 
 | Path | Responsibility | Nearby checks |
 | --- | --- | --- |
@@ -46,24 +46,22 @@ Read the [pipeline contracts](PIPELINE.md), [user behavior](USER_GUIDE.md) and a
 
 ## Setup and checks
 
-Use Node.js 22.13 or later (required by the Astryx CLI; the pinned major version lives in `.node-version`). From the repository root:
+Use Node.js 22.13 or later (required by the Astryx CLI; the pinned major version lives in `.node-version`). Run the root shortcuts from the repository root (each wraps `npm --prefix desktop`):
 
 ```sh
-npm --prefix desktop ci
-npm --prefix desktop run verify
+npm run setup        # npm --prefix desktop ci
+npm run preview      # npm --prefix desktop run preview:astryx (browser UI, no API key)
+npm run preview:ui   # npm --prefix desktop run preview:ui (synthetic panel, no API key)
+npm run verify       # npm --prefix desktop run verify
 ```
 
-`verify` runs type checking, lint, portable tests and production bundles. To check version consistency and third-party license notices, run `npm --prefix desktop run version:check` and `npm --prefix desktop run notices:check`. [Tests and fixtures](../tests/README.md) own platform commands, prerequisites, GUI isolation and live-run budgets. [Publishing](PUBLISHING.md) owns distribution and the local beta handoff. GUI checks require the documented isolated environment; ordinary setup does not launch the application or contact a model.
+`npm run verify` runs type checking, lint, portable tests and production bundles. You can also run `npm run lint:fix` to apply auto-fixes, `npm run check:version` (`npm --prefix desktop run version:check`) for version consistency, `npm run check:notices` (`npm --prefix desktop run notices:check`) for third-party license notices, and `npm run check:docs` for Markdown links and workflow routing.
+
+[Tests and fixtures](../tests/README.md) own platform commands, prerequisites, GUI isolation and live-run budgets. [Publishing](PUBLISHING.md) owns distribution and the local beta handoff. GUI checks require the documented isolated environment; ordinary setup does not launch the application or contact a model.
 
 ### Planned legacy sunset
 
 The frozen C# vault-interoperability fixture (`desktop/tests/windows/interop/legacy/`, requiring the `.NET 10` SDK) and legacy C# DPAPI migration (`%LOCALAPPDATA%\ScreenCompanion\screencompanion.user.key`) remain supported through the 0.5.x beta series. Both are planned for retirement at the **v1.0.0** milestone.
-
-### Orca setup
-
-Configure the SC repository setup script as `npm --prefix desktop ci` and select agent startup after successful setup. Inspect the saved repository settings and the setup terminal before starting implementation. A running agent does not establish successful dependency installation. A nonzero setup exit blocks implementation: record the failure in the task owner/card and repair setup before continuing. An explicit setup skip is appropriate only when the task does not need dependencies or the same checkout has a recorded successful installation.
-
-The setup script is a local Orca setting; a fresh Orca registration must configure it using these instructions. Use a documented CLI setter when available, otherwise the repository settings UI. Keep other repository and account settings unchanged.
 
 ### Continuous integration
 
@@ -79,15 +77,14 @@ Path-gated jobs keep CI focused on changed areas:
 - `.node-version` is the single source of truth for the CI Node.js version.
 - `.github/dependabot.yml` schedules dependency updates, `.github/CODEOWNERS` assigns review ownership and `.github/ISSUE_TEMPLATE/` plus `.github/PULL_REQUEST_TEMPLATE.md` standardize issue and PR intake.
 
-Run the lightweight checks from the root:
+Run the lightweight checks from the repository root:
 
 ```sh
-node .github/scripts/workflow-checks.mjs selftest
-node .github/scripts/workflow-checks.mjs docs
+npm run check:docs
 git diff --check
 ```
 
-The documentation checker resolves local Markdown links, heading anchors and HTML image sources such as the README logo. Review external URLs and factual claims against their owning sources.
+`npm run check:docs` runs `node .github/scripts/workflow-checks.mjs selftest` and `node .github/scripts/workflow-checks.mjs docs`. The documentation checker resolves local Markdown links, heading anchors and HTML image sources such as the README logo. Review external URLs and factual claims against their owning sources.
 
 ## Planned work
 
@@ -114,83 +111,49 @@ To withdraw a plan, add a dated withdrawal note at the top of `tasks.md`, leave 
 
 Keep a plan active while its acceptance conditions, tasks or review prevent closure. Its checkpoint must name the concrete reason, responsible owner and next action. Keep any work that can only start after closure in a plain follow-up list outside the tracked tasks, so the plan can close without marking unfinished work complete. Closure grants no additional permission to publish, merge, release or perform lab operations.
 
-### GitHub Issues and Orca Tasks
-
-GitHub Issues is the entry point for agreed independent work suitable for public reporting. Follow the [security policy](../SECURITY.md#report-a-vulnerability-privately) for suspected vulnerabilities. The issue describes the outcome and acceptance conditions and opens its worktree in Orca Tasks. When work needs a plan, its `tasks.md` owns the detailed steps.
-
-After scope is settled, the agent publishes or reuses the issue and assigns it to the verified `Ziyadin23` account as part of the requested workflow. This standing instruction covers scoped task publication/assignment. The issue does not authorize additional implementation, paid model usage, lab changes or releases; those retain their existing scope and approvals. Exploration and unaccepted audit recommendations remain discussion/evidence until selected as work.
-
-**Choose the issue boundary.** Use one issue and worktree per independently deliverable outcome. A plan may span several such issues, as Linux tasks #14–#20 do.
-
-**Prepare the issue.** Describe the expected and observed behavior, affected platform, acceptance conditions and relevant dependencies. For planned work, link the plan and task IDs, or identify planning or publication as the next step.
-
-**Publish and verify.** Search open and closed issues by outcome first. Reuse the matching issue when possible. A follow-up to a closed issue needs distinct remaining work. Read back the body, assignee and state after publication. If the create response is ambiguous, check GitHub before retrying. For planned work, include a stable marker such as `<!-- sc-task:plan-name:task-group -->` and record the issue in its plan. Preserve unrelated assignees, labels and issue content. Use the GitHub connector or `gh issue create --body-file <file> --assignee Ziyadin23`. Keep private lab data and credentials out of issues.
-
-**Start from Orca:** open Tasks, select the GitHub source/repository and the assigned/open issues filter, refresh if necessary, then select the issue and create/start its worktree. Use the account that has repository access. An issue successfully read back on GitHub is publication proof; visible appearance in Tasks requires observing the installed UI. UI labels and active filters may differ. Reuse an already linked worktree before creating a second one.
-
-A CLI alternative is available when the UI is inconvenient. Replace the placeholders and use the executable selected by the `orca-cli` skill:
-
-```sh
-orca-ide worktree create --repo name:ScreenCompanion --name issue-N-short-name --no-parent --reference https://github.com/Ziyadin23/ScreenCompanion/issues/N --json
-```
-
-The issue reference is attached during workspace creation. Start Codex when requested and follow the [contributor workflow](#contributor-workflow). An issue with an existing owner, such as [#14](https://github.com/Ziyadin23/ScreenCompanion/issues/14), resumes its matching plan task.
-
-Link the PR and use `Closes #N` only when it satisfies the entire issue. For a partial delivery, reference the issue and record the remaining acceptance conditions. The Orca card points to the issue or PR.
-
-### Worktree ownership
-
-Start from the matching GitHub task issue and use one writing task per worktree. Name branches `<type>/<issue-or-topic>` using `feat/`, `fix/`, `docs/`, `chore/` or `release/` (for example, `fix/174-portable-readme`). Base independent work on the repository default branch; use parent/stacked branches only when that dependency is intended. Keep the primary checkout available for coordination and read-only inspection. Before edits, run `git status` and read the existing handoff. If required planning is uncommitted elsewhere, carry those specific files explicitly and record their origin; preserve the original checkout. New worktrees contain committed source, not another checkout's dirty files.
-
-When work must share a checkout, agree on the owner and touched paths before writing. Preserve unrelated changes and include only task-owned paths in any authorized commit. Link an existing plan from the issue or PR. Parallel lab/VM work must first inspect the shared private context for resource ownership.
-
-### Checkpoints and fresh sessions
-
-A small fix records its test results and review in the PR. For planned work, update the plan's `tasks.md` at task boundaries and before transferring or restarting work. Record the following information.
-
-- Accepted scope and decisions, including what the user authorized.
-- Changed paths, branch/base revision and current dirty/committed state.
-- Exact verification commands, exit statuses, results and candidate/environment limits.
-- The next task and any unresolved decision, blocker or approval.
-
-When no task record exists, use the handoff message for this contract. Resume by reading that record, current rules and actual Git status; treat unrecorded decisions and approvals as unknown. Use the Orca session history to recover missing context; persist the recovered decision in the plan's `tasks.md` before relying on it later. Start a fresh session at a recorded task boundary when a new task or stale conversation context warrants it.
-
-Update the [status overview](STATUS.md) when a result changes a listed workstream, candidate or release. Preserve the source and environment of earlier evidence.
-
-### Orca cards
-
-Use `todo` for queued work, `in-progress` for execution, `in-review` for a reviewable result and `completed` only for the card's verified scope. Agent inactivity describes process state; inspect the plan's `tasks.md` or the PR before choosing task status.
-
-Link the issue or PR from the card. Update its status or blocker when the next action changes. Detailed checks live in the PR for a small fix and in `tasks.md` for planned work.
-
-## Private workspace discovery
-
-From any checkout:
-
-```sh
-git rev-parse --path-format=absolute --git-common-dir
-```
-
-The common `.git` directory is inside the primary checkout. Go one directory
-above that checkout to find the private workspace and its `AGENTS.md`,
-`CODING_STANDARDS.md` and `PROJECT_CONTEXT.md`. This works from a linked
-worktree as well. Read the relevant guidance there before release, local beta
-delivery, VM or physical-device work.
-
-Keep private context, credentials, vaults, bundles, lab identifiers and recordings there, outside Git and release assets. If the private workspace is unavailable, public/portable work may continue; operations dependent on its state wait for the missing guidance. Do not create a replacement private context beside a worktree.
 
 ## Document ownership
 
 | Owner | Content |
 | --- | --- |
 | [README](../README.md), [package manifest](../desktop/package.json) | User introduction/publication status; current source version and commands |
-| [Contributing](../CONTRIBUTING.md) | Public contribution entry point, checkout, checks and PR guidance |
+| [Contributing](../CONTRIBUTING.md), [Code of conduct](../CODE_OF_CONDUCT.md) | Public contribution quick start, PR guidance and community standards |
+| [Architecture](../ARCHITECTURE.md) | System flow diagram, codebase layers and contributor recipes |
 | [Security policy](../SECURITY.md) | Security maintenance scope, private vulnerability reports and coordinated disclosure |
 | [Agent routing](../AGENTS.md), [standards](../CODING_STANDARDS.md) | Entry points; shared and affected-area engineering rules |
-| This guide, [status](STATUS.md) | Contributor navigation/workflow; dated overview pointing to task/evidence owners |
+| This guide, [maintainer workflow](MAINTAINER_WORKFLOW.md), [status](STATUS.md) | Contributor navigation/setup; internal Orca/issue/private-lab procedures; dated status overview |
 | [User guide](USER_GUIDE.md), [pipeline](PIPELINE.md) | User behavior/privacy; request/configuration contracts |
 | [Tests](../tests/README.md), [verification](VERIFICATION.md) | Commands/fixtures; candidate-specific outcomes and unresolved gates |
 | [Publishing](PUBLISHING.md), [releases](releases), [history](history) | Distribution; version notes; dated technical history |
 | [Plans](plans), [specs](specs) | Accepted decisions, implementation tasks/checkpoints; lasting behavior requirements |
 
 Track plans and specs together with their work. Existing ignored outputs (`bin/`, `obj/`, `publish/`, `node_modules/`, desktop bundles/packages/native build outputs) stay local. Inspect ownership before cleanup; workflow organization does not authorize deleting local artifacts. Historical C# application source and release assets remain in existing tags; only the frozen test vault oracle remains in the current tree.
+
+## Maintainer and agent workflows
+
+The subsections below summarize internal workflows owned by [MAINTAINER_WORKFLOW.md](MAINTAINER_WORKFLOW.md). External contributors do not need Orca or a private workspace.
+
+### Orca setup
+
+Configure Orca repository setup (`npm --prefix desktop ci`) and Codex startup in [Orca setup](MAINTAINER_WORKFLOW.md#orca-setup).
+
+
+### GitHub Issues and Orca Tasks
+
+Use one GitHub issue and Orca worktree per independently deliverable outcome. See [GitHub Issues and Orca Tasks](MAINTAINER_WORKFLOW.md#github-issues-and-orca-tasks).
+
+### Worktree ownership
+
+Use one writing task per worktree, follow `<type>/<issue-or-topic>` branch naming, and keep the primary checkout clean for coordination. See [Worktree ownership](MAINTAINER_WORKFLOW.md#worktree-ownership).
+
+### Checkpoints and fresh sessions
+
+Record scope, changed paths, verification results, and next actions at task boundaries in the plan's `tasks.md`, the PR or the handoff message. See [Checkpoints and fresh sessions](MAINTAINER_WORKFLOW.md#checkpoints-and-fresh-sessions).
+
+### Orca cards
+
+Keep Orca card status aligned with the task owner and link the issue or PR. See [Orca cards](MAINTAINER_WORKFLOW.md#orca-cards).
+
+### Private workspace discovery
+
+Locate the primary checkout's parent private workspace with `git rev-parse --path-format=absolute --git-common-dir` before release, VM, local beta delivery, or physical-device work. See [Private workspace discovery](MAINTAINER_WORKFLOW.md#private-workspace-discovery).

@@ -1,0 +1,20 @@
+{
+  "name": "SC Desktop Development",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "postCreateCommand": "npm run setup",
+  "forwardPorts": [43155],
+  "portsAttributes": {
+    "43155": {
+      "label": "Astryx UI Preview",
+      "onAutoForward": "notify"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "editorconfig.editorconfig"
+      ]
+    }
+  }
+}

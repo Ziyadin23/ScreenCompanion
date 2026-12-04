@@ -6,3 +6,6 @@ contact_links:
   - name: User guide and troubleshooting
     url: https://github.com/Ziyadin23/ScreenCompanion/blob/main/docs/USER_GUIDE.md
     about: Read setup, shortcuts, privacy, and diagnostic troubleshooting guidance for SC.
+  - name: GitHub Discussions
+    url: https://github.com/Ziyadin23/ScreenCompanion/discussions
+    about: Ask questions, share ideas, and exchange Linux compositor tips.

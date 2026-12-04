@@ -1,0 +1,5 @@
+{
+  "eslint.workingDirectories": ["desktop"],
+  "typescript.tsdk": "desktop/node_modules/typescript/lib",
+  "files.eol": "\n"
+}

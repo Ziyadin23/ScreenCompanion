@@ -1,13 +1,25 @@
 # Desktop tests
 
-The application and current suites live under `desktop/`. Run commands below
-from that directory. Read the [verification standards](../CODING_STANDARDS.md#verification)
+## Quick start (any OS, no API key)
+
+With Node.js 22.13 or later, run the portable test suite from the repository
+root without an API key, native build tools, or a VM:
+
+```sh
+npm run setup
+npm test
+npm run verify
+```
+
+`npm --prefix desktop ...` works identically. Read the [verification standards](../CODING_STANDARDS.md#verification)
 before regression runs. Use synthetic keys, temporary profiles and synthetic
 questions; captured content and real credentials stay outside fixtures and output.
 
 ## Portable verification
 
-Requires Node.js 22.13 or later:
+The application and current suites live under `desktop/`. Run the commands in
+the sections below from `desktop/` unless noted otherwise. Requires Node.js
+22.13 or later:
 
 ```sh
 npm ci
@@ -80,10 +92,15 @@ output.
 npx vitest run tests/packaging/windows-asar.test.ts
 ```
 
-After `npm run package:win`, Windows CI runs `npm run package:zip`. It opens the
-ZIP, requires the versioned portable EXE and `README.txt` at the root, and
-compares their SHA-256 digests with the standalone EXE and the repository
-`README.md`. CI and the release workflow use the same [ZIP validator](../.github/scripts/portable-zip.mjs).
+After `npm run package:win`, Windows CI runs `npm run package:zip`. That script
+renders [`desktop/scripts/README-PORTABLE.txt`](../desktop/scripts/README-PORTABLE.txt)
+for the version in `desktop/package.json`, writes the standalone
+`SC-v<version>-README.txt`, and packages the versioned portable EXE with a
+matching `README.txt` at the root of `SC-v<version>.zip`. Windows CI then checks
+that the standalone `SC-v<version>-README.txt` matches the rendered template,
+opens the ZIP, requires only the versioned portable EXE and `README.txt` at the
+root, and compares their SHA-256 digests with the standalone EXE and rendered
+README. CI and the release workflow use the same [ZIP validator](../.github/scripts/portable-zip.mjs).
 It checks local names, flags and compression methods against the central directory.
 It checks the CRC and both sizes in the local header or the data descriptor, then
 checks the size and CRC of the decompressed bytes. Run
