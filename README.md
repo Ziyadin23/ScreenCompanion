@@ -210,7 +210,8 @@ npm --prefix desktop run verify
 ```
 
 For local interface review, `npm --prefix desktop run preview:astryx` serves a
-synthetic Astryx Settings/setup preview. The [preview guide](tests/README.md#electron-workflows-and-preview)
+synthetic Astryx Settings/setup preview with provider-specific Setup links. The
+[preview guide](tests/README.md#electron-workflows-and-preview)
 explains its in-memory behavior and verification limits.
 
 [Local Answer preview](http://127.0.0.1:43155/?surface=answer) ·

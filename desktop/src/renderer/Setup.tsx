@@ -9,8 +9,10 @@ import { PROVIDERS } from '../contracts';
 import { Choice } from './Choice';
 import appIcon from '../../../assets/brand/sc-icon-512.png';
 
-export function Setup({ legacyNotice, platform, onCommand }: { legacyNotice: boolean; platform: AppState['platform']; onCommand: (command: AppCommand) => void }) {
-  const [provider, setProvider] = useState<ApiProvider>('OpenAI');
+export function Setup({ initialProvider = 'OpenAI', legacyNotice, platform, onCommand }: {
+  initialProvider?: ApiProvider; legacyNotice: boolean; platform: AppState['platform']; onCommand: (command: AppCommand) => void;
+}) {
+  const [provider, setProvider] = useState(initialProvider);
   const [key, setKey] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [showExample, setShowExample] = useState(false);

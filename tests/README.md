@@ -110,6 +110,13 @@ To record a Windows binding, open **Answer & shortcuts → Keyboard shortcuts**.
 | KDE Plasma | [Plasma Settings](http://127.0.0.1:43155/?platform=linux&desktop=plasma) | [Plasma setup](http://127.0.0.1:43155/?surface=setup&platform=linux&desktop=plasma) |
 | Hyprland | [Hyprland Settings](http://127.0.0.1:43155/?platform=linux&desktop=hyprland) | [Hyprland setup](http://127.0.0.1:43155/?surface=setup&platform=linux&desktop=hyprland) |
 
+For a provider-specific Setup review, append `&provider=Groq` to a
+`?surface=setup` link. Use one of the case-sensitive service IDs
+`OpenAI`, `Groq`, `Gemini`, `Mistral`, `OpenRouter`, or `DeepSeek`.
+A missing or unknown ID starts Setup with OpenAI. Reloading restores the
+selection from the link and clears the API key field. Keep credentials out
+of preview links.
+
 Use synthetic input. The preview keeps its draft in memory. Reloading restores
 the fixture. Screen capture, provider calls and installed updates require the
 application.
@@ -120,7 +127,8 @@ application.
 | Question | [Open Question with keyboard focus](http://127.0.0.1:43155/?surface=input) |
 
 With the preview running, use these commands from the repository root to check
-the setup service control at 320px in LTR and RTL. Install the Playwright browser
+the setup service control at 320px in LTR and RTL and verify provider links,
+keyboard selection, and reloads. Install the Playwright browser
 once if needed.
 
 ```sh

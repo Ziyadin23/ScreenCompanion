@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AppCommand, AppState, ResizeEdge } from '../contracts';
+import type { ApiProvider, AppCommand, AppState, ResizeEdge } from '../contracts';
 import { linuxCaptureTestText } from '../contracts/linux-actions';
 import { Settings } from './Settings';
 import { Setup } from './Setup';
@@ -190,7 +190,7 @@ function Answer({ state, onCommand, question, setQuestion }: {
   </main>;
 }
 
-export function App() {
+export function App({ initialSetupProvider }: { initialSetupProvider?: ApiProvider }) {
   const [state, setState] = useState<AppState | null>(null);
   const [error, setError] = useState('');
   // Opening Settings unmounts Answer while a text-only request can still be running.
@@ -234,7 +234,7 @@ export function App() {
   const windowRole = new URLSearchParams(window.location.search).get('window-role');
   const dialog = state.surface === 'setup' || state.surface === 'settings';
   if (state.platform === 'linux' && ((windowRole === 'panel' && dialog) || (windowRole === 'dialog' && !dialog))) return null;
-  if (state.surface === 'setup') return <Theme theme={themes[defaultThemeSlug]} mode="dark"><Setup legacyNotice={state.setupLegacyNotice} platform={state.platform} onCommand={(value) => { void command(value); }} /></Theme>;
+  if (state.surface === 'setup') return <Theme theme={themes[defaultThemeSlug]} mode="dark"><Setup initialProvider={initialSetupProvider} legacyNotice={state.setupLegacyNotice} platform={state.platform} onCommand={(value) => { void command(value); }} /></Theme>;
   if (state.surface === 'settings') return <Theme theme={themes[defaultThemeSlug]} mode="dark"><Settings key={state.settingsSession} state={state} /></Theme>;
   return <Answer state={state} onCommand={command} question={draft.text} setQuestion={text => setDraft(current => ({ ...current, text }))} />;
 }
