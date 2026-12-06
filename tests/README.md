@@ -342,6 +342,13 @@ passes the quit deadline, starts a successor, and releases the old rename
 after the successor has saved its own size.
 [Linux panel verification](../docs/history/verification-0.5-beta-archive.md#hyprland-panel-geometry-lifecycle-2026-11-20).
 
+The portable `tests/main/panel-window.test.ts` tests the panel window module
+through its interface. A fake window, screen, native bridge and Hyprland
+adapter replace Electron and the compositor. It checks minimum sizes and
+clamping for each desktop, the Windows dialog switch, stale measurements, the
+Hyprland size constraint, the first Hyprland map and the placement restore after
+Settings. It does not replace the real-compositor checks above.
+
 ## Installed updates
 
 Verify installed delivery, automatic restart, expected version, retained settings and cleanup using the candidate-specific update procedure. Check the real vault hashes independently before and after, and use an isolated profile for synthetic retention checks. Keep private feed overrides and runner paths outside source and release assets. Historical local-feed scenarios do not establish public-feed delivery; see [recorded evidence](../docs/VERIFICATION.md) and [installed update history](../docs/history/test-runs.md#installed-update-history).

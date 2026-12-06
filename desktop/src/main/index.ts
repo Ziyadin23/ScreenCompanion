@@ -2,37 +2,24 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, safe
 import electronUpdater from 'electron-updater';
 import { spawn } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import type { AppState, DisplayError, PanelSize, SettingsStore, WindowsPlatform } from '../contracts';
+import type { AppState, DisplayError, SettingsStore, WindowsPlatform } from '../contracts';
 import { linuxCommand } from '../contracts/linux-actions';
 import { detectLinuxDesktop } from '../contracts/linux-desktop';
 import { createLinuxPlatform, createLinuxTransport, createWindowsPlatform, readHyprlandPanelGeometry,
-  restoreHyprlandPanelPlacement, type HyprlandPanelPlacement } from '../platform';
+  restoreHyprlandPanelPlacement } from '../platform';
 import { createLinuxCryptor, createSettingsStore, selectLinuxPasswordStore, SettingsError, validateSettings } from '../storage';
 import { createPipelineRunner, loadPipelineConfiguration, withSavedSettings } from '../pipeline';
-import { ApplicationController, canResizePanel, isPanelSurface as isPanel } from './controller';
+import { ApplicationController, isPanelSurface as isPanel } from './controller';
 import { createDiagnostics, diagnosticDetails, AppError } from './diagnostics';
 import { commandSchema, colorSchema, settingsDraftSchema, settingsSessionSchema, setupRequestSchema, updateActionSchema } from './validation';
 import { ApplicationUpdates } from './updates';
 import { createPreviewPlatform, createPreviewStore } from './preview';
 import { createPortalCapture } from './linux-capture';
-import { autoPanelHeight } from './panel-size';
+import { createPanelWindow, type PanelWindow, type SavedPanelSize } from './panel-window';
 import { createTrayImages } from './tray-icon';
 import appIconPath from '../../../assets/brand/sc-icon-512.png?asset';
 import packageManifest from '../../package.json';
-
-interface LinuxPanelLayout {
-  placement: HyprlandPanelPlacement | null;
-  hiddenPlacement: HyprlandPanelPlacement | null;
-  hideCheck: Promise<void> | null;
-  transition: AbortController | null;
-  restorePlacement: Exclude<HyprlandPanelPlacement, 'fullscreen'> | null;
-  remapBounds: Electron.Rectangle | null;
-  mappedSize: Electron.Size | null;
-  mapGeometry: ReturnType<typeof readHyprlandPanelGeometry> | null;
-  resizeCheck: Promise<void> | null;
-}
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const synthetic = process.argv.includes('--synthetic-ui');
@@ -45,8 +32,6 @@ const preferKWallet = plasma && app.commandLine.getSwitchValue('password-store')
 const platformName = linux ? 'linux' : 'windows';
 const preview = synthetic || (captureTest && process.platform !== 'win32' && !linux);
 const version = packageManifest.version;
-const afterPanelPaint = 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))';
-const panelPaintTimeout = 1500;
 const panelSizeQuitTimeout = 1000;
 if (process.platform === 'win32') app.setAppUserModelId(packageManifest.build.appId);
 const localData = linux ? app.getPath('appData') : process.env.LOCALAPPDATA;
@@ -66,8 +51,9 @@ let controller: ApplicationController | null = null;
 let updates: ApplicationUpdates | null = null;
 let platform: WindowsPlatform | null = null;
 let window: BrowserWindow | null = null;
+// boot() creates the panel module before the controller. Controller callbacks and IPC handlers can rely on it.
+let panelWindow: PanelWindow | null = null;
 let linuxDialog: { window: BrowserWindow; surface: AppState['surface']; ready: boolean } | null = null;
-let releaseLinuxPanelSize: (() => void) | null = null;
 let tray: Tray | null = null;
 let trayIcons: ReturnType<typeof createTrayImages> | undefined;
 let closing = false;
@@ -77,96 +63,19 @@ const panelSizeLifetime = new AbortController();
 const pendingLinuxResizes = new Set<Promise<void>>();
 let panelSizeWrite: Promise<boolean> | null = null;
 let readyToShow = false;
-let panelBounds: Electron.Rectangle | null = null;
-let linuxPreferredPanelBounds: Electron.Rectangle | null = null;
-let surface: AppState['surface'] = 'answer';
 let lastCaptureProtection: AppState['captureProtection'] = 'Failed';
-let composerHeight = 96;
 let activationPending = false;
-let manualPanelSize = false;
-let applyingWindowGeometry = false;
-let linuxPanelLayout: LinuxPanelLayout | null = null;
-let plasmaPanelMapping: Promise<void> | null = null;
-let measurement = 0;
-let measuredContent = '';
 let captureLinux: (() => Promise<import('../contracts').CapturedFrame>) | undefined;
 
 function trayImage(working: boolean): Electron.NativeImage {
   trayIcons ??= createTrayImages(nativeImage.createFromPath(appIconPath));
   return working ? trayIcons.working : trayIcons.idle;
 }
-function clampBounds(bounds: Electron.Rectangle): Electron.Rectangle {
-  const area = screen.getDisplayMatching(bounds).workArea;
-  const width = Math.min(Math.max(linux ? 340 : 180, bounds.width), area.width);
-  const height = Math.min(Math.max(minimumPanelHeight(), bounds.height), area.height);
-  return { width, height, x: Math.max(area.x, Math.min(bounds.x, area.x + area.width - width)), y: Math.max(area.y, Math.min(bounds.y, area.y + area.height - height)) };
-}
-function minimumPanelHeight(): number { return surface === 'input' ? (linux ? 180 : 128) : linux ? 140 : 80; }
-function sameSize(first: Electron.Size, second: Electron.Size): boolean {
-  return first.width === second.width && first.height === second.height;
-}
-function isNormalPlasmaPanel(panel: BrowserWindow): boolean {
-  return !panel.isMaximized() && !panel.isFullScreen() && !panel.isMinimized();
-}
-function setLinuxPanelMinimum(panel: BrowserWindow): void {
-  const area = screen.getDisplayMatching(panel.getBounds()).workArea;
-  panel.setMinimumSize(Math.min(340, area.width), Math.min(minimumPanelHeight(), area.height));
-}
-function refreshLinuxSizeHints(panel: BrowserWindow): void {
-  panel.setResizable(false);
-  panel.setResizable(true);
-}
-function waitForLinuxPanelPaint(panel: BrowserWindow): Promise<void> {
-  return new Promise(resolve => {
-    const finish = () => { clearTimeout(deadline); resolve(); };
-    const deadline = setTimeout(finish, panelPaintTimeout);
-    void panel.webContents.executeJavaScript(afterPanelPaint).then(finish, finish);
-  });
-}
-function applyWindowGeometry(update: (target: BrowserWindow) => void): void {
-  if (!window) return;
-  applyingWindowGeometry = true;
-  try {
-    update(window);
-    // Keep the effective size for any resize notification delivered after the update.
-    if (isPanel(surface)) panelBounds = window.getBounds();
-  } finally { applyingWindowGeometry = false; }
-}
-function hidePanel(rememberPlacement = false): Promise<void> | undefined {
-  const panel = window;
-  if (!panel) return;
-  if (linux && panel.isVisible()) {
-    const layout = linuxPanelLayout;
-    if (!plasma && rememberPlacement && layout && !layout.restorePlacement) {
-      // Hyprland can change placement without emitting a resize. Read it while the panel is mapped.
-      if (!layout.hideCheck) {
-        const check = readHyprlandPanelGeometry(panel.getTitle()).then(geometry => {
-          if (closing || linuxPanelLayout !== layout || layout.hideCheck !== check) return;
-          layout.hideCheck = null;
-          layout.hiddenPlacement = geometry?.placement ?? null;
-          hidePanel();
-          if (surface === 'settings') controller?.publish();
-        });
-        layout.hideCheck = check;
-      }
-      return layout.hideCheck;
-    }
-    releaseLinuxPanelSize?.();
-    plasmaPanelMapping = null;
-    if (layout) {
-      layout.hideCheck = null;
-      layout.transition?.abort();
-      layout.transition = null;
-    }
-    measuredContent = '';
-    measurement++;
-  }
-  platform?.cancelPanelInteraction(panel.getNativeWindowHandle());
-  panel.hide();
-}
 function activeWindow(): BrowserWindow | null {
+  // A window event can arrive before boot() creates the panel module. The panel then still shows its first surface.
+  const surface = panelWindow?.surface ?? 'answer';
   if (!linux || isPanel(surface)) return window;
-  if (linuxPanelLayout?.hideCheck) return null;
+  if (panelWindow!.hiding) return null;
   return linuxDialog?.surface === surface ? linuxDialog.window : null;
 }
 function createWindow(options: Electron.BrowserWindowConstructorOptions, startup = false): BrowserWindow {
@@ -195,12 +104,7 @@ function loadRenderer(target: BrowserWindow, role?: 'panel' | 'dialog' | 'startu
   }
   return target.loadFile(join(directory, '../renderer/index.html'), role ? { query: { 'window-role': role } } : undefined);
 }
-function publishLinuxDialog(state: AppState, capturing: boolean): void {
-  if (readyToShow && isPanel(surface) && window) {
-    window.webContents.send('sc:state', state);
-  }
-  surface = state.surface;
-  if (hidePanel(state.surface === 'settings' && readyToShow && !capturing)) return;
+function showLinuxDialog(state: AppState, capturing: boolean): void {
   if (readyToShow && state.visible && !capturing && linuxDialog?.surface !== state.surface && window) {
     // Wayland can keep a toplevel's previous size after a resize request.
     // Give Setup and Settings their own toplevel so the panel keeps its geometry.
@@ -218,7 +122,7 @@ function publishLinuxDialog(state: AppState, capturing: boolean): void {
     target.webContents.once('did-finish-load', () => {
       if (closing || linuxDialog !== dialog || target.isDestroyed()) return;
       dialog.ready = true;
-      if (surface === dialog.surface) controller?.publish();
+      if (panelWindow!.surface === dialog.surface) controller?.publish();
     });
     void loadRenderer(target, 'dialog').catch(error => { if (linuxDialog === dialog) startupFailure(error); });
   }
@@ -227,162 +131,27 @@ function publishLinuxDialog(state: AppState, capturing: boolean): void {
   if (capturing || !state.visible) linuxDialog.window.hide();
   else if (!linuxDialog.window.isVisible()) linuxDialog.window.show();
 }
-function constrainLinuxPanelSize(panel: BrowserWindow, bounds: Electron.Rectangle): void {
-  releaseLinuxPanelSize?.();
-  // Wayland compositors can apply the requested size as a temporary constraint.
-  applyWindowGeometry(target => {
-    target.setMinimumSize(bounds.width, bounds.height);
-    target.setMaximumSize(bounds.width, bounds.height);
-    target.setBounds(bounds);
-  });
-  const release = () => {
-    if (releaseLinuxPanelSize !== release) return;
-    releaseLinuxPanelSize = null;
-    clearTimeout(deadline);
-    if (closing || panel.isDestroyed()) return;
-    applyWindowGeometry(target => {
-      target.setMaximumSize(0, 0);
-      setLinuxPanelMinimum(target);
-      // Refresh the mapped Wayland size hints so native drags can resize the panel again.
-      refreshLinuxSizeHints(target);
-    });
-    // Wayland applies the released size hints on a surface commit.
-    if (panel.isVisible()) panel.webContents.invalidate();
-  };
-  const deadline = setTimeout(release, panelPaintTimeout);
-  releaseLinuxPanelSize = release;
-  panel.webContents.invalidate();
-  if (plasma) {
-    void waitForLinuxPanelPaint(panel).then(release);
-    return;
-  }
-  void (async () => {
-    // A renderer frame can finish before the compositor applies the fixed hints.
-    while (releaseLinuxPanelSize === release && !closing && !panel.isDestroyed()) {
-      await panel.webContents.executeJavaScript(afterPanelPaint);
-      if (releaseLinuxPanelSize !== release || closing || panel.isDestroyed()) return;
-      const geometry = await readHyprlandPanelGeometry(panel.getTitle());
-      if (geometry && (geometry.placement !== 'floating' || sameSize(bounds, geometry))) break;
-    }
-    release();
-  })().catch(release);
-}
-async function readLinuxMapGeometry(panel: BrowserWindow, layout: LinuxPanelLayout) {
-  // show() and the first normal-bounds configure can both precede the Wayland map.
-  const deadline = performance.now() + panelPaintTimeout;
-  while (linuxPanelLayout === layout && layout.transition && !closing && !panel.isDestroyed() && panel.isVisible()) {
-    const geometry = await readHyprlandPanelGeometry(panel.getTitle());
-    if (geometry || !process.env.HYPRLAND_INSTANCE_SIGNATURE || performance.now() >= deadline) return geometry;
-    await delay(8);
-  }
-  return null;
-}
-async function readLinuxPanelLayout(panel: BrowserWindow, layout: LinuxPanelLayout) {
-  // A fit or restore must wait for any observed native resize to be confirmed.
-  while (linuxPanelLayout === layout && !closing && !panel.isDestroyed() && panel.isVisible()) {
-    if (layout.resizeCheck) {
-      await layout.resizeCheck;
-      continue;
-    }
-    const observed = panelBounds;
-    const geometry = await readHyprlandPanelGeometry(panel.getTitle());
-    if (observed === panelBounds) return geometry;
-  }
-  return null;
-}
-async function refreshLinuxPanelLayout(panel: BrowserWindow, layout: LinuxPanelLayout): Promise<void> {
-  // Fixed size hints on map can cause Hyprland to float a tiled panel.
-  layout.transition?.abort();
-  const transition = new AbortController();
-  layout.transition = transition;
-  const isCurrent = () => linuxPanelLayout === layout && layout.transition === transition && !closing &&
-    !panel.isDestroyed() && panel.isVisible() && isPanel(surface);
-  await waitForLinuxPanelPaint(panel);
-  // A Wayland remap can leave the panel absent from the first compositor snapshot.
-  let geometry: Awaited<ReturnType<typeof readHyprlandPanelGeometry>> = null;
-  for (let attempt = 0; attempt < 3 && isCurrent(); attempt++) {
-    if (attempt) await delay(32);
-    if (!isCurrent()) return;
-    geometry = await readLinuxPanelLayout(panel, layout);
-    if (geometry) break;
-  }
-  if (!isCurrent()) return;
-  const placement = layout.restorePlacement;
-  if (placement && geometry && geometry.placement !== 'fullscreen' && geometry.placement !== placement) {
-    // A map rule can undo the user's choice when Settings closes.
-    layout.placement = geometry.placement;
-    await restoreHyprlandPanelPlacement(geometry.address, placement, transition.signal);
-    if (!isCurrent()) return;
-    geometry = await readLinuxPanelLayout(panel, layout);
-    if (!isCurrent()) return;
-  }
-  layout.transition = null;
-  layout.restorePlacement = null;
-  layout.remapBounds = null;
-  layout.mappedSize = null;
-  layout.mapGeometry = null;
-  panelBounds = panel.getBounds();
-  layout.placement = geometry?.placement ?? null;
-  if (geometry?.placement !== 'floating') return;
-  if (linuxPreferredPanelBounds) {
-    const preferred = clampBounds(linuxPreferredPanelBounds);
-    if (!sameSize(preferred, geometry) || !sameSize(preferred, panelBounds)) constrainLinuxPanelSize(panel, preferred);
-  }
-  const state = controller?.getState();
-  if (state) measurePanel(state);
-}
-function measurePanel(state: AppState): void {
-  if (!window || !readyToShow || !isPanel(state.surface) || manualPanelSize || state.busy) return;
-  const layout = linuxPanelLayout;
-  if (linux && (!window.isVisible() || (!plasma && (!layout || layout.transition)))) return;
-  if (plasma && !isNormalPlasmaPanel(window)) return;
-  const content = state.error ? `${state.error.message}\n${state.error.hint}\n${state.error.code}\n${state.error.reportId}` : state.answer;
-  const identity = `${state.surface}:${state.appearance.TextSizePoints}:${Boolean(state.shortcutRecovery)}:${content}`;
-  if (identity === measuredContent) return;
-  measuredContent = identity;
-  const revision = ++measurement;
-  const area = screen.getDisplayMatching(window.getBounds()).workArea;
-  const width = Math.max(180, Math.min(content.length > 180 ? 480 : 420, area.width - 24));
-  // Read already-rendered text; never interpolate content into executable code.
-  const script = `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
-    const text = document.querySelector('.answer-text');
-    if (!text) { resolve(null); return; }
-    const copy = text.cloneNode(true);
-    const style = getComputedStyle(text);
-    copy.style.font = style.font;
-    copy.style.fontSize = style.fontSize;
-    copy.style.lineHeight = style.lineHeight;
-    copy.style.cssText += ';position:fixed;visibility:hidden;height:auto;max-height:none;overflow:visible;width:${width - 16}px;';
-    document.body.appendChild(copy);
-    const height = copy.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-    const controlsHeight = document.querySelector('.panel-chrome')?.getBoundingClientRect().height || 0;
-    const input = document.querySelector('.question-form');
-    const inputStyle = input && getComputedStyle(input);
-    const inputHeight = input ? input.getBoundingClientRect().height + parseFloat(inputStyle.marginTop) + parseFloat(inputStyle.marginBottom) : 0;
-    copy.remove(); resolve({ height, controlsHeight, inputHeight });
-  })))`;
-  void window.webContents.executeJavaScript(script).then(async (result: unknown) => {
-    const geometry = layout && window ? await readLinuxPanelLayout(window, layout) : null;
-    if (!window || window.isDestroyed() || revision !== measurement || manualPanelSize || state.surface !== surface || !result || typeof result !== 'object' ||
-      !('height' in result) || !('controlsHeight' in result) || typeof result.height !== 'number' || !Number.isFinite(result.height) ||
-      typeof result.controlsHeight !== 'number' || !Number.isFinite(result.controlsHeight) ||
-      !('inputHeight' in result) || typeof result.inputHeight !== 'number' || !Number.isFinite(result.inputHeight)) return;
-    if (plasma && !isNormalPlasmaPanel(window)) return;
-    if (layout) {
-      if (linuxPanelLayout !== layout || !window.isVisible() || layout.transition) return;
-      if (geometry) layout.placement = geometry.placement;
-      if (geometry?.placement !== 'floating') { measuredContent = ''; return; }
-    }
-    const old = window.getBounds();
-    const frameHeight = linux ? Math.max(0, old.height - window.getContentBounds().height) : 0;
-    const nextHeight = autoPanelHeight({ textHeight: result.height, controlsHeight: result.controlsHeight, inputHeight: result.inputHeight,
-      frameHeight, workAreaHeight: area.height, minimumHeight: minimumPanelHeight() });
-    const bounds = clampBounds({ x: old.x + old.width - width, y: old.y + old.height - nextHeight, width, height: nextHeight });
-    if (linux) {
-      // A Wayland bounds request alone can resize the renderer while leaving the toplevel unchanged.
-      if (!sameSize(bounds, old) || (geometry && !sameSize(bounds, geometry))) constrainLinuxPanelSize(window, bounds);
-    } else applyWindowGeometry(target => target.setBounds(bounds));
-  }).catch(() => { /* Content measurement failure keeps the usable current bounds. */ });
+function startPanelWindow(target: BrowserWindow, bridge: WindowsPlatform, store: SettingsStore, savedSize: SavedPanelSize | null): PanelWindow {
+  return createPanelWindow({ window: target, screen, desktop: linuxDesktop ?? 'windows', bridge,
+    // Each helper is looked up when it runs, so a replaced export takes effect.
+    hyprland: { available: () => Boolean(process.env.HYPRLAND_INSTANCE_SIGNATURE), readGeometry: title => readHyprlandPanelGeometry(title),
+      restorePlacement: (address, placement, signal) => restoreHyprlandPanelPlacement(address, placement, signal) },
+    host: { closing: () => closing, ready: () => readyToShow, republish: () => { controller?.publish(); }, state: () => controller?.getState(),
+      send: state => { window?.webContents.send('sc:state', state); },
+      hideDialog: (state, returning) => {
+        linuxDialog?.window.hide();
+        if (linuxDialog?.ready && returning) linuxDialog.window.webContents.send('sc:state', { ...state, visible: false });
+      } },
+    persistence: {
+      save: size => {
+        const write = store.saveWindowSize(size);
+        panelSizeWrite = write;
+        const clear = () => { if (panelSizeWrite === write) panelSizeWrite = null; };
+        void write.then(clear, clear);
+      },
+      track: check => { pendingLinuxResizes.add(check); void check.then(() => { pendingLinuxResizes.delete(check); }); },
+      draining: () => waitingForPanelSize
+    }, savedSize });
 }
 function publish(state: AppState, capturing: boolean): Promise<void> | undefined {
   if (closing || !window || window.isDestroyed()) return;
@@ -395,114 +164,13 @@ function publish(state: AppState, capturing: boolean): Promise<void> | undefined
   }
   tray?.setImage(trayImage(state.busy));
   tray?.setToolTip(state.busy ? 'SC — Working…' : 'SC');
-  const surfaceChanged = state.surface !== surface;
-  if (surfaceChanged) releaseLinuxPanelSize?.();
+  const hiding = panelWindow!.update(state, capturing);
   if (linux && !isPanel(state.surface)) {
-    publishLinuxDialog(state, capturing);
+    // A pending hide keeps the dialog hidden. The module publishes again once the panel is hidden.
+    if (!hiding) showLinuxDialog(state, capturing);
     return;
   }
-  let linuxPanelNeedsResize = false;
-  if (surfaceChanged) {
-    const returningToPanel = !isPanel(surface);
-    const leavingInput = surface === 'input';
-    if (linux) {
-      const layout = linuxPanelLayout;
-      if (surface === 'settings' && layout && !window.isVisible()) {
-        const placement = layout.hiddenPlacement ?? layout.placement;
-        if (placement !== 'fullscreen') layout.restorePlacement ??= placement;
-      }
-      linuxDialog?.window.hide();
-      if (linuxDialog?.ready && returningToPanel) {
-        linuxDialog.window.webContents.send('sc:state', { ...state, visible: false });
-      }
-    } else {
-      hidePanel();
-      if (isPanel(surface)) panelBounds = window.getBounds();
-    }
-    surface = state.surface;
-    if (linux) {
-      const bounds = window.getBounds();
-      linuxPanelNeedsResize = !sameSize(bounds, clampBounds(linuxPreferredPanelBounds ?? bounds));
-      // A minimum change that keeps the bounds can coexist with a native resize.
-      if (plasma || linuxPanelNeedsResize) applyWindowGeometry(setLinuxPanelMinimum);
-      else {
-        setLinuxPanelMinimum(window);
-        if (leavingInput && linuxPanelLayout?.placement === 'floating') {
-          // Release the input minimum before the next native resize of the answer.
-          refreshLinuxSizeHints(window);
-          window.webContents.invalidate();
-        }
-      }
-    } else {
-      const area = screen.getDisplayMatching(window.getBounds()).workArea;
-      applyWindowGeometry(target => {
-        const panel = isPanel(surface);
-        target.setResizable(panel);
-        if (panel) {
-          target.setMinimumSize(Math.min(180, area.width), Math.min(minimumPanelHeight(), area.height));
-          if (panelBounds) target.setBounds(clampBounds(panelBounds));
-        } else {
-          const width = Math.min(surface === 'setup' ? 560 : 760, area.width);
-          const height = Math.min(surface === 'setup' ? 480 : 680, area.height);
-          target.setMinimumSize(Math.min(420, area.width), Math.min(300, area.height));
-          target.setBounds({ x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + (area.height - height) / 2), width, height });
-        }
-      });
-    }
-  }
-  if (readyToShow) window.webContents.send('sc:state', state);
-  if (platform && state.ready) {
-    platform.setPanelResizeEnabled(window.getNativeWindowHandle(), readyToShow && canResizePanel(state, capturing), minimumPanelHeight());
-    const scale = screen.getDisplayMatching(window.getBounds()).scaleFactor;
-    platform.setHoverInputHeight(state.surface === 'settings' || state.surface === 'setup'
-      ? Math.ceil(window.getBounds().height * scale) : state.surface === 'input' ? Math.ceil(composerHeight * scale) : 0);
-  }
-  if (capturing || !state.visible || !readyToShow) {
-    const hiding = hidePanel(!capturing && !state.visible);
-    if (hiding) return hiding;
-  } else if (plasma) {
-    const panel = window;
-    const restoreSize = () => {
-      if (linuxPreferredPanelBounds && isNormalPlasmaPanel(panel)) {
-        const preferred = clampBounds(linuxPreferredPanelBounds);
-        if (!sameSize(preferred, panel.getBounds())) constrainLinuxPanelSize(panel, preferred);
-      }
-    };
-    if (!panel.isVisible()) {
-      restoreSize();
-      // KWin can deliver the map configure after show() returns.
-      const mapping = waitForLinuxPanelPaint(panel);
-      plasmaPanelMapping = mapping;
-      panel.show();
-      void mapping.then(() => {
-        if (plasmaPanelMapping !== mapping) return;
-        plasmaPanelMapping = null;
-        if (!closing && !panel.isDestroyed() && panel.isVisible() && isPanel(surface)) restoreSize();
-      });
-    } else if (surfaceChanged) {
-      restoreSize();
-    }
-  } else if (linux) {
-    if (!window.isVisible()) {
-      // Hyprland can initially configure a remapped window at its old normal bounds.
-      const remapBounds = window.isMaximized() ? window.getNormalBounds() : null;
-      const restorePlacement = linuxPanelLayout?.restorePlacement ?? null;
-      linuxPanelLayout = { placement: null, hiddenPlacement: null, hideCheck: null, transition: null, restorePlacement,
-        remapBounds, mappedSize: null, mapGeometry: null, resizeCheck: null };
-      void refreshLinuxPanelLayout(window, linuxPanelLayout);
-      window.show();
-      // Sample the compositor's map rule before paint or an interactive resize can change the size.
-      linuxPanelLayout.mapGeometry = readLinuxMapGeometry(window, linuxPanelLayout);
-      window.webContents.invalidate();
-    } else if (linuxPanelLayout) {
-      linuxPanelLayout.hideCheck = null;
-      if (linuxPanelNeedsResize) void refreshLinuxPanelLayout(window, linuxPanelLayout);
-    }
-  } else if (!window.isVisible()) {
-    if (state.surface === 'input' || state.surface === 'settings' || state.surface === 'setup') window.show();
-    else window.showInactive();
-  }
-  if (!capturing) measurePanel(state);
+  return hiding;
 }
 function trustedUrl(url: string): boolean {
   const development = process.env.ELECTRON_RENDERER_URL;
@@ -536,7 +204,7 @@ function bindIpc(): void {
         return copyDiagnosticDetails(report);
       }
       if (command.type !== 'copyLinuxCommand') return controller!.command(command);
-      if (!linux || surface !== 'settings' || !activeWindow()?.isFocused()) throw new Error('Linux Settings is not focused.');
+      if (!linux || panelWindow!.surface !== 'settings' || !activeWindow()?.isFocused()) throw new Error('Linux Settings is not focused.');
       return clipboard.writeText(linuxCommand(command.action)).then(() => 'copied');
     },
     getSettingsDraft: () => controller!.getSettingsDraft(),
@@ -570,18 +238,10 @@ async function boot(): Promise<void> {
   const area = screen.getPrimaryDisplay().workArea;
   window = createWindow({ width: 420, height: 180, x: area.x + Math.max(12, area.width - 500), y: area.y + Math.max(12, area.height - 240),
     resizable: true, minWidth: linux ? 340 : 180, minHeight: linux ? 140 : 80 });
-  window.on('hide', () => { if (!closing && window) platform?.cancelPanelInteraction(window.getNativeWindowHandle()); });
   lastCaptureProtection = preview ? 'Failed' : platform.protectWindow(window.getNativeWindowHandle());
   const savedSize = await store.loadWindowSize();
   if (closing) return;
-  if (savedSize) {
-    manualPanelSize = true;
-    const scale = savedSize.logical ? 1 : screen.getDisplayMatching(window.getBounds()).scaleFactor;
-    const bounds = clampBounds({ ...window.getBounds(), width: Math.round(savedSize.Width / scale), height: Math.round(savedSize.Height / scale) });
-    window.setBounds(bounds);
-    if (linux) linuxPreferredPanelBounds = bounds;
-  }
-  panelBounds = window.getBounds();
+  panelWindow = startPanelWindow(window, platform, store, savedSize);
   const config = loadPipelineConfiguration(preview || captureTest ? {} : undefined);
   controller = new ApplicationController({ platform, store, pipeline: createPipelineRunner({ transport: platform, cropper: platform }),
     diagnostics, configuration: settings => withSavedSettings(config, settings), defaultPipelineMode: config.mode,
@@ -595,10 +255,7 @@ async function boot(): Promise<void> {
       },
       isFocused: () => activeWindow()?.isFocused() ?? false,
       inputAction: (submitScreenshot) => { window?.webContents.send('sc:input-action', submitScreenshot); },
-      inputHeight: (height) => {
-        composerHeight = height;
-        if (window) platform?.setHoverInputHeight(Math.ceil(height * screen.getDisplayMatching(window.getBounds()).scaleFactor));
-      } } });
+      inputHeight: (height) => { panelWindow!.setComposerHeight(height); } } });
   updates = new ApplicationUpdates({
     client: !linux && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_DIR && !preview && !captureTest ? electronUpdater.autoUpdater : null,
     version, diagnostics, publish: state => controller?.setUpdateState(state), canInstall: () => controller?.canInstallUpdate() ?? false
@@ -611,104 +268,6 @@ async function boot(): Promise<void> {
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     window.webContents.session.setPermissionCheckHandler(() => false);
   }
-  const rememberSize = (bounds: Electron.Rectangle) => {
-    manualPanelSize = true;
-    if (linux) linuxPreferredPanelBounds = bounds;
-    // Wayland reports the global position as zero, so display matching cannot select the panel's scale.
-    const scale = plasma ? 1 : screen.getDisplayMatching(bounds).scaleFactor;
-    const size: PanelSize = { Width: Math.round(bounds.width * scale), Height: Math.round(bounds.height * scale) };
-    const write = store.saveWindowSize(size);
-    panelSizeWrite = write;
-    const clear = () => { if (panelSizeWrite === write) panelSizeWrite = null; };
-    void write.then(clear, clear);
-  };
-  let resizeOrder = 0;
-  let savedResizeOrder = 0;
-  const checkLinuxResize = (panel: BrowserWindow, layout: LinuxPanelLayout, bounds: Electron.Rectangle) => {
-    const { remapBounds, resizeCheck: previousCheck, transition, restorePlacement } = layout;
-    const atRemapBounds = remapBounds && sameSize(bounds, remapBounds) && bounds.x === remapBounds.x && bounds.y === remapBounds.y;
-    if (atRemapBounds && !previousCheck) {
-      layout.remapBounds = null;
-      return;
-    }
-    const order = ++resizeOrder;
-    const title = panel.getTitle();
-    const check = (async () => {
-      // Start each snapshot while its resize is still visible. Apply placement in observation order for this mapping.
-      let geometry = await readHyprlandPanelGeometry(title);
-      if (!geometry && order === resizeOrder && !closing && linuxPanelLayout === layout && panel.isVisible()) {
-        geometry = await readHyprlandPanelGeometry(title);
-      }
-      await previousCheck;
-      // The old normal bounds can be a real resize after an earlier resize on this mapping.
-      if (atRemapBounds && layout.remapBounds === remapBounds) {
-        layout.remapBounds = null;
-        return;
-      }
-      const mapped = await layout.mapGeometry;
-      if (!geometry || (closing && !waitingForPanelSize) || panel.isDestroyed()) return;
-      const current = !closing && panel.isVisible() && isPanel(surface) ? linuxPanelLayout : null;
-      const previousPlacement = layout.placement;
-      layout.placement = geometry.placement;
-      if (geometry.placement !== 'floating') {
-        if (current === layout) measuredContent = '';
-        return;
-      }
-      if (restorePlacement === 'tiled') return;
-      // Ignore the size applied on map. A distinct native resize can precede the first paint.
-      const mappedSize = layout.mappedSize ?? (mapped?.placement === 'floating' ? mapped : null);
-      if (mappedSize && sameSize(bounds, mappedSize)) return;
-      if (transition && !previousPlacement && !mapped && !mappedSize) return;
-      if (previousPlacement && previousPlacement !== 'floating') {
-        // The first floating configure belongs to the mode change. Later resizes have their own snapshots.
-        if (current === layout && restorePlacement !== 'floating') void refreshLinuxPanelLayout(panel, layout);
-        return;
-      }
-      if (order <= savedResizeOrder || !sameSize(bounds, geometry)) return;
-      layout.remapBounds = null;
-      layout.mappedSize = null;
-      layout.mapGeometry = null;
-      savedResizeOrder = order;
-      rememberSize(bounds);
-      if (current === layout && transition && layout.transition === transition && sameSize(bounds, panel.getBounds())) {
-        transition.abort();
-        layout.transition = null;
-        layout.restorePlacement = null;
-      }
-      if (current && current !== layout && !current.transition) void refreshLinuxPanelLayout(panel, current);
-    })().catch(() => { /* A failed observation keeps the last confirmed size. */ });
-    layout.resizeCheck = check;
-    pendingLinuxResizes.add(check);
-    void check.then(() => {
-      pendingLinuxResizes.delete(check);
-      if (layout.resizeCheck === check) layout.resizeCheck = null;
-    });
-  };
-  if (linux) window.on('maximize', () => {
-    // On Wayland, Electron enters its maximized state with the first mapped configure,
-    // even on a floating panel. Its bounds belong to that configure, before a later resize.
-    const layout = linuxPanelLayout;
-    if (window && layout?.mapGeometry && layout.transition) layout.mappedSize ??= window.getBounds();
-  });
-  window.on('resize', () => {
-    if (closing || !window || applyingWindowGeometry || !isPanel(surface)) return;
-    const previous = panelBounds;
-    const bounds = window.getBounds();
-    if (previous && sameSize(bounds, previous)) {
-      if (!linux) panelBounds = bounds;
-      return;
-    }
-    panelBounds = bounds;
-    if (plasma) {
-      if (window.isVisible() && !plasmaPanelMapping && !releaseLinuxPanelSize && isNormalPlasmaPanel(window) &&
-          (!linuxPreferredPanelBounds || !sameSize(bounds, linuxPreferredPanelBounds))) rememberSize(bounds);
-      return;
-    }
-    if (!linux) { rememberSize(bounds); return; }
-    const layout = linuxPanelLayout;
-    if (!layout || !window.isVisible() || releaseLinuxPanelSize) return;
-    checkLinuxResize(window, layout, bounds);
-  });
   try {
     tray = new Tray(trayImage(false)); tray.setToolTip('SC');
     tray.setContextMenu(Menu.buildFromTemplate([
