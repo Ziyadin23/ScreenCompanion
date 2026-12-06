@@ -22,7 +22,7 @@ Owner: [issue #230](https://github.com/Ziyadin23/ScreenCompanion/issues/230), as
 
 - [x] 4.1 Run `npm run verify`, `npm run check:docs` and `git diff --check`. Record the commands, exit statuses and test counts.
 - [x] 4.2 Get an independent review of the final diff against issue #230 and the coding standards. Fix blocking findings.
-- [ ] 4.3 Open the PR, linked to issue #230 and this plan.
+- [x] 4.3 Open the PR, linked to issue #230 and this plan: [PR #231](https://github.com/Ziyadin23/ScreenCompanion/pull/231).
 - [ ] 4.4 Run the Windows Electron UI tests (`npm run test:ui`) in the Windows VM and the Plasma and Hyprland panel checks in an isolated headless compositor. These checks need the shared private lab. Inspect its ownership first.
 - [ ] 4.5 Complete the [local beta handoff](../../PUBLISHING.md#local-beta-handoff) after 4.4 passes.
 - [ ] 4.6 Close the plan by the [closing steps](../../DEVELOPMENT.md#closing-a-plan).
