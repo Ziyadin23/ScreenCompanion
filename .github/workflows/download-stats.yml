@@ -1,0 +1,59 @@
+name: Download stats
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/scripts/download-stats.mjs
+      - .github/scripts/download-stats.test.mjs
+      - .github/workflows/download-stats.yml
+permissions:
+  contents: read
+concurrency:
+  group: download-stats-${{ github.event_name }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: node --test .github/scripts/download-stats.test.mjs
+  update:
+    # Writes downloads.json (README badge) and history.csv to the stats branch.
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Open the stats branch
+        run: |
+          if git fetch --depth=1 origin stats; then
+            git worktree add -B stats stats-data FETCH_HEAD
+          else
+            git worktree add --orphan -b stats stats-data
+          fi
+      - name: Count app downloads
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/download-stats.mjs stats-data
+      - name: Save the counts
+        working-directory: stats-data
+        run: |
+          git add downloads.json history.csv
+          if git diff --cached --quiet; then
+            echo "No change."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet -m "chore(stats): update app download count"
+          git push origin stats

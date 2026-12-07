@@ -2,7 +2,7 @@
 
 # SC
 
-[![Desktop checks](https://github.com/Ziyadin23/ScreenCompanion/actions/workflows/desktop.yml/badge.svg)](https://github.com/Ziyadin23/ScreenCompanion/actions/workflows/desktop.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![good first issue](https://img.shields.io/github/issues/Ziyadin23/ScreenCompanion/good%20first%20issue?label=good%20first%20issue)](https://github.com/Ziyadin23/ScreenCompanion/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+[![Desktop checks](https://github.com/Ziyadin23/ScreenCompanion/actions/workflows/desktop.yml/badge.svg)](https://github.com/Ziyadin23/ScreenCompanion/actions/workflows/desktop.yml) [![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FZiyadin23%2FScreenCompanion%2Fstats%2Fdownloads.json)](https://github.com/Ziyadin23/ScreenCompanion/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![good first issue](https://img.shields.io/github/issues/Ziyadin23/ScreenCompanion/good%20first%20issue?label=good%20first%20issue)](https://github.com/Ziyadin23/ScreenCompanion/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 
 SC answers on-screen and typed questions in a compact desktop panel. Select and
 copy an answer, keep it visible while you work, and open question input when you
