@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: download-stats-${{ github.event_name }}
+  group: download-stats-${{ github.event_name == 'pull_request' && github.ref || 'update' }}
   cancel-in-progress: false
 jobs:
   test:
