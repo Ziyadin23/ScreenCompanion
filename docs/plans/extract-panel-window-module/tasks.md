@@ -70,3 +70,12 @@ Owner: [issue #230](https://github.com/Ziyadin23/ScreenCompanion/issues/230), as
 - From the worktree root on the final tree: `npm run verify` exit 0 (44 test files, 1,894 passed, 1 skipped); `npm run check:docs` exit 0 (166 files, 858 links); `git diff --check` exit 0.
 - `panel-resize.test.ts`, `controller.test.ts` and `controller.ts` have no diff.
 - Open: 4.3 PR, 4.4 Windows VM and Plasma/Hyprland GUI checks, 4.5 local beta handoff, 4.6 plan closure. Owner: issue #230. Next action: open the PR, then run 4.4 after inspecting the shared private lab ownership.
+
+## Platform checkpoint and merge decision — 2026-12-07
+
+- Candidate: 0.5.0-beta.25 at `40b852d`.
+- Linux (task 4.4, Linux half): done. `npm --prefix desktop run verify` exit 0 (44 files, 1,894 passed, 1 skipped). KDE Plasma panel checks on the installed RPM in an isolated KWin session passed 8 of 8, and 7 of 7 at scale 2, identical to base `e2e689f`. DNF install and upgrade from beta.24 passed, and a beta.24 profile kept its settings and panel size. The documented Hyprland suite fails the same 22 of 30 scenarios on base and candidate; the cause is an out-of-date baseline from beta.20, tracked in [issue #232](https://github.com/Ziyadin23/ScreenCompanion/issues/232). A copy with an updated starting size passed 31 of 31 on both revisions.
+- Local beta handoff (task 4.5): partial. The verified `SC-v0.5.0-beta.25-x86_64.rpm` is in the transfer folder. The four Windows files are not built.
+- Windows (task 4.4, Windows half): not run. The guest sign-in input was not available to the operator. The operator stopped before starting the VM and restored and released the lab.
+- Decision: the user reviewed the state and asked to review and merge PR #231 before the Windows checks. The PR refers to issue #230 without closing it.
+- Open: 4.4 Windows half, 4.5 Windows files, 4.6 plan closure. Owner: issue #230. Next action: provide the guest sign-in input, then run the Windows operator on the merged source.
