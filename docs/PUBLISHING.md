@@ -2,7 +2,7 @@
 
 ## Source and release status
 
-The current source version is **0.5.0-beta.24**.
+The current source version is **0.5.0-beta.25**.
 Use the package manifest for the source version and the release table for
 public downloads. [Manifest](../desktop/package.json) · [Release status](../README.md#release-status) · [Historical beta verification](history/verification-0.5-beta-archive.md)
 

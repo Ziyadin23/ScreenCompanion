@@ -1,6 +1,6 @@
 # SC user guide
 
-This guide covers the beta.24 candidate for Fedora and Windows. The latest
+This guide covers the beta.25 candidate for Fedora and Windows. The latest
 public Windows beta is v0.5.0-beta.16. For the controls in that download,
 see the [published Windows guide](https://github.com/Ziyadin23/ScreenCompanion/blob/v0.5.0-beta.16/docs/USER_GUIDE.md)
 and [beta.16 release notes](releases/v0.5.0-beta.16.md). Earlier releases have

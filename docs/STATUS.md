@@ -1,6 +1,6 @@
 # SC project status
 
-Snapshot updated **2026-12-03 UTC**. Application source is **0.5.0-beta.24**.
+Snapshot updated **2026-12-03 UTC**. Application source is **0.5.0-beta.25**.
 This candidate targets Fedora 44 x86-64 (KDE Plasma and Hyprland on Wayland) and Windows 11 x64.
 The latest published Fedora beta is **fedora-v0.5.0-beta.23**. The latest published Windows beta is **v0.5.0-beta.16**. The latest stable release is the previous C# application **v0.4.14**.
 [Public downloads](../README.md#release-status) · [Release notes](releases) · [Source manifest](../desktop/package.json) · [Historical beta verification](history/verification-0.5-beta-archive.md)
