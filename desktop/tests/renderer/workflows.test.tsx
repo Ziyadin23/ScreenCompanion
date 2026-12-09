@@ -18,13 +18,31 @@ import userEvent from '@testing-library/user-event';
 afterEach(cleanup);
 async function openSettings() { await act(async () => window.sc.command({ type: 'settings' })); await screen.findByRole('combobox', { name: 'Answer mode' }); }
 function tab(name: string) { fireEvent.click(screen.getByRole('tab', { name })); }
+function disclosure(name: string) { return screen.getByRole('button', { name, expanded: undefined }); }
 function disclose(name: string) {
-  const summary = screen.getByText(name, { selector: 'summary' });
-  if (!summary.parentElement!.hasAttribute('open')) fireEvent.click(summary);
+  // Keyboard shortcuts are always visible; other expert sections open from a Collapsible trigger.
+  if (name === 'Keyboard shortcuts') return;
+  const trigger = disclosure(name);
+  if (trigger.getAttribute('aria-expanded') !== 'true') fireEvent.click(trigger);
 }
-function advanced() {
-  const summary = screen.getByText('Advanced model settings', { selector: 'summary' });
-  if (!summary.parentElement!.hasAttribute('open')) fireEvent.click(summary);
+function advanced() { disclose('Advanced model settings'); }
+/** jsdom has no Astryx CSS, so check the closed Collapsible state instead of computed visibility. */
+function collapsedContent(name: string) {
+  const trigger = disclosure(name);
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  return document.getElementById(trigger.getAttribute('aria-controls')!)!;
+}
+function slider(name: string) { return screen.getByRole('slider', { name }); }
+function sliderValue(name: string) { return slider(name).getAttribute('aria-valuenow'); }
+function setSlider(name: string, target: number) {
+  const thumb = slider(name);
+  const current = Number(thumb.getAttribute('aria-valuenow'));
+  const key = target > current ? 'ArrowRight' : 'ArrowLeft';
+  for (let step = 0; step < Math.abs(target - current); step++) fireEvent.keyDown(slider(name), { key });
+}
+function checkedRadio(name: string) {
+  const group = screen.getByRole('radiogroup', { name });
+  return within(group).getAllByRole('radio').find(radio => radio.getAttribute('aria-checked') === 'true')?.textContent ?? '';
 }
 async function renderController(production: ReturnType<typeof controllerFixture>) {
   const driver = fixture();
@@ -81,7 +99,7 @@ describe('diagnostic copy', () => {
     expect((await screen.findByText('Try again.')).closest('[role="status"]')).toBeTruthy();
     driver.api.command.mockResolvedValue('copied');
     await user.keyboard('{Enter}');
-    expect(await screen.findByText('Copied.')).toBeTruthy();
+    expect(await screen.findByText('Diagnostic details copied.')).toBeTruthy();
     expect(driver.api.command).toHaveBeenLastCalledWith({ type: 'copyDiagnostic', surface: 'settings', reportId: failure.reportId });
     expect(document.activeElement).toBe(button);
     expect(screen.getByRole('combobox', { name: 'Answer mode' }).textContent).toBe('Brief');
@@ -103,7 +121,7 @@ describe('diagnostic copy', () => {
       await user.keyboard('{Enter}');
       await screen.findByText('Try again.');
       await user.keyboard(' ');
-      await screen.findByText('Copied.');
+      await screen.findByText('Diagnostic details copied.');
       expect(document.activeElement).toBe(button);
       const copy = { type: 'copyDiagnostic', surface: 'startup', reportId: report.reportId };
       expect(api.command.mock.calls).toEqual([[copy], [copy]]);
@@ -162,7 +180,7 @@ describe('durable model pipeline choices', () => {
       await openSettingsFromPanel();
       tab('Models & API'); advanced();
       enterModel('Answer model', selected.AnswerModel);
-      expect(screen.getByRole('combobox', { name: 'Request pipeline' }).textContent).toBe('Thorough');
+      expect(checkedRadio('Request pipeline')).toBe('Thorough');
     }
 
     await selectModel();
@@ -181,7 +199,7 @@ describe('durable model pipeline choices', () => {
     await act(async () => { write.resolve(); await driver.api.saveSettings.mock.results[0]!.value; });
     expect(production.save.mock.calls[0]![0]).toMatchObject({ Models: selected, PipelineMode: 'Direct' });
     expect(production.controller.getState()).toMatchObject({ surface: 'settings', settingsDirty: true });
-    const displayed = screen.getByRole('combobox', { name: 'Request pipeline' }).textContent;
+    const displayed = checkedRadio('Request pipeline');
     fireEvent.click(screen.getByTestId('settings-save'));
     await screen.findByTestId('answer-text');
     const saved = production.save.mock.calls[1]![0];
@@ -195,8 +213,8 @@ describe('durable model pipeline choices', () => {
     const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Models & API'); advanced();
     const selectModel = (model: string) => { const input = screen.getByRole('combobox', { name: 'Answer model' }); fireEvent.change(input, { target: { value: model } }); fireEvent.blur(input); };
     choose('Request pipeline', 'Direct screenshot');
-    selectModel('another-vision-model'); expect(screen.getByRole('combobox', { name: 'Request pipeline' }).textContent).toBe('Thorough');
-    selectModel('gpt-6-luna'); expect(screen.getByRole('combobox', { name: 'Request pipeline' }).textContent).toBe('Direct screenshot');
+    selectModel('another-vision-model'); expect(checkedRadio('Request pipeline')).toBe('Thorough');
+    selectModel('gpt-6-luna'); expect(checkedRadio('Request pipeline')).toBe('Direct screenshot');
     selectModel('another-vision-model'); choose('Request pipeline', 'Thorough');
     fireEvent.click(screen.getByTestId('settings-save')); await screen.findByTestId('answer-text');
     expect(driver.saved[0]?.pipelineUpdates).toEqual(expect.arrayContaining([
@@ -204,22 +222,22 @@ describe('durable model pipeline choices', () => {
       { Provider: 'OpenAI', AnswerModel: 'another-vision-model', PipelineMode: 'Thorough' }
     ]));
     await openSettings(); tab('Models & API'); advanced(); selectModel('gpt-6-luna');
-    expect(screen.getByRole('combobox', { name: 'Request pipeline' }).textContent).toBe('Direct screenshot');
+    expect(checkedRadio('Request pipeline')).toBe('Direct screenshot');
     choose('Request pipeline', 'Thorough'); fireEvent.click(screen.getByTestId('settings-back')); await screen.findByTestId('answer-text');
     await openSettings(); tab('Models & API'); advanced(); selectModel('gpt-6-luna');
-    expect(screen.getByRole('combobox', { name: 'Request pipeline' }).textContent).toBe('Direct screenshot'); expect(driver.saved).toHaveLength(1);
+    expect(checkedRadio('Request pipeline')).toBe('Direct screenshot'); expect(driver.saved).toHaveLength(1);
   });
   it('offers the same two choices on every service', async () => {
     fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Models & API'); advanced();
     for (const provider of PROVIDERS) {
       choose('API service', provider === 'Gemini' ? 'Google Gemini' : provider);
-      fireEvent.click(screen.getByRole('combobox', { name: 'Request pipeline' }));
-      expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Thorough', 'Direct screenshot']);
-      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Request pipeline' }), { key: 'Escape' });
+      expect(within(screen.getByRole('radiogroup', { name: 'Request pipeline' })).getAllByRole('radio').map(option => option.textContent)).toEqual(['Thorough', 'Direct screenshot']);
     }
   });
 });
 function choose(name: string, value: string) {
+  const group = screen.queryByRole('radiogroup', { name });
+  if (group) { fireEvent.click(within(group).getByRole('radio', { name: value })); return; }
   fireEvent.click(screen.getByRole('combobox', { name }));
   fireEvent.click(screen.getByRole('option', { name: value }));
 }
@@ -471,6 +489,37 @@ describe('answer and temporary input', () => {
     fireEvent.click(await screen.findByRole('button', { name: label as string }));
     expect(driver.api.command).toHaveBeenCalledWith(command);
   });
+  it('copies the shown answer, confirms it briefly and reports a failed copy', async () => {
+    const driver = fixture(); render(<App />);
+    await screen.findByTestId('answer-text');
+    driver.api.command.mockResolvedValueOnce('copied');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy answer' }));
+    await waitFor(() => expect(driver.api.command).toHaveBeenCalledWith({ type: 'copyAnswer' }));
+    expect(await screen.findByText('Answer copied')).toBeTruthy();
+    driver.api.command.mockRejectedValueOnce(new Error('private clipboard details'));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy answer' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('The answer could not be copied. Try again.');
+    expect(document.body.textContent).not.toContain('private clipboard details');
+  });
+  it.each([
+    ['an error', { error: { message: 'Synthetic failure', code: 'ANSWER-NETWORK', reportId: '0123456789ab', hint: 'Check connection', logSaved: true } }],
+    ['the capture test', { surface: 'captureTest' }],
+    ['no answer', { answer: '' }]
+  ] as [string, Partial<AppState>][])('disables Copy answer while the panel shows %s', async (_name, state) => {
+    fixture(state); render(<App />);
+    await screen.findByTestId('answer-text');
+    expect(screen.getByRole('button', { name: 'Copy answer' }).matches(':disabled')).toBe(true);
+  });
+  it('shows a working line only while busy and shortcut keys when there is no answer', async () => {
+    const driver = fixture({ answer: '' }); const { container } = render(<App />);
+    const answer = await screen.findByTestId('answer-text');
+    expect(answer.textContent).toBe('Press Ctrl+Alt+Space to capture your screen, or Ctrl+Enter to ask a question.');
+    expect(answer.querySelectorAll('kbd')).toHaveLength(5);
+    expect(container.querySelector('.panel-progress')).toBeNull();
+    await act(async () => driver.emit({ busy: true }));
+    expect(container.querySelector('.panel-progress')?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByText('Working…')).toBeTruthy();
+  });
   it('keeps controls keyboard reachable, reports action failure safely and blocks requests while busy', async () => {
     const driver = fixture(); const user = userEvent.setup(); render(<App />);
     await screen.findByTestId('answer-text'); await user.tab();
@@ -540,7 +589,7 @@ describe('answer and temporary input', () => {
     const answer = await screen.findByTestId('answer-text');
     expect(answer.textContent).toBe('<img src=x onerror=alert(1)>\n<script>throw 1</script>\n  code & text');
     expect(container.querySelector('img,script')).toBeNull();
-    expect(screen.getAllByRole('button')).toHaveLength(5);
+    expect(screen.getAllByRole('button')).toHaveLength(6);
     expect(screen.queryByRole('textbox')).toBeNull();
   });
   it('retains the last answer while busy, disables input, and submits once with Enter/Send', async () => {
@@ -628,7 +677,7 @@ describe('production Settings save overlap', () => {
     expect(screen.getByLabelText(`Service API key for ${first}`) === field).toBe(true);
 
     if (action === 'select a service') {
-      await user.click(screen.getByRole('checkbox', { name: 'Show API key' }));
+      await user.click(screen.getByRole('switch', { name: 'Show API key' }));
       expect(field.type).toBe('text');
       expect(field.value).toBe('draft-one');
       choose('API service', second);
@@ -754,8 +803,7 @@ describe('production Settings save overlap', () => {
     const driver = await renderController(production);
     await openSettingsFromPanel();
     tab('Panel');
-    const size = () => screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Answer text size' });
-    fireEvent.change(size(), { target: { value: '24' } });
+    setSlider('Answer text size', 24);
     const write = production.delaySave();
     fireEvent.click(screen.getByTestId('settings-save'));
     await write.started;
@@ -763,26 +811,24 @@ describe('production Settings save overlap', () => {
     await screen.findByRole('textbox', { name: 'Question' });
     await openSettingsFromPanel();
     tab('Panel');
-    fireEvent.change(size(), { target: { value: '18' } });
+    setSlider('Answer text size', 18);
     await act(async () => { write.resolve(); await driver.api.saveSettings.mock.results[0]!.value; });
     expect(production.save.mock.calls[0]![0].Appearance.TextSizePoints).toBe(24);
     fireEvent.click(screen.getByRole('button', { name: 'Restore appearance' }));
-    expect(size().value).toBe(String(DEFAULT_APPEARANCE.TextSizePoints));
+    expect(sliderValue('Answer text size')).toBe(String(DEFAULT_APPEARANCE.TextSizePoints));
     fireEvent.click(screen.getByTestId('settings-save'));
     await screen.findByTestId('answer-text');
     expect(production.save.mock.calls[1]![0].Appearance).toEqual(DEFAULT_APPEARANCE);
   });
 
-  it('rejects a fractional Text size with a field error instead of a generic Save failure', async () => {
-    const production = controllerFixture();
+  it('rejects a stored fractional Text size with a field error instead of a generic Save failure', async () => {
+    const production = controllerFixture({ ...defaultSettings('synthetic-key'), Appearance: { ...DEFAULT_APPEARANCE, TextSizePoints: 12.5 } });
     await renderController(production);
     await openSettingsFromPanel();
-    tab('Panel');
-    const size = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Answer text size' });
-    fireEvent.change(size, { target: { value: '12.5' } });
+    tab('Updates');
     fireEvent.click(screen.getByTestId('settings-save'));
     expect((await screen.findByRole('alert')).textContent).toBe('Set the text size to a whole number between 8 and 28 points.');
-    expect(size.getAttribute('aria-invalid')).toBe('true');
+    await waitFor(() => expect(document.activeElement).toBe(slider('Answer text size')));
     expect(production.save).not.toHaveBeenCalled();
   });
 
@@ -815,7 +861,7 @@ describe('production Settings save overlap', () => {
     await openSettingsFromPanel();
     expect(value('Custom instruction')).toBe(original.CustomInstruction);
     tab('Panel');
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Answer text size' }), { target: { value: '18' } });
+    setSlider('Answer text size', 18);
     await act(async () => { write.resolve(); await driver.api.saveSettings.mock.results[0]!.value; });
     expect(production.save.mock.calls[0]![0].CustomInstruction).toBe('new instruction');
     fireEvent.click(screen.getByTestId('settings-save')); await screen.findByTestId('answer-text');
@@ -975,7 +1021,7 @@ describe('production Settings save overlap', () => {
       fireEvent.click(screen.getByRole('option', { name: 'deepseek-flash' }));
     }
     tab('Panel');
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Answer text size' }), { target: { value: '16' } });
+    setSlider('Answer text size', 16);
     fireEvent.click(screen.getByTestId('settings-save'));
     expect((await screen.findByRole('alert')).textContent).toContain('Wait a moment, then try Save again');
     expect(production.save).toHaveBeenCalledOnce();
@@ -1063,7 +1109,7 @@ describe('production Settings save overlap', () => {
     await act(async () => production.controller.onAction('input'));
     await screen.findByRole('textbox', { name: 'Question' });
     await openSettingsFromPanel(); tab('Panel');
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Answer text size' }), { target: { value: '18' } });
+    setSlider('Answer text size', 18);
     await act(async () => { write.resolve(); await driver.api.saveSettings.mock.results[0]!.value; });
     expect(modelPipeline(production.save.mock.calls[0]![0].ModelPipelines, pro)).toBe('Direct');
 
@@ -1379,26 +1425,27 @@ describe('settings drafts and protected controls', () => {
   it('starts with expert controls collapsed and retains custom instructions across mode changes', async () => {
     const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings();
     expect(screen.queryByRole('textbox', { name: 'Custom instruction' })).toBeNull();
-    expect(screen.queryByRole('textbox', { name: 'Capture and answer shortcut' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Capture and answer shortcut' })).toBeTruthy();
     choose('Answer mode', 'Custom');
     fireEvent.change(screen.getByRole('textbox', { name: 'Custom instruction' }), { target: { value: 'Keep this draft.' } });
     choose('Answer mode', 'Brief'); expect(screen.queryByRole('textbox', { name: 'Custom instruction' })).toBeNull();
     choose('Answer mode', 'Custom'); expect(value('Custom instruction')).toBe('Keep this draft.');
     fireEvent.click(screen.getByRole('tab', { name: 'Panel' }));
-    expect(screen.queryByRole('slider', { name: 'Text visibility' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Text color' })).toBeNull();
+    const appearanceContent = collapsedContent('Advanced appearance');
+    expect(appearanceContent.contains(screen.getByRole('slider', { name: 'Text visibility' }))).toBe(true);
+    expect(appearanceContent.contains(screen.getByRole('button', { name: 'Text color' }))).toBe(true);
     expect(driver.saved).toHaveLength(0);
   });
-  it('reveals and focuses an invalid shortcut inside the closed editor', async () => {
+  it('focuses an invalid shortcut from another page', async () => {
     const original = fixture().getDraft();
     const driver = fixture({}, { values: { ...original.values, Capture: { Modifiers: 0, Key: 123 } } });
     render(<App />); await screen.findByTestId('answer-text'); await openSettings();
-    expect(screen.queryByRole('textbox', { name: 'Capture and answer shortcut' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Capture and answer shortcut' })).toBeTruthy();
     tab('Updates'); fireEvent.click(screen.getByTestId('settings-save'));
     const field = await screen.findByRole('textbox', { name: 'Capture and answer shortcut' });
     await waitFor(() => expect(document.activeElement).toBe(field));
     expect(field.getAttribute('aria-invalid')).toBe('true'); expect(driver.saved).toHaveLength(0);
-    fireEvent.click(screen.getByText('Keyboard shortcuts', { selector: 'summary' }));
+    fireEvent.blur(field);
     expect(driver.api.command).toHaveBeenLastCalledWith({ type: 'recordShortcut', recording: false, session: driver.getState().settingsSession, focusRevision: driver.getState().settingsFocusRevision });
   });
   it('adapts keyboard navigation to a narrow horizontal tab list', async () => {
@@ -1426,11 +1473,11 @@ describe('settings drafts and protected controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Text color' }));
     await waitFor(() => expect(screen.getByTestId('settings-save').matches(':disabled, [aria-disabled="true"]')).toBe(false));
     tab('Models & API');
-    expect(screen.getByText('Advanced model settings', { selector: 'summary' }).parentElement!.hasAttribute('open')).toBe(false);
-    expect(screen.queryByRole('combobox', { name: 'Answer model' })).toBeNull();
+    expect(disclosure('Advanced model settings').getAttribute('aria-expanded')).toBe('false');
+    expect(collapsedContent('Advanced model settings').contains(screen.getByRole('combobox', { name: 'Answer model' }))).toBe(true);
     expect(screen.getByTestId('service-key')).toBeTruthy();
     advanced(); choose('API service', 'OpenAI');
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Show API key' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Show API key' }));
     tab('Updates'); tab('Commands');
     expect(driver.api.command.mock.calls.filter(([command]) => command.type === 'settingsDraftChanged')).toEqual([]);
     expect(driver.getState().settingsDirty).toBe(false); expect(screen.queryByText('Unsaved changes')).toBeNull();
@@ -1570,30 +1617,30 @@ describe('settings drafts and protected controls', () => {
     fireEvent.change(instruction, { target: { value: 'Use short answers.' } }); expect(screen.queryByRole('alert')).toBeNull();
     tab('Models & API'); choose('API service', 'Groq'); tab('Commands'); fireEvent.click(screen.getByTestId('settings-save'));
     const key = await screen.findByTestId('service-key'); await waitFor(() => expect(document.activeElement).toBe(key));
-    expect(key.getAttribute('aria-invalid')).toBe('true'); expect(screen.queryByRole('combobox', { name: 'Answer model' })).toBeNull();
+    expect(key.getAttribute('aria-invalid')).toBe('true'); collapsedContent('Advanced model settings');
   });
   it('opens advanced models on validation and focuses the editable ID without losing drafts', async () => {
     const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Models & API');
     advanced(); const model = screen.getByRole('combobox', { name: 'Answer model' });
     fireEvent.change(model, { target: { value: 'not a model' } }); fireEvent.blur(model);
-    fireEvent.click(screen.getByText('Advanced model settings', { selector: 'summary' }));
+    fireEvent.click(disclosure('Advanced model settings'));
     tab('Panel'); disclose('Advanced appearance'); fireEvent.click(screen.getByTestId('settings-save'));
     const invalid = await screen.findByRole('combobox', { name: 'Answer model' });
     await waitFor(() => expect(document.activeElement).toBe(invalid));
     expect(invalid.getAttribute('aria-invalid')).toBe('true'); expect((invalid as HTMLInputElement).value).toBe('not a model');
-    expect(screen.getByText('Advanced model settings', { selector: 'summary' }).parentElement!.hasAttribute('open')).toBe(true);
+    expect(disclosure('Advanced model settings').getAttribute('aria-expanded')).toBe('true');
     expect(driver.saved).toHaveLength(0);
   });
   it('discards the previous draft when Back and reopen updates arrive in the same render batch', async () => {
     const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Panel'); disclose('Advanced appearance');
-    fireEvent.change(screen.getByRole('slider', { name: 'Text visibility' }), { target: { value: '25' } });
+    setSlider('Text visibility', 25);
     await act(async () => {
       await driver.api.discardSettings(driver.getState().settingsSession);
       await driver.api.command({ type: 'settings' });
     });
     await waitFor(() => expect(driver.api.getSettingsDraft).toHaveBeenCalledTimes(2));
     tab('Panel'); disclose('Advanced appearance');
-    expect((screen.getByRole('slider', { name: 'Text visibility' }) as HTMLInputElement).value).toBe('100');
+    expect(sliderValue('Text visibility')).toBe('100');
     expect(driver.saved).toHaveLength(0);
   });
   it('keeps a newer draft dirty after the previous Settings Save returns', async () => {
@@ -1633,9 +1680,9 @@ describe('settings drafts and protected controls', () => {
   });
   it('previews independent opacity and palettes, discards Back, applies Save, and restores defaults', async () => {
     const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Panel'); disclose('Advanced appearance');
-    fireEvent.change(screen.getByRole('slider', { name: 'Background transparency' }), { target: { value: '50' } });
-    fireEvent.change(screen.getByRole('slider', { name: 'Text visibility' }), { target: { value: '25' } });
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Answer text size' }), { target: { value: '20' } });
+    setSlider('Background transparency', 50);
+    setSlider('Text visibility', 25);
+    setSlider('Answer text size', 20);
     choose('Panel color theme', 'Light');
     const preview = screen.getByTestId('appearance-preview');
     expect(preview.style.backgroundColor).toContain('243, 245, 248'); expect(preview.style.backgroundColor).toContain('0.502');
@@ -1644,7 +1691,7 @@ describe('settings drafts and protected controls', () => {
     expect(driver.getState().appearance).toEqual(DEFAULT_APPEARANCE);
     fireEvent.click(screen.getByTestId('settings-back')); await screen.findByTestId('answer-text');
     expect(driver.saved).toHaveLength(0);
-    await openSettings(); tab('Panel'); disclose('Advanced appearance'); expect((screen.getByRole('slider', { name: 'Text visibility' }) as HTMLInputElement).value).toBe('100');
+    await openSettings(); tab('Panel'); disclose('Advanced appearance'); expect(sliderValue('Text visibility')).toBe('100');
     choose('Panel color theme', 'Forest'); fireEvent.click(screen.getByTestId('settings-save'));
     await screen.findByTestId('answer-text'); expect(driver.saved[0]?.values.Appearance.BackgroundColor).toBe('#14251F');
     expect(screen.getByTestId('answer-panel').style.backgroundColor).toContain('0.902');
@@ -1652,13 +1699,13 @@ describe('settings drafts and protected controls', () => {
     fireEvent.click(screen.getByTestId('settings-save')); await screen.findByTestId('answer-text');
     expect(driver.saved[1]?.values.Appearance).toEqual(DEFAULT_APPEARANCE);
   });
-  it('accepts a two-digit Text size typed one keystroke at a time and saves it', async () => {
+  it('changes Text size from the keyboard one point at a time and saves it', async () => {
     const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Panel');
     const user = userEvent.setup();
-    const size = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Answer text size' });
-    await user.clear(size);
-    await user.type(size, '14');
-    expect(size.value).toBe('14');
+    slider('Answer text size').focus();
+    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+    expect(sliderValue('Answer text size')).toBe('14');
+    expect(slider('Answer text size').getAttribute('aria-valuetext')).toBe('14 pt');
     fireEvent.click(screen.getByTestId('settings-save'));
     await screen.findByTestId('answer-text');
     expect(driver.saved[0]?.values.Appearance.TextSizePoints).toBe(14);
@@ -1695,7 +1742,7 @@ describe('settings drafts and protected controls', () => {
     choose('API service', 'DeepSeek');
     expect((screen.getByRole('combobox', { name: 'Answer model' }) as HTMLInputElement).value).toBe('deepseek-custom');
     expect((screen.getByTestId('service-key') as HTMLInputElement).value).toBe('synthetic-deepseek-replacement');
-    expect(screen.getByRole('combobox', { name: 'Request pipeline' }).textContent).toContain('Direct');
+    expect(checkedRadio('Request pipeline')).toContain('Direct');
     expect((screen.getByRole('combobox', { name: 'Screen-reading model' }) as HTMLInputElement).disabled).toBe(true);
     fireEvent.click(screen.getByTestId('settings-save')); await screen.findByTestId('answer-text');
     expect(driver.saved[0]?.keyUpdates).toEqual({ DeepSeek: 'synthetic-deepseek-replacement', Groq: 'synthetic-groq-replacement' });
@@ -1757,8 +1804,7 @@ describe('settings drafts and protected controls', () => {
   it('offers Direct across providers and rejects Pro vision/direct while allowing Pro text answering', async () => {
     const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Models & API');
     advanced();
-    fireEvent.click(screen.getByRole('combobox', { name: 'Request pipeline' })); expect(screen.getAllByRole('option')).toHaveLength(2);
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Request pipeline' }), { key: 'Escape' });
+    expect(within(screen.getByRole('radiogroup', { name: 'Request pipeline' })).getAllByRole('radio')).toHaveLength(2);
     choose('API service', 'DeepSeek'); fireEvent.change(screen.getByTestId('service-key'), { target: { value: 'synthetic-key' } });
     fireEvent.change(screen.getByRole('combobox', { name: 'Answer model' }), { target: { value: 'deepseek-v4-pro' } });
     fireEvent.blur(screen.getByRole('combobox', { name: 'Answer model' })); choose('Request pipeline', 'Direct screenshot');
@@ -1798,12 +1844,13 @@ describe('settings drafts and protected controls', () => {
       exit: { Modifiers: 3, Key: 69 }, input: { Modifiers: 0, Key: 90 }
     };
     fixture({ shortcuts }); render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Commands');
-    const help = screen.getByText(/Recording\/stream exclusion is best effort/).textContent!;
-    expect(help.split('\n').slice(0, 6)).toEqual([
+    const rows = within(screen.getByRole('list', { name: 'Global shortcuts' })).getAllByRole('listitem');
+    expect(rows.map(row => `${row.querySelector('.key-caps')!.textContent} — ${row.querySelector('.command-action')!.textContent!.toLowerCase()}`)).toEqual([
       'Ctrl+Shift+Q — capture and answer', 'Alt+W — show or hide panel',
       'Shift+F5 — capture test', 'Ctrl+R — open settings',
       'Ctrl+Alt+E — exit app', 'Z — type a question'
     ]);
+    const help = screen.getByText(/Recording\/stream exclusion is best effort/).closest('.commands-text')!.textContent!;
     for (const shortcut of ['Ctrl+Alt+Space', 'Ctrl+/', 'Ctrl+Alt+T', 'Ctrl+I', 'Ctrl+Backspace']) {
       expect(help).not.toContain(shortcut);
     }
@@ -1842,8 +1889,7 @@ describe('settings drafts and protected controls', () => {
       await user.tab();
       expect(document.activeElement).toBe(button);
       await user.keyboard('{Enter}');
-      const row = within(button.closest('li')!);
-      expect((await row.findByText('Command copied.')).closest('[role="status"]')).toBeTruthy();
+      expect((await screen.findByText('Command copied.')).closest('[role="status"]')).toBeTruthy();
       expect(document.activeElement).toBe(button);
       expect(screen.getByText('Unsaved changes')).toBeTruthy();
     }
@@ -1855,7 +1901,7 @@ describe('settings drafts and protected controls', () => {
     await user.keyboard(' ');
     await screen.findByText('Command copied.');
     tab('Answer & shortcuts'); tab('Commands');
-    expect(screen.queryByText('Command copied.')).toBeNull();
+    expect(screen.queryByText('Could not copy. Try again.')).toBeNull();
     expect(screen.getByText('Unsaved changes')).toBeTruthy();
   });
   it('shows how to assign all seven Plasma actions and keeps the commands available for keyboard copy', async () => {
@@ -1919,6 +1965,20 @@ describe('settings drafts and protected controls', () => {
     await act(async () => driver.emit({ visible: true }));
     disclose('Keyboard shortcuts'); fireEvent.click(screen.getByRole('button', { name: 'Restore shortcuts' })); expect((capture as HTMLInputElement).value).toBe('Ctrl+Alt+Space');
     tab('Commands'); expect(screen.getByText(/Recording\/stream exclusion is best effort/)).toBeTruthy();
+  });
+  it('lets Tab and Shift+Tab leave shortcut fields without recording them', async () => {
+    const driver = fixture(); const user = userEvent.setup(); render(<App />); await screen.findByTestId('answer-text'); await openSettings();
+    const capture = screen.getByRole<HTMLInputElement>('textbox', { name: 'Capture and answer shortcut' });
+    const visibility = screen.getByRole<HTMLInputElement>('textbox', { name: 'Show or hide panel shortcut' });
+    const before = capture.value;
+    await user.click(capture); expect(capture.value).toBe('Listening… press a key');
+    await user.tab();
+    expect(document.activeElement).toBe(visibility);
+    expect(capture.value).toBe(before);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(capture);
+    expect(visibility.value).not.toBe('Tab');
+    expect(driver.api.command.mock.calls.filter(([command]) => command.type === 'settingsDraftChanged')).toEqual([]);
   });
   it('records modifier-only shortcuts on release and stops recording on native window blur', async () => {
     const driver = fixture(); render(<App />); await screen.findByTestId('answer-text'); await openSettings();

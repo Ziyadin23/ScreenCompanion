@@ -87,6 +87,11 @@ export class ApplicationController {
     if (this.state.platform === 'linux' && deps.linuxDesktop) this.state.linuxDesktop = deps.linuxDesktop;
   }
   getState(): AppState { return structuredClone(this.state); }
+  /** The answer the panel shows now, or null while it shows an error, the capture test or nothing. */
+  copyableAnswer(): string | null {
+    const { visible, surface, answer, error } = this.state;
+    return visible && (surface === 'answer' || surface === 'input') && !error && answer.trim() ? answer : null;
+  }
   setUpdateState(state: UpdateState): void { this.state.updates = { ...state }; this.publish(); }
   canInstallUpdate(): boolean {
     return this.state.ready && !this.exiting && !this.state.busy && this.settingsActions === 0 && !this.state.settingsDirty && !this.recording &&

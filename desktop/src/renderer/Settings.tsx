@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { VStack, HStack } from '@astryxdesign/core/Layout';
 import { Text, Heading } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { TextArea } from '@astryxdesign/core/TextArea';
-import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { Switch } from '@astryxdesign/core/Switch';
 import { Button } from '@astryxdesign/core/Button';
+import { Slider } from '@astryxdesign/core/Slider';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Collapsible } from '@astryxdesign/core/Collapsible';
+import { useAnimatedLayout } from '@astryxdesign/core/hooks';
+import { ToastHost, useToast } from './Toast';
 import type { AppState, AppearanceSettings, ApiProvider, DeepSeekReasoning, DesktopAction, HotkeyBinding, ModelField, ModelSelection, PipelineMode, SettingsDraft } from '../contracts';
 import { PROVIDERS, RESPONSE_MODES } from '../contracts';
 import { DEFAULT_APPEARANCE, defaultModels, defaultSettings, PROVIDER_MODELS } from '../contracts/defaults';
@@ -14,11 +19,12 @@ import { applyPreferenceEdits, customInstructionError } from '../contracts/setti
 import { LINUX_ACTION_NAMES, LINUX_ACTIONS, LINUX_CONTROL_NOTICE, PLASMA_ACTION_LABELS, PLASMA_SHORTCUT_GUIDANCE, linuxCommand, linuxShortcutHelp } from '../contracts/linux-actions';
 import type { ShortcutBindings } from '../contracts/shortcut-display';
 import { Choice } from './Choice';
+import { KeyCaps } from './KeyCaps';
 import { Updates } from './Updates';
 import { CopyDiagnostic } from './CopyDiagnostic';
 import { Icon, type IconName } from './Icon';
 import { contrastText, PALETTES, paletteName, panelStyle } from './appearance';
-import { bindingFromEvent, commandsText, duplicateShortcut, formatShortcut, modifierForKey, sameShortcut, SHORTCUT_FIELDS, shortcutProblem } from './shortcuts';
+import { bindingFromEvent, duplicateShortcut, formatShortcut, modifierForKey, sameShortcut, SHORTCUT_FIELDS, shortcutProblem } from './shortcuts';
 import type { ShortcutField } from './shortcuts';
 import appIcon from '../../../assets/brand/sc-icon-512.png';
 
@@ -50,17 +56,45 @@ const DATA_NOTICE: Record<ApiProvider, string> = {
   DeepSeek: 'Uses stateless Responses. DeepSeek returns store: false in its API responses. Its data retention policies still apply.'
 };
 
+const PANEL_GESTURES: { action: string; keys?: string; text?: string }[] = [
+  { action: 'Scroll the answer', text: 'Mouse wheel' },
+  { action: 'Move the panel', keys: 'Alt', text: 'left drag' },
+  { action: 'Resize the panel', text: 'Drag an edge' },
+  { action: 'Send text', keys: 'Enter' },
+  { action: 'Send with screenshot from Question', keys: 'Ctrl+Enter' },
+  { action: 'Return or hide', keys: 'Esc' }
+];
+
+function WindowsCommands({ shortcuts }: { shortcuts: AppState['shortcuts'] }) {
+  return <VStack className="commands-text" gap={5}>
+    <VStack as="ul" className="command-list" aria-label="Global shortcuts">
+      {SHORTCUT_FIELDS.map(({ action, label }) => <HStack as="li" key={action} className="command-row">
+        <Text className="command-action">{label}</Text><KeyCaps binding={shortcuts[action]} />
+      </HStack>)}
+    </VStack>
+    <VStack gap={2}><Heading level={3}>In the panel</Heading>
+      <VStack as="ul" className="command-list" aria-label="Panel controls">
+        {PANEL_GESTURES.map(({ action, keys, text }) => <HStack as="li" key={action} className="command-row">
+          <Text className="command-action">{action}</Text>
+          <Text className="command-keys">{keys && <KeyCaps keys={keys} />}{keys && text ? ' + ' : ''}{text}</Text>
+        </HStack>)}
+      </VStack></VStack>
+    <p className="hint">Recording/stream exclusion is best effort. Test each recorder and inspect its saved video or received stream.</p>
+  </VStack>;
+}
+
 function LinuxCommands({ plasma }: { plasma: boolean }) {
   const latestCopy = useRef(0);
   const [notice, setNotice] = useState<{ action: DesktopAction; revision: number; message: string } | null>(null);
+  const showToast = useToast();
   async function copyCommand(action: DesktopAction) {
     const revision = ++latestCopy.current;
     let copied = false;
     try { copied = await window.sc.command({ type: 'copyLinuxCommand', action }) === 'copied'; }
     catch { /* Announce a failed copy next to the button. */ }
-    if (revision === latestCopy.current) {
-      setNotice({ action, revision, message: copied ? 'Command copied.' : 'Could not copy. Try again.' });
-    }
+    if (revision !== latestCopy.current) return;
+    setNotice(copied ? null : { action, revision, message: 'Could not copy. Try again.' });
+    if (copied) showToast({ body: 'Command copied.', uniqueID: 'copy-linux-command', autoHideDuration: 3000 });
   }
   return <>
     <VStack as="ul" className="linux-command-list" gap={4}>
@@ -90,10 +124,11 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
   const dirtyRef = useRef(false);
   const [page, setPage] = useState(initialPage);
   const body = useRef<HTMLDivElement>(null);
+  const animatedLayout = useAnimatedLayout({ containerRef: body });
   const heading = useRef<HTMLHeadingElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
+  const focusAnchor = useRef<{ element: HTMLElement; top: number } | null>(null);
   const [advanced, setAdvanced] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [narrow, setNarrow] = useState(() => window.innerWidth < 600);
   const [focusRequest, setFocusRequest] = useState<{ field: string } | null>(null);
@@ -142,6 +177,9 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
         heading.current?.focus();
         if (body.current) body.current.scrollTop = 0;
       }
+      // Keep a focused field in place when Retry's loading message above it leaves.
+      focusAnchor.current = focused instanceof HTMLElement && focused !== body.current && body.current?.contains(focused) && document.activeElement === focused
+        ? { element: focused, top: focused.getBoundingClientRect().top } : null;
       setLoadedRevision(state.settingsRevision);
       setLoadStatus('ready');
       setError('');
@@ -149,6 +187,13 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
     return () => { cancelled = true; };
   }, [loadAttempt, state.settingsSession, state.settingsRevision]);
 
+  useLayoutEffect(() => {
+    const anchor = focusAnchor.current;
+    focusAnchor.current = null;
+    if (loadStatus !== 'ready' || !anchor || !body.current || document.activeElement !== anchor.element) return;
+    // Round down: a fractional scroll would otherwise clip the top of the focus ring.
+    body.current.scrollTop = Math.floor(body.current.scrollTop + anchor.element.getBoundingClientRect().top - anchor.top);
+  }, [loadStatus]);
   useEffect(() => {
     body.current?.scrollTo?.({ top: 0 });
     if (page !== 'Models & API') setEditingKeyProvider(null);
@@ -160,7 +205,8 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
   }, []);
   useEffect(() => {
     if (!focusRequest) return;
-    const field = document.getElementById(focusRequest.field);
+    const element = document.getElementById(focusRequest.field);
+    const field = element?.getAttribute('role') === 'radiogroup' ? element.querySelector<HTMLElement>('[aria-checked="true"]') ?? element : element;
     field?.focus(); field?.scrollIntoView?.({ block: 'nearest' });
   }, [focusRequest]);
 
@@ -237,6 +283,12 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
       modifyDraft(previous => ({ ...previous, pipelineUpdates: rememberModelPipeline(previous.pipelineUpdates, models, mode) }));
     }
   }
+  /** Choosing the shown pipeline again records an explicit per-model preference, as the earlier list did. */
+  function reselectPipeline(event: { target: EventTarget }) {
+    const segment = (event.target as Element).closest?.('[role="radio"][data-value]');
+    if (blocked || segment?.getAttribute('aria-checked') !== 'true') return;
+    changePipeline(segment.getAttribute('data-value') as PipelineMode);
+  }
   function changeProvider(selected: ApiProvider) {
     setEditingKeyProvider(null);
     if (selected !== keyProvider || selected !== provider) setVisibleKeyProvider(null);
@@ -309,7 +361,6 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
       setPage(problem.page);
       if (problem.field === 'service-key') setEditingKeyProvider(problem.provider ?? provider);
       if (problem.advanced) setAdvanced(true);
-      if (problem.field.startsWith('shortcut-')) setShortcutsOpen(true);
       setError(problem.message); setInvalidField(problem.field); setFocusRequest({ field: problem.field }); return;
     }
     savingRef.current = true; setSaving(true); setError(''); setInvalidField(null);
@@ -398,7 +449,7 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
         {showRetry && <Button ref={retryButton} label="Try loading again" type="button" isLoading={loadStatus === 'retrying'} onClick={() => {
           setLoadStatus('retrying'); setLoadAttempt((value) => value + 1);
         }}>Try loading again</Button>}</VStack>}
-      {draft && <fieldset className="settings-fields" disabled={blocked}>
+      {draft && <fieldset key={page} className="settings-fields" disabled={blocked}>
         <legend className="sr-only">{page} settings</legend>
         {page === 'Answer & shortcuts' && <>
           <section className="form-section" aria-labelledby="answer-behavior-heading"><Heading level={3} id="answer-behavior-heading">Answer behavior</Heading>
@@ -411,13 +462,10 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
             onFocus={() => setInstructionFocused(true)} onBlur={() => setInstructionFocused(false)}
             isDisabled={blocked} onChange={(value) => updateResponse('CustomInstruction', value.slice(0, 2000))} />
           <small id="instruction-count">{draft.values.CustomInstruction.length}/2,000 characters</small></VStack>}</section>
-          <details className="advanced-settings" open={shortcutsOpen}>
-          <summary aria-disabled={blocked} onClick={(event) => {
-            event.preventDefault(); if (!blocked) { stopRecording(); setShortcutsOpen((value) => !value); }
-          }}>Keyboard shortcuts</summary>
-          <VStack className="advanced-content" hidden={!shortcutsOpen}>
+          <section className="form-section" aria-labelledby="shortcuts-heading"><Heading level={3} id="shortcuts-heading">Keyboard shortcuts</Heading>
+          <VStack className="advanced-content">
           {state.platform === 'linux' ? <pre className="commands-text">{linuxShortcutHelp(state.linuxDesktop)}</pre> : <>
-          <p className="hint" id="shortcut-help">Click a field, then press a key or combination. Click elsewhere to stop. Single keys may interrupt typing in other apps. Visibility and exit stay active while recording.</p>
+          <p className="hint" id="shortcut-help">Click a field, then press a key or combination. Click elsewhere or press Tab to stop. Single keys may interrupt typing in other apps. Visibility and exit stay active while recording.</p>
           <VStack className="shortcut-fields">
             {SHORTCUT_FIELDS.map(({ field, label }) => <VStack className="shortcut-row" key={field}>
               <TextInput id={`shortcut-${field}`} label={label} aria-label={`${label} shortcut`}
@@ -428,6 +476,8 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
                 onFocus={() => startRecording(field)} onClick={() => startRecording(field)} onBlur={stopRecording}
                 onKeyDown={(event) => {
                   if (recordingRef.current?.field !== field) return;
+                  // Plain Tab and Shift+Tab move focus, so keyboard users can pass through the always-visible fields.
+                  if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey) { stopRecording(); return; }
                   event.preventDefault(); event.stopPropagation();
                   const binding = bindingFromEvent(event);
                   if (modifierForKey(binding.Key)) pendingModifier.current = binding;
@@ -443,40 +493,35 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
             stopRecording(); const defaults = defaultSettings('');
             updateShortcuts(Object.fromEntries(SHORTCUT_FIELDS.map(({ field }) => [field, defaults[field]])));
           }}>Restore shortcuts</Button><Button label="Change API key" type="button" onClick={() => { stopRecording(); setPage('Models & API'); }}>Change API key</Button></VStack>
-          <Text className="sr-only" role="status">{recording ? recordNotice : ''}</Text></>}</VStack></details>
+          <Text className="sr-only" role="status">{recording ? recordNotice : ''}</Text></>}</VStack></section>
         </>}
         {page === 'Panel' && <>
+          <section className="form-section panel-preview" aria-labelledby="panel-preview-heading"><Heading level={3} id="panel-preview-heading">Answer preview</Heading>
+          <VStack className="preview-checker"><VStack className="appearance-preview" data-testid="appearance-preview" style={panelStyle(draft.values.Appearance)}>
+            {'x = 4\nSubtract 6 from both sides, then divide by 2.'}
+          </VStack></VStack></section>
           <section className="form-section" aria-labelledby="readability-heading"><Heading level={3} id="readability-heading">Text and transparency</Heading>
-          <label htmlFor="transparency">Background transparency: {draft.values.Appearance.TransparencyPercent}% (100%: text only)</label>
-          <input id="transparency" aria-label="Background transparency" type="range" min={0} max={100}
-            value={draft.values.Appearance.TransparencyPercent} onChange={(event) => appearance({ TransparencyPercent: Number(event.target.value) })} />
-          <label className="number-row" htmlFor="font-size">Text size (points)<input id="font-size" aria-label="Answer text size" type="number" min={8} max={28} step={1} {...fieldAria('font-size')}
-            value={draft.values.Appearance.TextSizePoints} onChange={(event) => {
-              const parsed = Number(event.target.value);
-              if (!Number.isFinite(parsed)) return;
-              // Strip a stray leading zero immediately: React treats "01" and 1 as equal and otherwise leaves it in the field.
-              event.target.value = String(parsed);
-              appearance({ TextSizePoints: parsed });
-            }} /></label>
+          <VStack gap={5}><Slider id="transparency" label="Background transparency" description="At 100%, only the text is visible." min={0} max={100} valueDisplay="text"
+            formatValue={(value) => `${value}%`} isDisabled={blocked}
+            value={draft.values.Appearance.TransparencyPercent} onChange={(value: number) => appearance({ TransparencyPercent: value })} />
+          <Slider id="font-size" label="Answer text size" min={8} max={28} valueDisplay="text" formatValue={(value) => `${value} pt`} isDisabled={blocked}
+            status={invalidField === 'font-size' ? { type: 'error' } : undefined}
+            value={Math.min(28, Math.max(8, draft.values.Appearance.TextSizePoints))} onChange={(value: number) => appearance({ TextSizePoints: value })} /></VStack>
           </section><section className="form-section" aria-labelledby="panel-colors-heading"><Heading level={3} id="panel-colors-heading">Panel colors</Heading>
           <Choice {...choiceAria('panel-theme')} label="Panel color theme" value={paletteName(draft.values.Appearance)} options={[...Object.keys(PALETTES), 'Custom']}
             onChange={(value) => { if (value in PALETTES) appearance(PALETTES[value as keyof typeof PALETTES]); }} />
-          <details className="advanced-settings" open={appearanceOpen}>
-          <summary aria-disabled={blocked} onClick={(event) => { event.preventDefault(); if (!blocked) setAppearanceOpen((value) => !value); }}>Advanced appearance</summary>
-          <VStack className="advanced-content" hidden={!appearanceOpen}>
-          <label htmlFor="text-opacity">Text visibility: {draft.values.Appearance.TextOpacityPercent}%</label>
-          <input id="text-opacity" aria-label="Text visibility" type="range" min={15} max={100}
-            value={draft.values.Appearance.TextOpacityPercent} onChange={(event) => appearance({ TextOpacityPercent: Number(event.target.value) })} />
+          <Collapsible className="advanced-settings" animatedLayout={animatedLayout} trigger="Advanced appearance" isOpen={appearanceOpen} isDisabled={blocked}
+            onOpenChange={setAppearanceOpen}>
+          <VStack className="advanced-content">
+          <Slider id="text-opacity" label="Text visibility" min={15} max={100} valueDisplay="text" formatValue={(value) => `${value}%`} isDisabled={blocked}
+            value={draft.values.Appearance.TextOpacityPercent} onChange={(value: number) => appearance({ TextOpacityPercent: value })} />
           <VStack className="color-fields">{COLOR_FIELDS.map(({ field, label }) => <VStack key={field}><Text>{label}</Text>
             {state.platform === 'linux' ? <input type="color" aria-label={`${label} color`} value={draft.values.Appearance[field]}
               onChange={event => appearance({ [field]: event.target.value })} /> :
             <Button label={`${label} color`} type="button" aria-label={`${label} color`} style={{ background: draft.values.Appearance[field], color: contrastText(draft.values.Appearance[field]) }}
               onClick={() => { void chooseColor(field); }}>{draft.values.Appearance[field]}</Button>}</VStack>)}</VStack>
-          </VStack></details></section><section className="form-section" aria-labelledby="panel-preview-heading"><Heading level={3} id="panel-preview-heading">Answer preview</Heading>
-          <VStack className="preview-checker"><VStack className="appearance-preview" data-testid="appearance-preview" style={panelStyle(draft.values.Appearance)}>
-            Your answer appears here.<br />Use the mouse wheel to read a long answer.
-          </VStack></VStack>
-          <Button label="Restore appearance" type="button" onClick={() => appearance(DEFAULT_APPEARANCE)}>Restore appearance</Button></section>
+          </VStack></Collapsible>
+          <HStack className="inline-actions"><Button label="Restore appearance" type="button" onClick={() => appearance(DEFAULT_APPEARANCE)}>Restore appearance</Button></HStack></section>
         </>}
         {page === 'Models & API' && <>
           <section className="form-section" aria-labelledby="service-heading" onBlur={event => {
@@ -496,17 +541,19 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
             }} />
           <HStack className="key-feedback" gap={3} wrap="wrap" hAlign="between">
             <Text type="supporting" id="service-key-status" role="status">{draft.keyUpdates[keyProvider]?.trim() ? 'Replacement key is temporary until Save.' : keyPresence?.[keyProvider] ? 'A key is saved for this service.' : 'No saved key for this service.'}</Text>
-            <CheckboxInput label="Show API key" size="sm" value={visibleKeyProvider === keyProvider} isDisabled={blocked} onChange={show => setVisibleKeyProvider(show ? keyProvider : null)} />
+            <Switch label="Show API key" size="sm" value={visibleKeyProvider === keyProvider} isDisabled={blocked} onChange={show => setVisibleKeyProvider(show ? keyProvider : null)} />
           </HStack>
           <p className="hint" id="service-key-help">{state.platform === 'linux' ? 'Keys are encrypted using your unlocked Linux keyring.' : 'Keys are encrypted for your Windows account.'} Save applies the selected API service to future questions without testing the key or making a model request.</p>
           <p className="hint">{DATA_NOTICE[provider]}</p></section>
-          <details className="advanced-settings" open={advanced}>
-            <summary aria-disabled={blocked} onClick={(event) => { event.preventDefault(); if (!blocked) setAdvanced((value) => !value); }}>Advanced model settings</summary>
-            <VStack className="advanced-content" hidden={!advanced}>
+          <Collapsible className="advanced-settings" animatedLayout={animatedLayout} trigger="Advanced model settings" isOpen={advanced} isDisabled={blocked} onOpenChange={setAdvanced}>
+            <VStack className="advanced-content">
           <p className="hint">Defaults are ready to use. Change these only if your account supports the model IDs and features you select.</p>
-          <Choice {...choiceAria('request-pipeline', 'pipeline-help')} label="Request pipeline" value={pipeline} options={['Thorough', 'Direct']}
-            display={(value) => value === 'Direct' ? 'Direct screenshot' : value}
-            onChange={(value) => changePipeline(value as PipelineMode)} />
+          <VStack className="segmented-field" onClickCapture={reselectPipeline} onKeyDownCapture={event => { if (event.key === ' ' || event.key === 'Enter') reselectPipeline(event); }}>
+          <Text as="p" id="request-pipeline-label">Request pipeline</Text>
+          <SegmentedControl id="request-pipeline" label="Request pipeline" layout="fill" value={pipeline} isDisabled={blocked}
+            aria-describedby={fieldAria('request-pipeline', 'pipeline-help')['aria-describedby']} onChange={(value) => changePipeline(value as PipelineMode)}>
+            <SegmentedControlItem value="Thorough" label="Thorough" /><SegmentedControlItem value="Direct" label="Direct screenshot" />
+          </SegmentedControl></VStack>
           <p className="hint" id="pipeline-help">{PIPELINE_NOTICE[pipeline]}</p>
           <Choice {...choiceAria('answer-model', 'model-help')} label="Answer model" editable value={models.AnswerModel} options={PROVIDER_MODELS[provider]}
             onChange={(value) => updateModels({ AnswerModel: value })} />
@@ -514,18 +561,21 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
             options={PROVIDER_MODELS[provider].filter((value) => provider !== 'DeepSeek' || value !== 'deepseek-v4-pro')}
             onChange={(value) => updateModels({ VisionModel: value })} />
           <p className="hint" id="model-help">Choose a suggestion or enter an exact model ID. Screen reading requires image support; answering requires structured responses and support for any task images.</p>
-          <VStack className="model-budget-row"><Choice {...choiceAria('deepseek-reasoning', 'deepseek-help')} label="DeepSeek reasoning" value={models.Thinking} options={['None', 'Low', 'High', 'Max']}
-            display={(value) => value === 'None' ? 'Off (fast)' : value} disabled={blocked || provider !== 'DeepSeek'}
-            onChange={(value) => updateModels({ Thinking: value as DeepSeekReasoning })} />
+          <VStack className="segmented-field"><Text as="p" id="deepseek-reasoning-label">DeepSeek reasoning</Text>
+          <SegmentedControl id="deepseek-reasoning" label="DeepSeek reasoning" layout="fill" value={models.Thinking} isDisabled={blocked || provider !== 'DeepSeek'}
+            aria-describedby={fieldAria('deepseek-reasoning', 'deepseek-help')['aria-describedby']} onChange={(value) => updateModels({ Thinking: value as DeepSeekReasoning })}>
+            {(['None', 'Low', 'High', 'Max'] as const).map(value => <SegmentedControlItem key={value} value={value} label={value === 'None' ? 'Off (fast)' : value} />)}
+          </SegmentedControl></VStack>
+          <VStack className="model-budget-row">
             <VStack><label htmlFor="answer-budget">Answer output token limit</label><input id="answer-budget" aria-label="Answer output token limit" {...fieldAria('answer-budget', 'deepseek-help')}
               type="number" min={256} max={32000} step={1} disabled={provider !== 'DeepSeek'} placeholder="Configured limit"
               value={models.AnswerTokenLimit ?? ''} onChange={(event) => updateModels({ AnswerTokenLimit: event.target.value === '' ? null : Number(event.target.value) })} /></VStack></VStack>
           <p className="hint" id="deepseek-help">{provider === 'DeepSeek' ? 'Pro is text-only: use it for typed text or answering tasks without necessary images through Thorough. Reasoning shares the output budget and may increase latency and API cost. Leave the limit empty to use the configured limit.' : 'Reasoning and the output token limit are available for DeepSeek. Other services use their configured limits.'}</p>
             </VStack>
-          </details>
+          </Collapsible>
           <p className="hint model-summary">Answer model: <strong>{models.AnswerModel}</strong>. {pipeline === 'Direct' ? 'Direct screenshot sends the full captured monitor.' : `${pipeline} uses a separate screen-reading model.`} The pipeline is saved per answer model; text-only sends skip screen reading.</p>
         </>}
-        {page === 'Commands' && <>{linuxCommandsPage ? <LinuxCommands plasma={plasma} /> : <pre className="commands-text">{commandsText(state.shortcuts)}</pre>}
+        {page === 'Commands' && <>{linuxCommandsPage ? <LinuxCommands plasma={plasma} /> : <WindowsCommands shortcuts={state.shortcuts} />}
           <Button label="Open capture test" type="button" onClick={() => { void window.sc.command({ type: 'captureTest' }).catch(() => setError('Capture test could not be opened. Try again.')); }}>Open capture test</Button></>}
         {page === 'Updates' && <Updates state={state} dirty={dirty || state.settingsDirty} />}
       </fieldset>}
@@ -542,5 +592,6 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
     <HStack as="footer" className="dialog-footer"><Text className="footer-status" role="status">{saving ? 'Saving settings…' : choosingColor ? 'Choose a color to continue.' : dirty ? 'Unsaved changes' : ''}</Text>
       <Button label={saving ? 'Saving…' : 'Save'} variant="primary" className="primary-action" type="button" data-testid="settings-save" isDisabled={!draft || blocked || loadedRevision !== state.settingsRevision} onClick={() => { void save(); }}>{saving ? 'Saving…' : 'Save'}</Button>
       <Button label="Back" variant="ghost" type="button" data-testid="settings-back" isDisabled={blocked} onClick={() => { void back(); }}>Back</Button></HStack>
+    <ToastHost />
   </section>;
 }

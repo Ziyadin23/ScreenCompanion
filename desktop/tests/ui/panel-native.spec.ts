@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import type { AppState, ResizeEdge } from '../../src/contracts';
 import { startShortcutHolder } from '../windows/shortcut-contention.mjs';
 import { VK, windowsEvent } from './windows-events';
+import { setSlider } from './controls';
 import type { NativeWindow } from './windows-events';
 
 // Windows only, with the production store and native bridge. Never submit a
@@ -313,7 +314,6 @@ test.describe('production Windows panel/store and shortcut contention', () => {
       const previous = (await state(session)).shortcuts;
       await session.page.evaluate(() => window.sc.command({ type: 'settings' }));
       await expect(session.page.getByTestId('settings-save')).toBeEnabled();
-      await session.page.getByText('Keyboard shortcuts', { exact: true }).click();
       for (const [label, key, expected] of [['Capture and answer', VK.f9, 'Ctrl+Shift+F9'], ['Capture test', VK.f10, 'Ctrl+Shift+F10']] as const) {
         // CDP clicks do not establish the OS foreground target for SendInput.
         await windowsEvent({ type: 'focus', handle: session.handle });
@@ -326,7 +326,7 @@ test.describe('production Windows panel/store and shortcut contention', () => {
       }
       await session.page.getByRole('tab', { name: 'Panel', exact: true }).click();
       await session.page.getByText('Advanced appearance', { exact: true }).click();
-      await session.page.getByRole('slider', { name: 'Text visibility', exact: true }).fill('55');
+      await setSlider(session.page, 'Text visibility', 55);
       expect((await holder.request({ operation: 'probe', ...fresh })).ok).toBe(true);
       expect((await holder.request({ operation: 'hold', ...occupied })).ok).toBe(true);
       const conflict = await holder.request({ operation: 'send', keys: [VK.control, VK.shift, VK.f10] });
@@ -347,7 +347,7 @@ test.describe('production Windows panel/store and shortcut contention', () => {
       await keys([VK.control, VK.i]);
       await expect.poll(() => state(session).then(value => value.visible)).toBe(true);
       await session.page.getByRole('tab', { name: 'Panel', exact: true }).click();
-      await expect(session.page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveValue('55');
+      await expect(session.page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveAttribute('aria-valuenow', '55');
       await session.page.getByRole('tab', { name: 'Answer & shortcuts', exact: true }).click();
       await expect(session.page.getByRole('textbox', { name: 'Capture and answer shortcut', exact: true })).toHaveValue('Ctrl+Shift+F9');
       await expect(session.page.getByRole('textbox', { name: 'Capture test shortcut', exact: true })).toHaveValue('Ctrl+Shift+F10');

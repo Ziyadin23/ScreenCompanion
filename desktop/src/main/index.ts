@@ -182,13 +182,13 @@ function trustedSender(event: Electron.IpcMainInvokeEvent, readState: boolean): 
   if (!target || event.sender !== target.webContents || event.senderFrame !== target.webContents.mainFrame) throw new Error('Untrusted application frame.');
   if (!trustedUrl(event.senderFrame.url)) throw new Error('Untrusted application origin.');
 }
-async function copyDiagnosticDetails(report: DisplayError): Promise<'copied'> {
-  const details = diagnosticDetails(report);
-  await clipboard.writeText(details);
+async function copyVerified(text: string): Promise<'copied'> {
+  await clipboard.writeText(text);
   // Native writes can fail without throwing. Compare locally and discard the readback.
-  if (await clipboard.readText() !== details) throw new Error('The diagnostic details were not copied.');
+  if (await clipboard.readText() !== text) throw new Error('The text was not copied.');
   return 'copied';
 }
+function copyDiagnosticDetails(report: DisplayError): Promise<'copied'> { return copyVerified(diagnosticDetails(report)); }
 function bindIpc(): void {
   const handlers: Record<string, (value?: unknown) => unknown> = {
     getState: () => controller!.getState(),
@@ -202,6 +202,12 @@ function bindIpc(): void {
         if (!state.visible || !target?.isVisible() || !target.isFocused() || command.surface !== state.surface || report?.reportId !== command.reportId)
           throw new Error('The displayed diagnostic is unavailable.');
         return copyDiagnosticDetails(report);
+      }
+      if (command.type === 'copyAnswer') {
+        const answer = controller!.copyableAnswer();
+        const target = activeWindow();
+        if (answer === null || !target?.isVisible() || !target.isFocused()) throw new Error('The displayed answer is unavailable.');
+        return copyVerified(answer);
       }
       if (command.type !== 'copyLinuxCommand') return controller!.command(command);
       if (!linux || panelWindow!.surface !== 'settings' || !activeWindow()?.isFocused()) throw new Error('Linux Settings is not focused.');

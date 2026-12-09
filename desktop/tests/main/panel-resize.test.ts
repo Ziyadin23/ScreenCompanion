@@ -500,6 +500,24 @@ it('copies only the current Answer diagnostic via its focused window', async () 
   expect(clipboardWrite).toHaveBeenLastCalledWith(`Code: ${next.code}\nReport ID: ${next.reportId}`);
 });
 
+it('copies only the displayed answer via its focused window', async () => {
+  clipboardWrite.mockClear();
+  await boot();
+  const shown = (await invoke('getState') as AppState).answer;
+  expect(shown.trim()).not.toBe('');
+  panel.focused = false;
+  await expect(invoke('command', { type: 'copyAnswer' })).rejects.toThrow();
+  panel.focused = true;
+  await expect(invoke('command', { type: 'copyAnswer', text: 'Synthetic API key' })).rejects.toThrow();
+  expect(clipboardWrite).not.toHaveBeenCalled();
+  await expect(invoke('command', { type: 'copyAnswer' })).resolves.toBe('copied');
+  expect(clipboardWrite).toHaveBeenCalledExactlyOnceWith(shown);
+  await invoke('command', { type: 'capture' });
+  expect((await invoke('getState') as AppState).error).not.toBeNull();
+  await expect(invoke('command', { type: 'copyAnswer' })).rejects.toThrow();
+  expect(clipboardWrite).toHaveBeenCalledTimes(1);
+});
+
 it.skipIf(platform === 'linux')('keeps the Windows startup report available for a failed copy, retry and dismissal', async () => {
   const exitCode = process.exitCode;
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});

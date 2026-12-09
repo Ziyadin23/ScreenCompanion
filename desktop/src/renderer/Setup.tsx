@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { Text, Heading } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { Switch } from '@astryxdesign/core/Switch';
 import { Button } from '@astryxdesign/core/Button';
 import type { ApiProvider, AppCommand, AppState } from '../contracts';
 import { PROVIDERS } from '../contracts';
@@ -109,7 +109,7 @@ export function Setup({ initialProvider = 'OpenAI', legacyNotice, platform, onCo
               onChange={(value) => { setKey(value.slice(0, 8192)); setError(null); }} />
             {keyError && <Text as="p" className="dialog-error" id="setup-error" role="alert">{keyError}</Text>}
           </VStack>
-          <CheckboxInput label="Show API key" size="sm" value={showKey} isDisabled={saving} onChange={setShowKey} />
+          <Switch label="Show API key" size="sm" value={showKey} isDisabled={saving} onChange={setShowKey} />
         </VStack>
         <VStack className="privacy-notice" gap={2} padding={4}>
           <Text as="p" type="supporting" id="setup-privacy">{platform === 'linux' ? 'Your key is encrypted using your unlocked Linux keyring.' : 'Your key is encrypted for your Windows account.'} Setup saves your service and key without contacting the service or checking access. You can change them in Settings → Models &amp; API.</Text>

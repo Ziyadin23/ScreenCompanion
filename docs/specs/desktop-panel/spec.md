@@ -33,7 +33,7 @@ The panel SHALL retain selectable plain-text answers while busy or visiting Sett
 - **AND** no question, answer or screenshot is added to persistent storage
 
 ### Requirement: Usable panel geometry and states
-The panel SHALL account for toolbar, input, padding and platform decorations when fitting content. Toolbar reveal SHALL not resize the window, and small windows or large text SHALL retain usable controls and scrolling. Empty, busy and diagnostic-error states SHALL have clear readable feedback. SC SHALL save the latest manual panel size atomically in physical pixels and restore it within the current panel limits on a later launch.
+The panel SHALL account for toolbar, input, padding and platform decorations when fitting content. Toolbar reveal SHALL not resize the window, and small windows or large text SHALL retain usable controls and scrolling. Empty, busy and diagnostic-error states SHALL have clear readable feedback: the empty panel names the capture and Question shortcuts, and a busy panel shows a moving line and a Working status. A Copy answer control SHALL copy only the displayed answer from the focused panel, confirm the copy briefly, and stay unavailable while the panel shows an error, the capture test or no answer. SC SHALL save the latest manual panel size atomically in physical pixels and restore it within the current panel limits on a later launch.
 
 #### Scenario: Content and size transitions
 - **WHEN** a short or long answer arrives, input opens, or the user returns from Settings

@@ -104,7 +104,7 @@ These are the default shortcuts for the Windows beta.
 | **Ctrl+Alt+T** | Open/close the capture-exclusion test panel. |
 | **Ctrl+Backspace** | Exit SC. |
 
-Expand **Settings → Answer & shortcuts → Keyboard shortcuts** to change them.
+Change them in **Settings → Answer & shortcuts → Keyboard shortcuts**.
 The tray menu also offers Show/Hide, Settings, Capture test and Exit. Linux uses
 window controls and shortcuts assigned in Plasma or Hyprland.
 
