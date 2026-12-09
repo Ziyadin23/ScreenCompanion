@@ -125,7 +125,7 @@ export interface SettingsDraft {
   keyUpdates: Partial<Record<ApiProvider, string>>;
   pipelineUpdates: ModelPipelinePreference[];
 }
-export type SettingsSaveResult = 'saved' | 'busy' | 'shortcut-restore-failed';
+export type SettingsSaveResult = 'saved' | 'busy' | 'shortcut-restore-failed' | { error: string };
 export type AppCommandResult = 'clear-question' | 'copied' | void;
 export type AppCommand =
   | { type: 'capture' | 'showInput' | 'toggleVisibility' | 'settings' | 'captureTest' | 'exit' | 'escape' | 'beginMove' }

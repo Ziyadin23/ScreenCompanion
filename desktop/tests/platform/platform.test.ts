@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '../../src/contracts/defaults';
-import { ShortcutRestoreError, validBinding, validateShortcuts } from '../../src/platform/shortcuts';
+import { ShortcutError, ShortcutRestoreError, validBinding, validateShortcuts } from '../../src/platform/shortcuts';
 import type { WindowsPlatform } from '../../src/contracts';
 
 const mock = vi.hoisted(() => ({ load: vi.fn(), create: vi.fn(), callback: undefined as undefined | ((event: { type: string; action?: string; delta?: number }) => void) }));
@@ -59,8 +59,13 @@ describe('native platform boundary (injected addon; no Windows runtime claim)', 
   it('retains the previous callback when native shortcut registration rejects the replacement', async () => {
     const previous = vi.fn(), replacement = vi.fn(); await platform.applyShortcuts(defaultSettings('synthetic'), false, previous);
     native.applyShortcuts!.mockImplementationOnce(() => { throw new Error('Windows rejected a shortcut.'); });
-    await expect(platform.applyShortcuts(defaultSettings('synthetic'), false, replacement)).rejects.toThrow();
+    await expect(platform.applyShortcuts(defaultSettings('synthetic'), false, replacement)).rejects.toBeInstanceOf(ShortcutError);
     mock.callback?.({ type: 'action', action: 'capture' }); expect(previous).toHaveBeenCalledWith('capture'); expect(replacement).not.toHaveBeenCalled();
+  });
+  it('preserves the native occupied-shortcut message', async () => {
+    const message = 'Windows could not register a shortcut; it may be reserved or already in use.';
+    native.applyShortcuts!.mockImplementationOnce(() => { throw new Error(message); });
+    await expect(platform.applyShortcuts(defaultSettings('synthetic'), false, vi.fn())).rejects.toThrow(message);
   });
   it('distinguishes a native failure to restore the previous shortcut set', async () => {
     native.applyShortcuts!.mockImplementationOnce(() => { throw new Error('Could not restore the previous shortcuts. Restart SC.'); });

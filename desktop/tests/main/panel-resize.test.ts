@@ -7,7 +7,7 @@ import { Writable } from 'node:stream';
 import { setImmediate } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { AppState, DisplayError } from '../../src/contracts';
+import type { AppState, DisplayError, SettingsDraft } from '../../src/contracts';
 import { defaultSettings } from '../../src/contracts/defaults';
 import { createSettingsStore } from '../../src/storage';
 
@@ -513,7 +513,7 @@ it.skipIf(platform === 'linux')('keeps the Windows startup report available for 
     await exited;
     const [initial, failed, copied] = showMessageBoxSync.mock.calls.map(([options]) => options);
     expect(initial).toMatchObject({ title: 'SC could not start', buttons: ['Copy diagnostic details', 'Close'], cancelId: 1 });
-    expect(initial?.detail).toMatch(/^Code: STARTUP-[A-Z]+\nReport ID: [0-9a-f]{12}$/u);
+    expect(initial?.detail).toMatch(/^Code: STARTUP-SETTINGS_INVALID\nReport ID: [0-9a-f]{12}$/u);
     expect(failed?.detail).toBe(`${initial?.detail}\n\nCould not copy. Try again.`);
     expect(copied?.detail).toContain(`${initial?.detail}\n\nDiagnostic details copied.`);
     expect(clipboardWrite.mock.calls).toEqual([[initial?.detail], [initial?.detail]]);
@@ -1178,6 +1178,14 @@ it.skipIf(platform !== 'linux')('keeps fit constraints until the compositor acce
     firstPaint.resume();
     nextPaint.resume();
   }
+});
+
+it('returns a Settings Save failure message through IPC', async () => {
+  await boot();
+  await invoke('command', { type: 'settings' });
+  const draft = await invoke('getSettingsDraft') as SettingsDraft;
+  await expect(invoke('saveSettings', { ...draft, session: draft.session + 1 }))
+    .resolves.toEqual({ error: 'This Settings draft is closed. Save from the current Settings window.' });
 });
 
 it.runIf(platform === 'linux')('waits for the Linux shortcut clipboard write and lets a failed copy be retried', async () => {

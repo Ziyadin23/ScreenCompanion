@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { createDiagnostics } from '../../src/main/diagnostics';
 import { commandSchema, settingsDraftSchema } from '../../src/main/validation';
 import { defaultSettings } from '../../src/contracts/defaults';
+import { ShortcutError } from '../../src/platform/shortcuts';
 import { PipelineFailure } from '../../src/pipeline/trace';
+import { SettingsError } from '../../src/storage';
 
 describe('diagnostic privacy and renderer boundaries', () => {
   it('does not persist exception messages, arbitrary event fields or content', async () => {
@@ -26,6 +28,13 @@ describe('diagnostic privacy and renderer boundaries', () => {
     expect(createDiagnostics(null, 'test').failure('ApiRequest', error)).toMatchObject({
       message: 'The selected text-only model cannot accept task images.', code: 'ANSWER-UNSUPPORTEDMODEL'
     });
+  });
+  it('retains actionable settings and shortcut failures with safe codes', () => {
+    const diagnostics = createDiagnostics(null, 'test');
+    const settings = new SettingsError('The saved settings are invalid, damaged, or unavailable for this Windows user.');
+    expect(diagnostics.failure('Startup', settings)).toMatchObject({ message: settings.message, code: 'STARTUP-SETTINGS_INVALID', logSaved: false });
+    const shortcut = new ShortcutError('Ctrl+Alt+Space is already used by another application.');
+    expect(diagnostics.failure('Shortcuts', shortcut)).toMatchObject({ message: shortcut.message, code: 'SHORTCUTS-UNEXPECTED' });
   });
   it('validates IPC payload sizes and excludes credentials from drafts', () => {
     expect(commandSchema.safeParse({ type: 'submit', question: 'x'.repeat(4001) }).success).toBe(false);

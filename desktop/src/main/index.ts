@@ -12,6 +12,7 @@ import { createLinuxCryptor, createSettingsStore, selectLinuxPasswordStore, Sett
 import { createPipelineRunner, loadPipelineConfiguration, withSavedSettings } from '../pipeline';
 import { ApplicationController, isPanelSurface as isPanel } from './controller';
 import { createDiagnostics, diagnosticDetails, AppError } from './diagnostics';
+import { ipcErrorMessage, saveSettingsOverIpc } from './ipc-errors';
 import { commandSchema, colorSchema, settingsDraftSchema, settingsSessionSchema, setupRequestSchema, updateActionSchema } from './validation';
 import { ApplicationUpdates } from './updates';
 import { createPreviewPlatform, createPreviewStore } from './preview';
@@ -208,7 +209,7 @@ function bindIpc(): void {
       return clipboard.writeText(linuxCommand(command.action)).then(() => 'copied');
     },
     getSettingsDraft: () => controller!.getSettingsDraft(),
-    saveSettings: value => controller!.saveSettings(settingsDraftSchema.parse(value)),
+    saveSettings: value => saveSettingsOverIpc(() => controller!.saveSettings(settingsDraftSchema.parse(value))),
     discardSettings: value => controller!.discardSettings(settingsSessionSchema.parse(value)),
     chooseColor: value => controller!.chooseColor(colorSchema.parse(value)),
     update: value => updates!.action(updateActionSchema.parse(value))
@@ -217,7 +218,7 @@ function bindIpc(): void {
     trustedSender(event, name === 'getState');
     if (closing && name !== 'getState') return;
     try { return await handler(value); }
-    catch (error) { if (error instanceof AppError) throw new Error(error.message); throw new Error('SC could not complete this action. Check the settings and try again.'); }
+    catch (error) { throw new Error(ipcErrorMessage(error)); }
   });
 }
 async function boot(): Promise<void> {
