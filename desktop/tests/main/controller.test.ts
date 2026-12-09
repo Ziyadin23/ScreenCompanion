@@ -245,6 +245,25 @@ describe('production lifecycle with injected native boundaries', () => {
     expect(f.save).toHaveBeenCalled(); expect(f.controller.getState().ready).toBe(true); expect(f.run).not.toHaveBeenCalled();
     const state = JSON.stringify(f.controller.getState()); expect(state).not.toContain('synthetic-new-key');
   });
+  it('leaves first-run Setup usable and reports a shortcut failure after saving the key', async () => {
+    const f = fixture(null); await f.controller.initialize();
+    f.applyShortcuts.mockRejectedValue(new Error('Synthetic occupied binding'));
+    await expect(f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-new-key' })).resolves.toBeUndefined();
+    expect(f.save).toHaveBeenCalledOnce();
+    expect(f.applyShortcuts).toHaveBeenCalledTimes(2);
+    expect(f.controller.getState()).toMatchObject({ ready: true, surface: 'answer', visible: true,
+      error: { code: 'SHORTCUTS-UNEXPECTED' } });
+    await expect(f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-new-key' })).resolves.toBeUndefined();
+    expect(f.save).toHaveBeenCalledOnce();
+  });
+  it('leaves first-run Setup usable when the panel cannot attach', async () => {
+    const f = fixture(null); await f.controller.initialize();
+    f.platform.attachPanel = vi.fn(() => { throw new Error('Synthetic panel failure'); });
+    await expect(f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-new-key' })).resolves.toBeUndefined();
+    expect(f.save).toHaveBeenCalledOnce();
+    expect(f.controller.getState()).toMatchObject({ ready: true, surface: 'answer', visible: true,
+      error: { code: 'DISPLAY-UNEXPECTED' } });
+  });
   it.each(PROVIDERS)('saves %s setup with its model defaults and uses that service on the first request', async provider => {
     const f = fixture(null); await f.controller.initialize();
     await f.controller.setup({ provider, apiKey: '  synthetic-service-key  ' });
