@@ -504,6 +504,22 @@ describe('production lifecycle with injected native boundaries', () => {
     expect(f.controller.getState()).toMatchObject({ surface: 'answer', settingsDirty: false, answer: 'Retained answer' });
     expect(f.save.mock.calls[1]![0]).toMatchObject({ ApiKey: 'synthetic-key', InputShortcut: previous.InputShortcut, Appearance: { TextSizePoints: 18 } });
   });
+  it('ignores shortcut recording that arrives during a Settings save', async () => {
+    const f = fixture(); await f.controller.initialize(); await f.controller.command({ type: 'settings' });
+    const draft = f.controller.getSettingsDraft(); draft.values.Appearance.TextSizePoints = 18;
+    const write = f.delaySave();
+    const saving = f.controller.saveSettings(draft);
+    await write.started;
+    await f.controller.command({ type: 'recordShortcut', recording: true, session: f.controller.getState().settingsSession,
+      focusRevision: f.controller.getState().settingsFocusRevision });
+    expect(f.applyShortcuts.mock.calls.filter(call => (call as unknown[])[1] === true)).toHaveLength(0);
+    write.resolve();
+    await expect(saving).resolves.toBe('saved');
+    expect(f.controller.getState()).toMatchObject({ surface: 'answer', settingsSaving: false });
+    expect(f.applyShortcuts).toHaveBeenLastCalledWith(expect.anything(), false, f.controller.onAction);
+    await f.controller.command({ type: 'settings' });
+    expect(f.controller.canInstallUpdate()).toBe(true);
+  });
   it('leaves the active draft available to retry after shortcut registration rejects the candidate', async () => {
     const f = fixture();
     await f.controller.initialize();
