@@ -5,6 +5,7 @@ import { modelPipeline, rememberModelPipeline } from '../../src/contracts/model-
 import { ShortcutRestoreError } from '../../src/platform/shortcuts';
 import { canResizePanel } from '../../src/main/controller';
 import { settingsDraftSchema } from '../../src/main/validation';
+import { SettingsError } from '../../src/storage';
 import { controllerFixture as fixture, deferred } from './controller-fixture';
 
 describe('production lifecycle with injected native boundaries', () => {
@@ -553,6 +554,13 @@ describe('production lifecycle with injected native boundaries', () => {
     expect(f.controller.getState()).toMatchObject({ surface: 'settings', settingsDirty: true, shortcuts: previous });
     await f.controller.saveSettings(draft);
     expect(f.controller.getState()).toMatchObject({ surface: 'answer', settingsDirty: false, shortcuts: { capture: draft.values.Capture } });
+  });
+  it('forwards a SettingsError from Save without replacing its message', async () => {
+    const failure = new SettingsError('The saved settings are invalid, damaged, or unavailable for this Windows user.');
+    const f = fixture(undefined, 'Thorough', 'windows', 'production', undefined, () => { throw failure; });
+    await f.controller.initialize(); await f.controller.command({ type: 'settings' });
+    const error = await f.controller.saveSettings(f.controller.getSettingsDraft()).catch((value: unknown) => value);
+    expect(error).toBe(failure);
   });
   it('publishes recovery without writing when native registration cannot restore the previous shortcuts', async () => {
     const f = fixture();

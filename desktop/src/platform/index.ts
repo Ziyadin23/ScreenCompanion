@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import type { AppAction, DesktopAction, CaptureProtectionResult, CapturedFrame, HttpRequest, HttpResponse, NormalizedRegion, PixelBounds, ResizeEdge, VaultData, WindowsPlatform } from '../contracts';
-import { SHORTCUT_FIELDS, ShortcutRestoreError, validateShortcuts } from './shortcuts';
+import { SHORTCUT_FIELDS, ShortcutError, ShortcutRestoreError, validateShortcuts } from './shortcuts';
 export { createLinuxTransport } from './linux-transport';
 export { createLinuxPlatform, readHyprlandPanelGeometry, restoreHyprlandPanelPlacement, type HyprlandPanelPlacement } from './linux';
 
@@ -99,6 +99,7 @@ export function createWindowsPlatform(options: { nativePath?: string } = {}): Wi
         if (error instanceof Error && error.message === 'Could not restore the previous shortcuts. Restart SC.') {
           throw new ShortcutRestoreError(error.message);
         }
+        if (error instanceof Error) throw new ShortcutError(error.message);
         throw error;
       }
       action = onAction;

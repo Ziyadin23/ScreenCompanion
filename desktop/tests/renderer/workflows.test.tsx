@@ -1939,6 +1939,15 @@ describe('settings drafts and protected controls', () => {
     expect((screen.getByTestId('service-key') as HTMLInputElement).value).toBe('synthetic-replacement');
     expect(screen.getByTestId('settings-back').matches(':disabled, [aria-disabled="true"]')).toBe(false);
   });
+  it('shows the safe Save failure returned by main and keeps the draft editable', async () => {
+    const driver = fixture();
+    driver.api.saveSettings.mockResolvedValueOnce({ error: 'Windows could not register a shortcut; it may be reserved or already in use.' });
+    render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Models & API');
+    fireEvent.change(screen.getByTestId('service-key'), { target: { value: 'synthetic-replacement' } });
+    fireEvent.click(screen.getByTestId('settings-save'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Windows could not register a shortcut; it may be reserved or already in use.');
+    expect((screen.getByTestId('service-key') as HTMLInputElement).value).toBe('synthetic-replacement');
+  });
   it('keeps the draft editable and explains how to retry an overlapping save', async () => {
     const driver = fixture();
     driver.api.saveSettings.mockResolvedValueOnce('busy');

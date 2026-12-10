@@ -3,7 +3,9 @@ import { mkdirSync, statSync, truncateSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DisplayError, PipelineEvent } from '../contracts';
 import { PipelineFailure, PipelineValidationError } from '../pipeline/trace';
+import { ShortcutError } from '../platform/shortcuts';
 import { ProviderError } from '../providers';
+import { SettingsError } from '../storage';
 
 export class AppError extends Error {
   constructor(public readonly code: string, message: string) { super(message); this.name = 'AppError'; }
@@ -12,8 +14,13 @@ export class AppError extends Error {
 export function diagnosticDetails({ code, reportId }: Pick<DisplayError, 'code' | 'reportId'>): string {
   return `Code: ${code}\nReport ID: ${reportId}`;
 }
+/** True for errors whose message is authored by SC and safe to show to the user. */
+export function hasUserMessage(error: unknown): error is Error {
+  return error instanceof AppError || error instanceof PipelineFailure || error instanceof PipelineValidationError ||
+    error instanceof ProviderError || error instanceof SettingsError || error instanceof ShortcutError;
+}
 const allowedStages = new Set(['Startup', 'Credentials', 'Shortcuts', 'Display', 'Capture', 'ApiRequest', 'Locate', 'Crop', 'Extract', 'Answer', 'ValidateAnswer', 'Updates']);
-const allowedCodes = new Set(['None', 'MalformedResponse', 'IncompleteResponse', 'IncompleteExtraction', 'IncompleteAnswer', 'TaskMismatch', 'InvalidChoice', 'HttpFailure', 'Network', 'Timeout', 'Unexpected', 'UnsupportedModel']);
+const allowedCodes = new Set(['None', 'MalformedResponse', 'IncompleteResponse', 'IncompleteExtraction', 'IncompleteAnswer', 'TaskMismatch', 'InvalidChoice', 'HttpFailure', 'Network', 'Timeout', 'Unexpected', 'UnsupportedModel', 'settings_invalid']);
 const allowedDetails = new Set(['None', 'ExtractionFormat', 'ExtractionStatus', 'QuestionRegion', 'EvidenceFormat', 'EvidenceStatus', 'EvidenceCount', 'EvidenceOrdinal', 'OptionCount', 'RequiredCode', 'RequiredVisual', 'Transcription', 'VisualCoverage']);
 const finite = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 const label = (value: unknown, allowed: Set<string>, fallback: string): string => typeof value === 'string' && allowed.has(value) ? value : fallback;
@@ -61,8 +68,7 @@ export function createDiagnostics(directory: string | null, version: string): Di
       const reportId = randomUUID().replaceAll('-', '').slice(0, 12);
       const logSaved = write({ kind: 'failure', code, reportId, stage: pipelineStage, httpStatus: finite(record.statusCode ?? record.httpStatus) });
       const network = knownCode === 'Network' || knownCode === 'Timeout';
-      return { message: error instanceof AppError || error instanceof PipelineFailure || error instanceof PipelineValidationError || error instanceof ProviderError
-        ? error.message : `SC could not complete the ${pipelineStage.toLowerCase()} stage. Try again.`,
+      return { message: hasUserMessage(error) ? error.message : `SC could not complete the ${pipelineStage.toLowerCase()} stage. Try again.`,
         code, reportId, logSaved, hint: network ? 'Check your connection, system proxy settings, and Wi-Fi sign-in. Ask network IT about access to the selected API host.' : 'Check Settings and try again. Use the diagnostic code and report ID when reporting this failure.' };
     }
   };

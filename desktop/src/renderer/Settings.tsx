@@ -323,7 +323,8 @@ export function Settings({ state, initialPage = 'Answer & shortcuts' }: { state:
     try {
       const result = await window.sc.saveSettings(outgoing);
       if (!alive.current) return;
-      if (result === 'busy') setError(SAVE_BUSY);
+      if (typeof result === 'object') setError(result.error);
+      else if (result === 'busy') setError(SAVE_BUSY);
       else if (result === 'saved' && draftRef.current) replaceDraft({ ...draftRef.current, keyUpdates: {} });
     } catch {
       // Do not render raw IPC errors: they can include sensitive storage details.
