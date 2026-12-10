@@ -4,8 +4,8 @@ import { createCaptureGate, createPortalCapture, FRAME_SCRIPT } from '../../src/
 
 describe('Linux screen-capture authorization', () => {
   it('permits exactly one video-only request from the app main frame after an initiated capture', () => {
-    const contents = {}, frame = {}, other = {};
-    const gate = createCaptureGate(contents, frame, url => url === 'file:///trusted/index.html');
+    const frame = {}, contents = { mainFrame: frame }, other = {};
+    const gate = createCaptureGate(contents, url => url === 'file:///trusted/index.html');
     expect(gate.permission(contents, 'display-capture', true, 'file:///trusted/index.html')).toBe(false);
     gate.begin();
     expect(gate.permission(other, 'display-capture', true, 'file:///trusted/index.html')).toBe(false);
@@ -115,5 +115,34 @@ describe('Linux screen-capture authorization', () => {
     const capture = createPortalCapture({ contents: contents as unknown as Electron.WebContents, trustedUrl: () => true });
     const result = await capture();
     expect(result.bounds).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
+  });
+  it('checks the current main frame after navigation replaces the initial frame', async () => {
+    const initialFrame = {}, currentFrame = {}, childFrame = {};
+    let url = 'file:///trusted/index.html', requestFrame: unknown;
+    let select!: (request: unknown, callback: (value: unknown) => void) => void;
+    const grants: unknown[] = [];
+    const session = { setPermissionCheckHandler() {}, setPermissionRequestHandler() {},
+      setDisplayMediaRequestHandler(handler: typeof select) { select = handler; } };
+    const contents = { mainFrame: initialFrame, session, getURL: () => url,
+      async executeJavaScript() {
+        const granted = await new Promise(resolve => select({ frame: requestFrame, videoRequested: true, audioRequested: false, userGesture: true }, resolve));
+        grants.push(granted);
+        if (!granted) throw new Error('denied');
+        return { width: 1920, height: 1080, bytes: new Uint8Array([1, 2, 3]).buffer };
+      } };
+    const capture = createPortalCapture({ contents: contents as unknown as Electron.WebContents,
+      trustedUrl: value => value === 'file:///trusted/index.html' });
+    // Loading the panel renderer swaps the RenderFrameHost after the capture is created.
+    contents.mainFrame = currentFrame;
+
+    requestFrame = currentFrame;
+    await expect(capture()).resolves.toMatchObject({ bounds: { x: 0, y: 0, width: 1920, height: 1080 } });
+    requestFrame = initialFrame;
+    await expect(capture()).rejects.toMatchObject({ code: 'CANCELLED' });
+    requestFrame = childFrame;
+    await expect(capture()).rejects.toMatchObject({ code: 'CANCELLED' });
+    requestFrame = currentFrame; url = 'https://untrusted.example/';
+    await expect(capture()).rejects.toMatchObject({ code: 'CANCELLED' });
+    expect(grants).toEqual([{ video: { id: 'screen:0:0', name: 'Screen' } }, null, null, null]);
   });
 });
