@@ -75,6 +75,7 @@ export class ApplicationController {
   private hiddenByUser = false;
   private detachWheel: (() => void) | null = null;
   private settingsActions = 0;
+  private settingsSavingSession: number | null = null;
   private settingsDraftBase: SettingsValues | null = null;
   private registeredShortcutSettings: VaultData | null = null;
   private shortcutChanges = Promise.resolve();
@@ -325,6 +326,8 @@ export class ApplicationController {
     const applied = this.shortcutChanges.then(async () => {
       if (this.exiting || (change.session !== undefined && !this.ownsSettings(change.session))) return;
       if (change.focusRevision !== undefined && !this.ownsRecordingFocus(change.focusRevision, change.recording === true)) return;
+      // A Save owns its own session's shortcut registration through persistence and rollback.
+      if (change.recording === true && this.state.settingsSaving && change.session === this.settingsSavingSession) return;
       const endingRecording = change.recording === false && !change.settings;
       // An in-flight Save owns its provisional bindings through persistence and rollback.
       const retrySaved = endingRecording && this.state.shortcutRecovery !== null && !this.state.settingsSaving;
@@ -380,6 +383,7 @@ export class ApplicationController {
     if (!this.ownsSettings(draft.session)) throw new AppError('STALEDRAFT', 'This Settings draft is closed. Save from the current Settings window.');
     if (this.state.settingsSaving) return 'busy';
     this.state.settingsSaving = true;
+    this.settingsSavingSession = draft.session;
     this.settingsActions++;
     try {
       this.publish();
@@ -387,6 +391,7 @@ export class ApplicationController {
     } finally {
       this.settingsActions--;
       this.state.settingsSaving = false;
+      this.settingsSavingSession = null;
       this.publish();
     }
   }
