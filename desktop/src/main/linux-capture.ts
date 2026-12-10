@@ -1,7 +1,8 @@
 import type { CapturedFrame } from '../contracts';
 import { AppError } from './diagnostics';
 
-export function createCaptureGate(contents: object, frame: object, trustedUrl: (url: string) => boolean) {
+// Reads the main frame per request: navigation or a renderer swap replaces it.
+export function createCaptureGate(contents: { readonly mainFrame: unknown }, trustedUrl: (url: string) => boolean) {
   let armed = false, consumed = false;
   return {
     begin() { if (armed) throw new Error('A capture is already active.'); armed = true; consumed = false; },
@@ -10,7 +11,7 @@ export function createCaptureGate(contents: object, frame: object, trustedUrl: (
       return armed && sender === contents && permission === 'display-capture' && mainFrame && trustedUrl(url);
     },
     consume(senderFrame: unknown, video: boolean, audio: boolean, gesture: boolean) {
-      if (!armed || consumed || senderFrame !== frame || !video || audio || !gesture) return false;
+      if (!armed || consumed || senderFrame !== contents.mainFrame || !video || audio || !gesture) return false;
       consumed = true; return true;
     }
   };
@@ -65,7 +66,7 @@ export function createPortalCapture(options: {
   contents: Electron.WebContents; trustedUrl(url: string): boolean;
 }): () => Promise<CapturedFrame> {
   const { contents } = options, session = contents.session;
-  const gate = createCaptureGate(contents, contents.mainFrame, options.trustedUrl);
+  const gate = createCaptureGate(contents, options.trustedUrl);
   session.setPermissionCheckHandler((sender, permission, _origin, details) =>
     gate.permission(sender, permission, details.isMainFrame, details.requestingUrl ?? contents.getURL()));
   session.setPermissionRequestHandler((sender, permission, callback, details) =>
