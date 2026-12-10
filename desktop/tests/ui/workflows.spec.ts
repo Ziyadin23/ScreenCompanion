@@ -1,6 +1,7 @@
 import { _electron as electron, expect, test as base } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { resolve } from 'node:path';
+import { segment, setSlider } from './controls';
 
 const test = base.extend<{ desktopApp: ElectronApplication; scPage: Page }>({
   desktopApp: async ({ browserName: _browserName }, use) => {
@@ -40,7 +41,7 @@ test('compact panel keeps selectable text, independent alpha and revealable cont
   await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
   await page.mouse.move(-20, -20);
   await expect(page.locator('.panel-toolbar')).toHaveCSS('opacity', '0');
-  await expect(page.getByRole('navigation', { name: 'SC controls' }).getByRole('button')).toHaveCount(5);
+  await expect(page.getByRole('navigation', { name: 'SC controls' }).getByRole('button')).toHaveCount(6);
   await page.getByTestId('answer-panel').hover();
   await expect(page.locator('.panel-toolbar')).toHaveCSS('opacity', '1');
   await expect(page.getByTestId('question-input')).toHaveCount(0);
@@ -86,13 +87,13 @@ test('Back discards appearance and Save applies the preview without recoloring S
   await expect(settingsSurface).toBeVisible();
   await expect(settingsSurface).toHaveCSS('background-color', fixedBackground);
   await choice(page, 'Panel color theme', 'Light');
-  await page.getByRole('slider', { name: 'Background transparency', exact: true }).fill('50');
-  await page.getByRole('slider', { name: 'Text visibility', exact: true }).fill('25');
+  await setSlider(page, 'Background transparency', 50);
+  await setSlider(page, 'Text visibility', 25);
   await expect(page.getByTestId('appearance-preview')).toHaveCSS('color', 'rgba(24, 32, 44, 0.25)');
   await expect(settingsSurface).toHaveCSS('background-color', fixedBackground);
   await page.getByTestId('settings-back').click();
   await settings(page, 'Panel');
-  await expect(page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveValue('100');
+  await expect(page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveAttribute('aria-valuenow', '100');
   await choice(page, 'Panel color theme', 'Forest');
   await page.getByTestId('settings-save').click();
   await expect(page.getByTestId('answer-text')).toHaveText('Synthetic SC answer');
@@ -107,8 +108,8 @@ test('service replacement drafts survive switching and are absent after Save', a
   await page.getByText('Advanced model settings', { exact: true }).click();
   await choice(page, 'API service', 'DeepSeek');
   await page.getByTestId('service-key').fill('synthetic-ui-key');
-  await choice(page, 'Request pipeline', 'Direct screenshot');
-  await choice(page, 'DeepSeek reasoning', 'High');
+  await segment(page, 'Request pipeline', 'Direct screenshot');
+  await segment(page, 'DeepSeek reasoning', 'High');
   await expect(page.getByRole('spinbutton', { name: 'Answer output token limit', exact: true })).toHaveValue('16000');
   await expect(page.getByRole('combobox', { name: 'Screen-reading model', exact: true })).toBeDisabled();
   await choice(page, 'API service', 'Groq');
@@ -151,7 +152,7 @@ test('Settings navigation uses one keyboard tab stop and keeps every page inside
 
 test('advanced model validation opens the right page and focuses the invalid control before Save', async ({ scPage: page }) => {
   await settings(page, 'Models & API');
-  const summary = page.getByText('Advanced model settings', { exact: true });
+  const summary = page.getByRole('button', { name: 'Advanced model settings', exact: true });
   await summary.focus(); await summary.press('Enter');
   await expect(page.getByRole('combobox', { name: 'Answer model', exact: true })).toBeVisible();
   await page.getByRole('combobox', { name: 'Answer model', exact: true }).fill('invalid model id');
@@ -169,11 +170,11 @@ test('advanced model validation opens the right page and focuses the invalid con
 
 test('hidden Settings retain drafts and Commands/capture test explain recording limits', async ({ scPage: page }) => {
   await settings(page, 'Panel');
-  await page.getByRole('slider', { name: 'Text visibility', exact: true }).fill('55');
+  await setSlider(page, 'Text visibility', 55);
   await page.evaluate(() => window.sc.command({ type: 'toggleVisibility' }));
   expect(await page.evaluate(async () => (await window.sc.getState()).visible)).toBe(false);
   await page.evaluate(() => window.sc.command({ type: 'toggleVisibility' }));
-  await expect(page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveValue('55');
+  await expect(page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveAttribute('aria-valuenow', '55');
   await page.getByRole('tab', { name: 'Commands' }).click();
   await expect(page.getByText(/Recording\/stream exclusion is best effort/)).toBeVisible();
   await page.getByTestId('settings-back').click();

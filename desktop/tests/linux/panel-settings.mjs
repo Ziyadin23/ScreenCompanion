@@ -188,7 +188,7 @@ test('Hyprland panel geometry and Settings visibility', async t => {
     await panel.getByRole('button', { name: 'Settings', exact: true }).press('Enter');
     const settings = await showing('settings-save');
     await settings.getByRole('tab', { name: 'Panel', exact: true }).click();
-    await settings.getByRole('spinbutton', { name: 'Answer text size' }).fill('28');
+    await settings.getByRole('slider', { name: 'Answer text size' }).press('End');
     await beforeReturn?.();
     await settings.getByRole('button', { name: action, exact: true }).click();
     await expect(panel.getByTestId('answer-text')).toBeVisible();

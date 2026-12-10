@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { AppState } from '../../src/contracts';
 import { VK, wheelDuringStall, windowsEvent, withReadyWindowsEvents } from './windows-events';
+import { setSlider } from './controls';
 import type { NativeWindow } from './windows-events';
 
 /**
@@ -90,7 +91,6 @@ async function settings(preview: Preview, tab?: string) {
   await expect(preview.page.getByTestId('settings-save')).toBeEnabled();
   if (tab) await preview.page.getByRole('tab', { name: tab, exact: true }).click();
   if (tab === 'Panel') await preview.page.getByText('Advanced appearance', { exact: true }).click();
-  if (!tab || tab === 'Answer & shortcuts') await preview.page.getByText('Keyboard shortcuts', { exact: true }).click();
 }
 async function inspect(handle: string) { return windowsEvent<NativeWindow>({ type: 'inspect', handle }); }
 async function picker(preview: Preview): Promise<NativeWindow | undefined> {
@@ -121,7 +121,7 @@ test.describe('Windows native key-free preview', () => {
     await expectProtected(preview.panelHandle);
     await panelKey(preview, [VK.escape]);
     await expect(page.getByTestId('question-input')).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'SC controls' }).getByRole('button')).toHaveCount(5);
+    await expect(page.getByRole('navigation', { name: 'SC controls' }).getByRole('button')).toHaveCount(6);
     await expectProtected(preview.panelHandle);
     // Select and inspect text without touching the Windows clipboard.
     await globalShortcut(preview, [VK.control, VK.alt, VK.t]);
@@ -175,19 +175,19 @@ test.describe('Windows native key-free preview', () => {
     const fixedBackground = 'rgb(28, 29, 32)';
     await expect(settingsSurface).toBeVisible();
     await expect(settingsSurface).toHaveCSS('background-color', fixedBackground);
-    await page.getByRole('slider', { name: 'Text visibility', exact: true }).fill('55');
+    await setSlider(page, 'Text visibility', 55);
     await globalShortcut(preview, [VK.control, VK.slash]);
     await expect.poll(async () => (await inspect(preview.panelHandle)).visible).toBe(false);
     await globalShortcut(preview, [VK.control, VK.slash]);
     await expect.poll(async () => (await inspect(preview.panelHandle)).visible).toBe(true);
-    await expect(page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveValue('55');
+    await expect(page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveAttribute('aria-valuenow', '55');
     await expect(settingsSurface).toHaveCSS('background-color', fixedBackground);
     await page.getByTestId('settings-back').click();
     await expect(page.getByTestId('answer-text')).toBeVisible();
     await settings(preview, 'Panel');
-    await expect(page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveValue('100');
-    await page.getByRole('slider', { name: 'Text visibility', exact: true }).fill('55');
-    await page.getByRole('slider', { name: 'Background transparency', exact: true }).fill('50');
+    await expect(page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveAttribute('aria-valuenow', '100');
+    await setSlider(page, 'Text visibility', 55);
+    await setSlider(page, 'Background transparency', 50);
     await expect(settingsSurface).toHaveCSS('background-color', fixedBackground);
     await page.getByTestId('settings-save').click();
     await expect(page.getByTestId('answer-text')).toHaveCSS('color', 'rgba(242, 243, 245, 0.55)');
@@ -199,7 +199,7 @@ test.describe('Windows native key-free preview', () => {
   test('owned native color picker is protected, hides/restores with Settings and cancels without losing the draft', async ({ preview }) => {
     const { page } = preview;
     await settings(preview, 'Panel');
-    await page.getByRole('slider', { name: 'Text visibility', exact: true }).fill('60');
+    await setSlider(page, 'Text visibility', 60);
     const textColor = page.getByRole('button', { name: 'Text color', exact: true });
     const originalColor = await textColor.textContent();
     const started = Date.now();
@@ -248,7 +248,7 @@ test.describe('Windows native key-free preview', () => {
     });
     await expect(page.getByTestId('settings-save')).toBeEnabled();
     await expect(textColor).toHaveText(originalColor!);
-    await expect(page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveValue('60');
+    await expect(page.getByRole('slider', { name: 'Text visibility', exact: true })).toHaveAttribute('aria-valuenow', '60');
     await page.getByTestId('settings-back').click();
     await expect(page.getByTestId('answer-text')).toBeVisible();
     expect((await state(preview)).appearance.TextOpacityPercent).toBe(100);

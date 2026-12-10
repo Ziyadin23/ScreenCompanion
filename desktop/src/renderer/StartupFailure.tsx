@@ -6,6 +6,7 @@ import { Theme } from '@astryxdesign/core/theme';
 import type { DisplayError } from '../contracts';
 import { themes, defaultThemeSlug } from '../astryx-themes';
 import { CopyDiagnostic } from './CopyDiagnostic';
+import { ToastHost } from './Toast';
 
 function close() { void window.sc.command({ type: 'exit' }); }
 
@@ -31,6 +32,7 @@ export function StartupFailure() {
         <Text as="p" type="supporting">Paste the details before you close this window.</Text>
       </>}
       <Button type="button" variant="secondary" label="Close" onClick={close}>Close</Button>
+      <ToastHost />
     </VStack>
   </Theme>;
 }
