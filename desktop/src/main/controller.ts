@@ -75,6 +75,7 @@ export class ApplicationController {
   private hiddenByUser = false;
   private detachWheel: (() => void) | null = null;
   private settingsActions = 0;
+  private settingsSavingSession: number | null = null;
   private settingsDraftBase: SettingsValues | null = null;
   private registeredShortcutSettings: VaultData | null = null;
   private shortcutChanges = Promise.resolve();
@@ -143,13 +144,21 @@ export class ApplicationController {
     catch (error) {
       if (this.exiting) return;
       const defaults = defaultSettings(settings.ApiKey);
-      await this.deps.platform.applyShortcuts(defaults, false, this.onAction);
+      try { await this.deps.platform.applyShortcuts(defaults, false, this.onAction); }
+      catch (fallbackError) {
+        this.state.error = this.deps.diagnostics.failure('Shortcuts', fallbackError);
+        throw new AppError('SHORTCUTFAILED', 'SC could not register its keyboard shortcuts. Use the panel controls or the tray menu, then restart SC to try again.');
+      }
       if (this.exiting) return;
       for (const { field } of SHORTCUT_FIELDS) settings[field] = defaults[field];
       this.state.error = this.deps.diagnostics.failure('Shortcuts', error);
     }
     if (this.exiting) return;
-    this.detachWheel = this.deps.platform.attachPanel(this.deps.host.panelHandle(), delta => this.deps.host.scroll(delta));
+    try { this.detachWheel = this.deps.platform.attachPanel(this.deps.host.panelHandle(), delta => this.deps.host.scroll(delta)); }
+    catch (error) {
+      this.state.error = this.deps.diagnostics.failure('Display', error);
+      throw new AppError('DISPLAYFAILED', 'SC could not attach its panel controls. Restart SC.');
+    }
     this.state.ready = true; this.state.surface = 'answer';
     this.state.appearance = { ...settings.Appearance }; this.state.shortcuts = shortcutsByAction(settings);
     if (!settings.CommandsShown || showCommands) {
@@ -175,12 +184,28 @@ export class ApplicationController {
     this.vaultState = 'saving';
     try {
       this.deps.validateSettings(candidate); this.deps.configuration(candidate); await this.deps.store.save(candidate);
-      if (this.exiting) return;
-      this.settings = candidate; this.vaultState = 'loaded'; this.state.error = null; await this.completeInitialization(true);
     } catch (error) {
       if (!this.settings) this.vaultState = 'missing';
       this.fail('Credentials', error); throw new AppError('SAVEFAILED', 'SC could not save the API key. The existing file was left unchanged.');
     }
+    if (this.exiting) return;
+    this.settings = candidate; this.vaultState = 'loaded'; this.state.error = null;
+    try { await this.completeInitialization(true); }
+    catch (error) { this.finishSetupAfterInitializationFailure(error); }
+  }
+  private finishSetupAfterInitializationFailure(error: unknown): void {
+    const settings = this.settings;
+    if (!settings || this.exiting) return;
+    this.state.error ??= this.deps.diagnostics.failure('Startup', error);
+    this.state.ready = true; this.state.surface = 'answer';
+    this.state.appearance = { ...settings.Appearance }; this.state.shortcuts = shortcutsByAction(settings);
+    if (!this.state.answer) {
+      this.state.answer = this.state.platform === 'linux' ? linuxShortcutHelp(this.state.linuxDesktop) : commandsText(this.state.shortcuts);
+    }
+    if (!this.hiddenByUser) this.state.visible = true;
+    if (this.pendingActivation) this.restore();
+    this.publish();
+    this.deps.platform.startActionDispatch?.(this.onAction);
   }
   restore(): void {
     if (this.exiting) return;
@@ -301,6 +326,8 @@ export class ApplicationController {
     const applied = this.shortcutChanges.then(async () => {
       if (this.exiting || (change.session !== undefined && !this.ownsSettings(change.session))) return;
       if (change.focusRevision !== undefined && !this.ownsRecordingFocus(change.focusRevision, change.recording === true)) return;
+      // A Save owns its own session's shortcut registration through persistence and rollback.
+      if (change.recording === true && this.state.settingsSaving && change.session === this.settingsSavingSession) return;
       const endingRecording = change.recording === false && !change.settings;
       // An in-flight Save owns its provisional bindings through persistence and rollback.
       const retrySaved = endingRecording && this.state.shortcutRecovery !== null && !this.state.settingsSaving;
@@ -356,6 +383,7 @@ export class ApplicationController {
     if (!this.ownsSettings(draft.session)) throw new AppError('STALEDRAFT', 'This Settings draft is closed. Save from the current Settings window.');
     if (this.state.settingsSaving) return 'busy';
     this.state.settingsSaving = true;
+    this.settingsSavingSession = draft.session;
     this.settingsActions++;
     try {
       this.publish();
@@ -363,6 +391,7 @@ export class ApplicationController {
     } finally {
       this.settingsActions--;
       this.state.settingsSaving = false;
+      this.settingsSavingSession = null;
       this.publish();
     }
   }
