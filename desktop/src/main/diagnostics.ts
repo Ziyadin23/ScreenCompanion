@@ -20,7 +20,7 @@ export function hasUserMessage(error: unknown): error is Error {
     error instanceof ProviderError || error instanceof SettingsError || error instanceof ShortcutError;
 }
 const allowedStages = new Set(['Startup', 'Credentials', 'Shortcuts', 'Display', 'Capture', 'ApiRequest', 'Locate', 'Crop', 'Extract', 'Answer', 'ValidateAnswer', 'Updates']);
-const allowedCodes = new Set(['None', 'MalformedResponse', 'IncompleteResponse', 'IncompleteExtraction', 'IncompleteAnswer', 'TaskMismatch', 'InvalidChoice', 'HttpFailure', 'Network', 'Timeout', 'Unexpected', 'UnsupportedModel', 'settings_invalid']);
+const allowedCodes = new Set(['None', 'MalformedResponse', 'IncompleteResponse', 'IncompleteExtraction', 'IncompleteAnswer', 'TaskMismatch', 'InvalidChoice', 'HttpFailure', 'Network', 'Timeout', 'Unexpected', 'UnsupportedModel']);
 const allowedDetails = new Set(['None', 'ExtractionFormat', 'ExtractionStatus', 'QuestionRegion', 'EvidenceFormat', 'EvidenceStatus', 'EvidenceCount', 'EvidenceOrdinal', 'OptionCount', 'RequiredCode', 'RequiredVisual', 'Transcription', 'VisualCoverage']);
 const finite = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 const label = (value: unknown, allowed: Set<string>, fallback: string): string => typeof value === 'string' && allowed.has(value) ? value : fallback;
@@ -63,7 +63,9 @@ export function createDiagnostics(directory: string | null, version: string): Di
     failure(stage, error) {
       const record = error && typeof error === 'object' ? error as Record<string, unknown> : {};
       const pipelineStage = label(record.stage, allowedStages, label(stage, allowedStages, 'Startup'));
-      const knownCode = error instanceof AppError ? error.code : label(record.pipelineCode ?? record.code, allowedCodes, 'Unexpected');
+      const knownCode = error instanceof AppError ? error.code
+        : error instanceof SettingsError ? 'SettingsInvalid'
+          : label(record.pipelineCode ?? record.code, allowedCodes, 'Unexpected');
       const code = `${pipelineStage.toUpperCase()}-${/^[A-Z0-9_-]{1,40}$/iu.test(knownCode) ? knownCode.toUpperCase() : 'UNEXPECTED'}`;
       const reportId = randomUUID().replaceAll('-', '').slice(0, 12);
       const logSaved = write({ kind: 'failure', code, reportId, stage: pipelineStage, httpStatus: finite(record.statusCode ?? record.httpStatus) });

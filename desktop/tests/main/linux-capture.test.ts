@@ -14,10 +14,14 @@ describe('Linux screen-capture authorization', () => {
     expect(gate.permission(contents, 'display-capture', true, 'file:///untrusted.html')).toBe(false);
     expect(gate.permission(contents, 'display-capture', true, 'file:///trusted/index.html')).toBe(true);
     expect(gate.consume(other, true, false, true)).toBe(false);
+    expect(gate.consume(null, true, false, true)).toBe(false);
     expect(gate.consume(frame, true, true, true)).toBe(false);
     expect(gate.consume(frame, true, false, false)).toBe(false);
     expect(gate.consume(frame, true, false, true)).toBe(true);
     expect(gate.consume(frame, true, false, true)).toBe(false);
+    const missingFrameGate = createCaptureGate({ mainFrame: null }, url => url === 'file:///trusted/index.html');
+    missingFrameGate.begin();
+    expect(missingFrameGate.consume(null, true, false, true)).toBe(false);
   });
   it('stops the capture stream if it never starts delivering frames', async () => {
     vi.useFakeTimers();

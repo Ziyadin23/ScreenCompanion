@@ -94,7 +94,8 @@ export function createWindowsPlatform(options: { nativePath?: string } = {}): Wi
       validateShortcuts(settings);
       const bindings = Object.entries(SHORTCUT_FIELDS).map(([name, field], i) => ({ action: name, id: i + 1, modifiers: settings[field].Modifiers, key: settings[field].Key }))
         .filter(b => !recording || b.action === 'visibility' || b.action === 'exit');
-      try { bridge().applyShortcuts(bindings); }
+      const target = bridge();
+      try { target.applyShortcuts(bindings); }
       catch (error) {
         if (error instanceof Error && error.message === 'Could not restore the previous shortcuts. Restart SC.') {
           throw new ShortcutRestoreError(error.message);

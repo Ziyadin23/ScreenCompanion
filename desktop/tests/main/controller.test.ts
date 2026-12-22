@@ -246,24 +246,39 @@ describe('production lifecycle with injected native boundaries', () => {
     expect(f.save).toHaveBeenCalled(); expect(f.controller.getState().ready).toBe(true); expect(f.run).not.toHaveBeenCalled();
     const state = JSON.stringify(f.controller.getState()); expect(state).not.toContain('synthetic-new-key');
   });
-  it('leaves first-run Setup usable and reports a shortcut failure after saving the key', async () => {
+  it('leaves first-run Setup usable, attaches panel controls, and reports SHORTCUTFAILED after saving the key', async () => {
     const f = fixture(null); await f.controller.initialize();
+    const attachPanel = vi.spyOn(f.platform, 'attachPanel');
     f.applyShortcuts.mockRejectedValue(new Error('Synthetic occupied binding'));
     await expect(f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-new-key' })).resolves.toBeUndefined();
     expect(f.save).toHaveBeenCalledOnce();
     expect(f.applyShortcuts).toHaveBeenCalledTimes(2);
+    expect(attachPanel).toHaveBeenCalledOnce();
     expect(f.controller.getState()).toMatchObject({ ready: true, surface: 'answer', visible: true,
-      error: { code: 'SHORTCUTS-UNEXPECTED' } });
+      error: { code: 'SHORTCUTS-SHORTCUTFAILED', message: expect.stringContaining('panel controls or the tray menu') } });
     await expect(f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-new-key' })).resolves.toBeUndefined();
     expect(f.save).toHaveBeenCalledOnce();
   });
-  it('leaves first-run Setup usable when the panel cannot attach', async () => {
+  it('leaves first-run Setup usable and reports DISPLAYFAILED when the panel cannot attach', async () => {
     const f = fixture(null); await f.controller.initialize();
-    f.platform.attachPanel = vi.fn(() => { throw new Error('Synthetic panel failure'); });
+    const attachPanel = vi.fn(() => { throw new Error('Synthetic panel failure'); });
+    f.platform.attachPanel = attachPanel;
     await expect(f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-new-key' })).resolves.toBeUndefined();
     expect(f.save).toHaveBeenCalledOnce();
+    expect(attachPanel).toHaveBeenCalledOnce();
     expect(f.controller.getState()).toMatchObject({ ready: true, surface: 'answer', visible: true,
-      error: { code: 'DISPLAY-UNEXPECTED' } });
+      error: { code: 'DISPLAY-DISPLAYFAILED', message: 'SC could not attach its panel controls. Restart SC.' } });
+  });
+  it('throws SHORTCUTFAILED and DISPLAYFAILED on startup without pre-setting state.error', async () => {
+    const shortcuts = fixture();
+    shortcuts.applyShortcuts.mockRejectedValue(new Error('Synthetic occupied binding'));
+    await expect(shortcuts.controller.initialize()).rejects.toMatchObject({ code: 'SHORTCUTFAILED' });
+    expect(shortcuts.controller.getState().error).toBeNull();
+
+    const display = fixture();
+    display.platform.attachPanel = vi.fn(() => { throw new Error('Synthetic panel failure'); });
+    await expect(display.controller.initialize()).rejects.toMatchObject({ code: 'DISPLAYFAILED' });
+    expect(display.controller.getState().error).toBeNull();
   });
   it.each(PROVIDERS)('saves %s setup with its model defaults and uses that service on the first request', async provider => {
     const f = fixture(null); await f.controller.initialize();

@@ -67,6 +67,12 @@ describe('native platform boundary (injected addon; no Windows runtime claim)', 
     native.applyShortcuts!.mockImplementationOnce(() => { throw new Error(message); });
     await expect(platform.applyShortcuts(defaultSettings('synthetic'), false, vi.fn())).rejects.toThrow(message);
   });
+  it('does not wrap platform disposal failures as ShortcutError', async () => {
+    platform.dispose();
+    const error = await platform.applyShortcuts(defaultSettings('synthetic'), false, vi.fn()).catch((value: unknown) => value);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(ShortcutError);
+  });
   it('distinguishes a native failure to restore the previous shortcut set', async () => {
     native.applyShortcuts!.mockImplementationOnce(() => { throw new Error('Could not restore the previous shortcuts. Restart SC.'); });
     await expect(platform.applyShortcuts(defaultSettings('synthetic'), false, vi.fn())).rejects.toBeInstanceOf(ShortcutRestoreError);

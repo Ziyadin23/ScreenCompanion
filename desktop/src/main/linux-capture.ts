@@ -11,7 +11,7 @@ export function createCaptureGate(contents: { readonly mainFrame: unknown }, tru
       return armed && sender === contents && permission === 'display-capture' && mainFrame && trustedUrl(url);
     },
     consume(senderFrame: unknown, video: boolean, audio: boolean, gesture: boolean) {
-      if (!armed || consumed || senderFrame !== contents.mainFrame || !video || audio || !gesture) return false;
+      if (!armed || consumed || !senderFrame || senderFrame !== contents.mainFrame || !video || audio || !gesture) return false;
       consumed = true; return true;
     }
   };
