@@ -1638,7 +1638,7 @@ describe('settings drafts and protected controls', () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Answer text size' }), { target: { value: '20' } });
     choose('Panel color theme', 'Light');
     const preview = screen.getByTestId('appearance-preview');
-    expect(preview.style.backgroundColor).toContain('243, 245, 248'); expect(preview.style.backgroundColor).toContain('0.502');
+    expect(preview.style.backgroundColor).toBe('rgba(243, 245, 248, 0.5)');
     expect(preview.style.color).toBe('rgba(24, 32, 44, 0.25)'); expect(preview.style.opacity).toBe(''); expect(preview.style.fontSize).toBe('20pt');
     expect(screen.getByRole('region', { name: 'SC settings' }).getAttribute('style')).toBeNull();
     expect(driver.getState().appearance).toEqual(DEFAULT_APPEARANCE);
@@ -1647,7 +1647,7 @@ describe('settings drafts and protected controls', () => {
     await openSettings(); tab('Panel'); disclose('Advanced appearance'); expect((screen.getByRole('slider', { name: 'Text visibility' }) as HTMLInputElement).value).toBe('100');
     choose('Panel color theme', 'Forest'); fireEvent.click(screen.getByTestId('settings-save'));
     await screen.findByTestId('answer-text'); expect(driver.saved[0]?.values.Appearance.BackgroundColor).toBe('#14251F');
-    expect(screen.getByTestId('answer-panel').style.backgroundColor).toContain('0.902');
+    expect(screen.getByTestId('answer-panel').style.backgroundColor).toBe('rgba(20, 37, 31, 0.9)');
     await openSettings(); tab('Panel'); disclose('Advanced appearance'); fireEvent.click(screen.getByRole('button', { name: 'Restore appearance' }));
     fireEvent.click(screen.getByTestId('settings-save')); await screen.findByTestId('answer-text');
     expect(driver.saved[1]?.values.Appearance).toEqual(DEFAULT_APPEARANCE);
