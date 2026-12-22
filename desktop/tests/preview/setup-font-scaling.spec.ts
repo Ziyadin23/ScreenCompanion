@@ -3,8 +3,8 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 for (const { rootSize, expectedSizes } of [
-  { rootSize: 16, expectedSizes: ['15px', '20px', '12px', '12px', '13px'] },
-  { rootSize: 24, expectedSizes: ['22.5px', '30px', '18px', '18px', '19.5px'] }
+  { rootSize: 16, expectedSizes: ['20px', '16px', '12px', '12px', '13px'] },
+  { rootSize: 24, expectedSizes: ['30px', '24px', '18px', '18px', '19.5px'] }
 ]) {
   test(`setup text and actions fit with a ${rootSize}px default font`, async ({ baseURL }, testInfo) => {
     const profile = testInfo.outputPath('chrome-profile');
@@ -74,7 +74,7 @@ for (const { rootSize, expectedSizes } of [
 
       const save = setup.getByRole('button', { name: 'Save', exact: true });
       const cancel = setup.getByRole('button', { name: 'Cancel', exact: true });
-      await setup.getByRole('checkbox', { name: 'Show API key' }).press('Tab');
+      await setup.getByRole('switch', { name: 'Show API key' }).press('Tab');
       await expect(save).toBeFocused();
       await expect(save).toBeInViewport({ ratio: 1 });
       await page.keyboard.press('Tab');

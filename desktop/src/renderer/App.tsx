@@ -9,13 +9,15 @@ import { Icon, type IconName } from './Icon';
 import { panelStyle } from './appearance';
 import { formatShortcut } from './shortcuts';
 import { CopyDiagnostic } from './CopyDiagnostic';
+import { KeyCaps } from './KeyCaps';
 
 const EDGES: ResizeEdge[] = ['left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
 const WHEEL_DELTA = 120;
 const EMPTY_QUESTION = { text: '', keepForRetry: false };
-const PANEL_ACTIONS: { label: string; icon: IconName; command: AppCommand; request?: boolean }[] = [
+const PANEL_ACTIONS: { label: string; icon: IconName; command: AppCommand; request?: boolean; copy?: boolean }[] = [
   { label: 'Capture screen', icon: 'capture', command: { type: 'capture' }, request: true },
   { label: 'Question', icon: 'question', command: { type: 'showInput' }, request: true },
+  { label: 'Copy answer', icon: 'copy', command: { type: 'copyAnswer' }, copy: true },
   { label: 'Settings', icon: 'settings', command: { type: 'settings' } },
   { label: 'Hide', icon: 'hide', command: { type: 'toggleVisibility' } },
   { label: 'Exit', icon: 'exit', command: { type: 'exit' } }
@@ -35,6 +37,7 @@ function Answer({ state, onCommand, question, setQuestion }: {
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
   const pending = useRef(false);
   const composing = useRef(false);
   const text = useRef<HTMLDivElement>(null);
@@ -137,8 +140,19 @@ function Answer({ state, onCommand, question, setQuestion }: {
   }
   async function control(command: AppCommand) {
     setError('');
-    if (!await onCommand(command) && alive.current) setError('This action could not be completed. Try again.');
+    if (!await onCommand(command) && alive.current) {
+      setError(command.type === 'copyAnswer' ? 'The answer could not be copied. Try again.' : 'This action could not be completed. Try again.');
+      return;
+    }
+    if (command.type === 'copyAnswer' && alive.current) setCopied(true);
   }
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  useEffect(() => setCopied(false), [state.answer]);
+  const canCopy = (state.surface === 'answer' || state.surface === 'input') && !state.error && state.answer.trim() !== '';
   const answer = state.surface === 'captureTest' ? captureTestText(state) : state.error ?
     `${state.error.message}\n\n${state.error.hint}\nCode: ${state.error.code}\nReport ID: ${state.error.reportId}\n${state.error.logSaved ? state.platform === 'linux' ? 'Log: ~/.config/SC/diagnostics.log (or $XDG_CONFIG_HOME/SC/diagnostics.log)' : 'Log: %LOCALAPPDATA%\\SC\\diagnostics.log' : 'Diagnostic log was not saved.'}${state.platform === 'linux' && state.answer ? `\n\nPrevious answer:\n${state.answer}` : ''}` : state.answer;
   return <main className="answer-panel" data-testid="answer-panel" aria-label="SC answer" aria-busy={state.busy}
@@ -162,29 +176,31 @@ function Answer({ state, onCommand, question, setQuestion }: {
     <section className={state.surface === 'input' ? 'panel-content' : 'panel-content answer-content'} ref={content}>
       <header className="panel-chrome">
         <div className="panel-actions">
-          <span className="panel-status" role="status">{state.busy ? 'Working…' : state.error ? 'Could not answer' : ''}</span>
+          <span className="panel-status" role="status">{state.busy ? 'Working…' : state.error ? 'Could not answer' : copied ? 'Answer copied' : ''}</span>
           <nav className="panel-toolbar" aria-label="SC controls">
-            {PANEL_ACTIONS.map(({ label, icon, command, request }) => <button key={label} type="button" aria-label={label} title={label}
-              disabled={request && (state.busy || submitting)} onClick={() => { void control(command); }}><Icon name={icon} /></button>)}
+            {PANEL_ACTIONS.map(({ label, icon, command, request, copy }) => <button key={label} type="button" aria-label={label} title={label}
+              className={copy ? 'copy-answer' : undefined} disabled={(request && (state.busy || submitting)) || (copy && !canCopy)}
+              onClick={() => { void control(command); }}><Icon name={copy && copied ? 'check' : icon} /></button>)}
           </nav>
         </div>
         {state.shortcutRecovery && <p className="panel-recovery" role="alert">Restart SC to fix shortcuts.</p>}
         {state.error && (state.surface === 'answer' || state.surface === 'input') &&
           <CopyDiagnostic key={`${state.surface}:${state.error.reportId}`} surface={state.surface} reportId={state.error.reportId} />}
       </header>
-      <div className="answer-text" data-testid="answer-text" ref={text} tabIndex={0} aria-label="Answer" role="region">{answer || <span className="answer-empty">Capture your screen or open Question to get started.</span>}</div>
+      <div className="answer-text" data-testid="answer-text" ref={text} tabIndex={0} aria-label="Answer" role="region">{answer || <span className="answer-empty">{state.platform === 'linux' ? 'Capture your screen or open Question to get started.' : <>Press <KeyCaps binding={state.shortcuts.capture} /> to capture your screen, or <KeyCaps binding={state.shortcuts.input} /> to ask a question.</>}</span>}</div>
       {state.surface === 'input' && <form ref={composer} className="question-form" onSubmit={(event) => { event.preventDefault(); if (!composing.current) void submit(); }}>
         <input ref={input} data-testid="question-input" aria-label="Question" aria-describedby="question-send-help" placeholder="Ask a question…" value={question} maxLength={4000} autoComplete="off" spellCheck={false}
           disabled={state.busy || submitting} onChange={(event) => setQuestion(event.target.value.slice(0, 4000))}
           onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }} />
         <button type="submit" aria-label="Send" title="Send text (Enter)" disabled={state.busy || submitting || !question.trim()}><Icon name="send" /></button>
         <button type="button" className="screenshot-send" aria-label="Send with screenshot" title="Send with screenshot (Ctrl+Enter)" disabled={state.busy || submitting || !question.trim()}
-          onClick={() => { if (!composing.current) void submit(true); }}><Icon name="capture" /></button>
+          onClick={() => { if (!composing.current) void submit(true); }}><Icon name="sendScreen" /></button>
         <span id="question-send-help" className="question-send-help">Ctrl+Enter · Send with screenshot</span>
         {error && <span className="input-error" role="alert">{error}</span>}
       </form>}
       {error && state.surface !== 'input' && <p className="panel-action-error" role="alert">{error}</p>}
     </section>
+    {state.busy && <span className="panel-progress" aria-hidden="true" />}
     {EDGES.map((edge) => <div key={edge} className={`resize-edge edge-${edge}`} data-testid={`resize-${edge}`} aria-hidden="true"
       onMouseDown={(event) => { if (event.button === 0 && !event.altKey) { event.preventDefault(); void onCommand({ type: 'beginResize', edge }); } }} />)}
   </main>;

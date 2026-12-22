@@ -421,7 +421,7 @@ for (const fontSize of [16, 24, 32]) {
       }
       const feedback = page.getByRole('region', { name: 'Settings messages' });
       let readEnd = false;
-      for (let i = 0; i < 20 && !await save.evaluate(node => node === node.ownerDocument.activeElement); i++) {
+      for (let i = 0; i < 40 && !await save.evaluate(node => node === node.ownerDocument.activeElement); i++) {
         await page.keyboard.press('Tab');
         if (recovery === 'long' && await feedback.evaluate(node => node === node.ownerDocument.activeElement)) {
           await page.keyboard.press('End');
@@ -484,7 +484,7 @@ test('keyboard scrolling exposes both Settings messages at 32px', async t => {
   await page.evaluate(() => globalThis.failRefresh());
   const messages = page.getByRole('region', { name: 'Settings messages' });
   await expect(messages.getByRole('alert')).toHaveCount(2);
-  for (let i = 0; i < 20 && !await messages.evaluate(node => node.matches(':focus')); i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 40 && !await messages.evaluate(node => node.matches(':focus')); i++) await page.keyboard.press('Tab');
   await expect(messages).toBeFocused();
   assert.ok(await messages.evaluate(node => node.matches(':focus-visible') &&
     node.ownerDocument.defaultView.getComputedStyle(node).outlineStyle !== 'none'));
@@ -511,7 +511,7 @@ test('keyboard scrolling exposes both Settings messages at 32px', async t => {
   const copy = messages.getByRole('button', { name: 'Copy diagnostic details' });
   await expectUnobscuredFocus(copy);
   await page.keyboard.press('Enter');
-  await expect(messages.getByText('Copied.', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('Diagnostic details copied.', { exact: true })).toBeInViewport({ ratio: 1 });
   await expectUnobscuredFocus(copy);
 });
 

@@ -20,11 +20,15 @@ Setup and Settings SHALL use a fixed opaque neutral dark palette independent of 
 - **AND** Save applies the draft and Back discards it, returning to the retained answer
 
 ### Requirement: Progressive expert controls
-Settings SHALL initially collapse advanced model settings, shortcut editing and custom appearance controls. Custom instructions SHALL be shown when Custom answer mode is selected. Hidden controls SHALL retain their draft values, and validation SHALL reveal and focus the affected control.
+Settings SHALL initially collapse advanced model settings and custom appearance controls. Shortcut editing SHALL stay visible on the Answer & shortcuts page, and plain Tab and Shift+Tab SHALL move focus through shortcut fields without being recorded. Custom instructions SHALL be shown when Custom answer mode is selected. Hidden controls SHALL retain their draft values, and validation SHALL reveal and focus the affected control.
 
 #### Scenario: Invalid collapsed value
 - **WHEN** Save finds an invalid field inside a collapsed section
 - **THEN** Settings selects the correct category, opens the section and focuses the invalid control with a readable error
+
+#### Scenario: Keyboard passage through shortcut fields
+- **WHEN** a keyboard user tabs into a shortcut field, which starts recording
+- **THEN** Tab or Shift+Tab stops recording and moves focus without changing the binding
 
 #### Scenario: Changing an answer mode
 - **WHEN** the user switches from Custom to another answer mode and back
@@ -113,7 +117,7 @@ SC SHALL admit one Settings Save at a time through shortcut registration, encryp
 - **THEN** Save stays unavailable until the latest preferences load
 - **AND** the Retry control retains focus while waiting and after a failure if the user leaves focus there
 - **AND** on success, focus moves to the page heading and its focus outline is visible if Retry still has focus
-- **AND** if the user moved focus during the retry, that control keeps focus
+- **AND** if the user moved focus during the retry, that control keeps focus and stays in view when the loading message leaves
 - **AND** Escape invokes Back from either control
 
 #### Scenario: Read and correct errors in a compact Settings window
