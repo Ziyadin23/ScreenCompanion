@@ -1685,7 +1685,7 @@ describe('settings drafts and protected controls', () => {
     setSlider('Answer text size', 20);
     choose('Panel color theme', 'Light');
     const preview = screen.getByTestId('appearance-preview');
-    expect(preview.style.backgroundColor).toContain('243, 245, 248'); expect(preview.style.backgroundColor).toContain('0.502');
+    expect(preview.style.backgroundColor).toBe('rgba(243, 245, 248, 0.5)');
     expect(preview.style.color).toBe('rgba(24, 32, 44, 0.25)'); expect(preview.style.opacity).toBe(''); expect(preview.style.fontSize).toBe('20pt');
     expect(screen.getByRole('region', { name: 'SC settings' }).getAttribute('style')).toBeNull();
     expect(driver.getState().appearance).toEqual(DEFAULT_APPEARANCE);
@@ -1694,7 +1694,7 @@ describe('settings drafts and protected controls', () => {
     await openSettings(); tab('Panel'); disclose('Advanced appearance'); expect(sliderValue('Text visibility')).toBe('100');
     choose('Panel color theme', 'Forest'); fireEvent.click(screen.getByTestId('settings-save'));
     await screen.findByTestId('answer-text'); expect(driver.saved[0]?.values.Appearance.BackgroundColor).toBe('#14251F');
-    expect(screen.getByTestId('answer-panel').style.backgroundColor).toContain('0.902');
+    expect(screen.getByTestId('answer-panel').style.backgroundColor).toBe('rgba(20, 37, 31, 0.9)');
     await openSettings(); tab('Panel'); disclose('Advanced appearance'); fireEvent.click(screen.getByRole('button', { name: 'Restore appearance' }));
     fireEvent.click(screen.getByTestId('settings-save')); await screen.findByTestId('answer-text');
     expect(driver.saved[1]?.values.Appearance).toEqual(DEFAULT_APPEARANCE);
@@ -1998,6 +1998,15 @@ describe('settings drafts and protected controls', () => {
     expect(document.body.textContent).not.toContain('private raw storage error');
     expect((screen.getByTestId('service-key') as HTMLInputElement).value).toBe('synthetic-replacement');
     expect(screen.getByTestId('settings-back').matches(':disabled, [aria-disabled="true"]')).toBe(false);
+  });
+  it('shows the safe Save failure returned by main and keeps the draft editable', async () => {
+    const driver = fixture();
+    driver.api.saveSettings.mockResolvedValueOnce({ error: 'Windows could not register a shortcut; it may be reserved or already in use.' });
+    render(<App />); await screen.findByTestId('answer-text'); await openSettings(); tab('Models & API');
+    fireEvent.change(screen.getByTestId('service-key'), { target: { value: 'synthetic-replacement' } });
+    fireEvent.click(screen.getByTestId('settings-save'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Windows could not register a shortcut; it may be reserved or already in use.');
+    expect((screen.getByTestId('service-key') as HTMLInputElement).value).toBe('synthetic-replacement');
   });
   it('keeps the draft editable and explains how to retry an overlapping save', async () => {
     const driver = fixture();

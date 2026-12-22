@@ -7,8 +7,9 @@ import { Writable } from 'node:stream';
 import { setImmediate } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { AppState, DisplayError } from '../../src/contracts';
-import { defaultSettings } from '../../src/contracts/defaults';
+import type { AppState, DisplayError, SettingsDraft } from '../../src/contracts';
+import { defaultModels, defaultSettings } from '../../src/contracts/defaults';
+import { genericSaveError } from '../../src/main/ipc-errors';
 import { createSettingsStore } from '../../src/storage';
 
 // Run the real main entry point, controller and size store without a desktop or keyring.
@@ -39,6 +40,7 @@ let instanceOwner: symbol | null;
 let exitFromTray: (() => void) | undefined;
 let startupRendererFailure: 'load' | 'crash' | null;
 let exerciseKeyring: boolean;
+let applyShortcutsFailure: string | null;
 let beforeAcquireInstance: (() => void) | undefined;
 const appendSwitch = vi.fn<(name: string, value: string) => void>();
 const getSwitchValue = vi.fn<(name: string) => string>(() => '');
@@ -220,6 +222,14 @@ vi.mock('../../src/platform', async () => {
   const createPlatform = () => {
     const instance = Symbol();
     return { ...createPreviewPlatform(), ...cryptor,
+      applyShortcuts: async () => {
+        if (applyShortcutsFailure) {
+          const message = applyShortcutsFailure;
+          applyShortcutsFailure = null;
+          const { ShortcutError } = await import('../../src/platform/shortcuts');
+          throw new ShortcutError(message);
+        }
+      },
       acquireInstance: async () => {
         beforeAcquireInstance?.();
         if (instanceOwner) return false;
@@ -289,6 +299,7 @@ beforeEach(async () => {
   exitFromTray = undefined;
   startupRendererFailure = null;
   exerciseKeyring = false;
+  applyShortcutsFailure = null;
   beforeAcquireInstance = undefined;
   appendSwitch.mockClear();
   getSwitchValue.mockReset().mockReturnValue('');
@@ -531,7 +542,7 @@ it.skipIf(platform === 'linux')('keeps the Windows startup report available for 
     await exited;
     const [initial, failed, copied] = showMessageBoxSync.mock.calls.map(([options]) => options);
     expect(initial).toMatchObject({ title: 'SC could not start', buttons: ['Copy diagnostic details', 'Close'], cancelId: 1 });
-    expect(initial?.detail).toMatch(/^Code: STARTUP-[A-Z]+\nReport ID: [0-9a-f]{12}$/u);
+    expect(initial?.detail).toMatch(/^Code: STARTUP-SETTINGSINVALID\nReport ID: [0-9a-f]{12}$/u);
     expect(failed?.detail).toBe(`${initial?.detail}\n\nCould not copy. Try again.`);
     expect(copied?.detail).toContain(`${initial?.detail}\n\nDiagnostic details copied.`);
     expect(clipboardWrite.mock.calls).toEqual([[initial?.detail], [initial?.detail]]);
@@ -1196,6 +1207,24 @@ it.skipIf(platform !== 'linux')('keeps fit constraints until the compositor acce
     firstPaint.resume();
     nextPaint.resume();
   }
+});
+
+it('returns Settings Save failure messages for AppError, SettingsError, ShortcutError and unknown errors through IPC', async () => {
+  await boot();
+  await invoke('command', { type: 'settings' });
+  const draft = await invoke('getSettingsDraft') as SettingsDraft;
+  await expect(invoke('saveSettings', { ...draft, session: draft.session + 1 }))
+    .resolves.toEqual({ error: 'This Settings draft is closed. Save from the current Settings window.' });
+
+  const missingKeyDraft: SettingsDraft = { ...structuredClone(draft), values: { ...structuredClone(draft.values), Models: defaultModels('Groq') } };
+  await expect(invoke('saveSettings', missingKeyDraft))
+    .resolves.toEqual({ error: 'The saved settings are invalid, damaged, or unavailable for this Windows user.' });
+
+  const occupied = 'Windows could not register a shortcut; it may be reserved or already in use.';
+  applyShortcutsFailure = occupied;
+  await expect(invoke('saveSettings', draft)).resolves.toEqual({ error: occupied });
+
+  await expect(invoke('saveSettings', { session: draft.session })).resolves.toEqual({ error: genericSaveError });
 });
 
 it.runIf(platform === 'linux')('waits for the Linux shortcut clipboard write and lets a failed copy be retried', async () => {

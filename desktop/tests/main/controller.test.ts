@@ -5,6 +5,7 @@ import { modelPipeline, rememberModelPipeline } from '../../src/contracts/model-
 import { ShortcutRestoreError } from '../../src/platform/shortcuts';
 import { canResizePanel } from '../../src/main/controller';
 import { settingsDraftSchema } from '../../src/main/validation';
+import { SettingsError } from '../../src/storage';
 import { controllerFixture as fixture, deferred } from './controller-fixture';
 
 describe('production lifecycle with injected native boundaries', () => {
@@ -244,6 +245,40 @@ describe('production lifecycle with injected native boundaries', () => {
     await f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-new-key' });
     expect(f.save).toHaveBeenCalled(); expect(f.controller.getState().ready).toBe(true); expect(f.run).not.toHaveBeenCalled();
     const state = JSON.stringify(f.controller.getState()); expect(state).not.toContain('synthetic-new-key');
+  });
+  it('leaves first-run Setup usable, attaches panel controls, and reports SHORTCUTFAILED after saving the key', async () => {
+    const f = fixture(null); await f.controller.initialize();
+    const attachPanel = vi.spyOn(f.platform, 'attachPanel');
+    f.applyShortcuts.mockRejectedValue(new Error('Synthetic occupied binding'));
+    await expect(f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-new-key' })).resolves.toBeUndefined();
+    expect(f.save).toHaveBeenCalledOnce();
+    expect(f.applyShortcuts).toHaveBeenCalledTimes(2);
+    expect(attachPanel).toHaveBeenCalledOnce();
+    expect(f.controller.getState()).toMatchObject({ ready: true, surface: 'answer', visible: true,
+      error: { code: 'SHORTCUTS-SHORTCUTFAILED', message: expect.stringContaining('panel controls or the tray menu') } });
+    await expect(f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-new-key' })).resolves.toBeUndefined();
+    expect(f.save).toHaveBeenCalledOnce();
+  });
+  it('leaves first-run Setup usable and reports DISPLAYFAILED when the panel cannot attach', async () => {
+    const f = fixture(null); await f.controller.initialize();
+    const attachPanel = vi.fn(() => { throw new Error('Synthetic panel failure'); });
+    f.platform.attachPanel = attachPanel;
+    await expect(f.controller.setup({ provider: 'OpenAI', apiKey: 'synthetic-new-key' })).resolves.toBeUndefined();
+    expect(f.save).toHaveBeenCalledOnce();
+    expect(attachPanel).toHaveBeenCalledOnce();
+    expect(f.controller.getState()).toMatchObject({ ready: true, surface: 'answer', visible: true,
+      error: { code: 'DISPLAY-DISPLAYFAILED', message: 'SC could not attach its panel controls. Restart SC.' } });
+  });
+  it('throws SHORTCUTFAILED and DISPLAYFAILED on startup without pre-setting state.error', async () => {
+    const shortcuts = fixture();
+    shortcuts.applyShortcuts.mockRejectedValue(new Error('Synthetic occupied binding'));
+    await expect(shortcuts.controller.initialize()).rejects.toMatchObject({ code: 'SHORTCUTFAILED' });
+    expect(shortcuts.controller.getState().error).toBeNull();
+
+    const display = fixture();
+    display.platform.attachPanel = vi.fn(() => { throw new Error('Synthetic panel failure'); });
+    await expect(display.controller.initialize()).rejects.toMatchObject({ code: 'DISPLAYFAILED' });
+    expect(display.controller.getState().error).toBeNull();
   });
   it.each(PROVIDERS)('saves %s setup with its model defaults and uses that service on the first request', async provider => {
     const f = fixture(null); await f.controller.initialize();
@@ -504,6 +539,22 @@ describe('production lifecycle with injected native boundaries', () => {
     expect(f.controller.getState()).toMatchObject({ surface: 'answer', settingsDirty: false, answer: 'Retained answer' });
     expect(f.save.mock.calls[1]![0]).toMatchObject({ ApiKey: 'synthetic-key', InputShortcut: previous.InputShortcut, Appearance: { TextSizePoints: 18 } });
   });
+  it('ignores shortcut recording that arrives during a Settings save', async () => {
+    const f = fixture(); await f.controller.initialize(); await f.controller.command({ type: 'settings' });
+    const draft = f.controller.getSettingsDraft(); draft.values.Appearance.TextSizePoints = 18;
+    const write = f.delaySave();
+    const saving = f.controller.saveSettings(draft);
+    await write.started;
+    await f.controller.command({ type: 'recordShortcut', recording: true, session: f.controller.getState().settingsSession,
+      focusRevision: f.controller.getState().settingsFocusRevision });
+    expect(f.applyShortcuts.mock.calls.filter(call => (call as unknown[])[1] === true)).toHaveLength(0);
+    write.resolve();
+    await expect(saving).resolves.toBe('saved');
+    expect(f.controller.getState()).toMatchObject({ surface: 'answer', settingsSaving: false });
+    expect(f.applyShortcuts).toHaveBeenLastCalledWith(expect.anything(), false, f.controller.onAction);
+    await f.controller.command({ type: 'settings' });
+    expect(f.controller.canInstallUpdate()).toBe(true);
+  });
   it('leaves the active draft available to retry after shortcut registration rejects the candidate', async () => {
     const f = fixture();
     await f.controller.initialize();
@@ -518,6 +569,13 @@ describe('production lifecycle with injected native boundaries', () => {
     expect(f.controller.getState()).toMatchObject({ surface: 'settings', settingsDirty: true, shortcuts: previous });
     await f.controller.saveSettings(draft);
     expect(f.controller.getState()).toMatchObject({ surface: 'answer', settingsDirty: false, shortcuts: { capture: draft.values.Capture } });
+  });
+  it('forwards a SettingsError from Save without replacing its message', async () => {
+    const failure = new SettingsError('The saved settings are invalid, damaged, or unavailable for this Windows user.');
+    const f = fixture(undefined, 'Thorough', 'windows', 'production', undefined, () => { throw failure; });
+    await f.controller.initialize(); await f.controller.command({ type: 'settings' });
+    const error = await f.controller.saveSettings(f.controller.getSettingsDraft()).catch((value: unknown) => value);
+    expect(error).toBe(failure);
   });
   it('publishes recovery without writing when native registration cannot restore the previous shortcuts', async () => {
     const f = fixture();

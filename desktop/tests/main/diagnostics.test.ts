@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { createDiagnostics } from '../../src/main/diagnostics';
 import { commandSchema, settingsDraftSchema } from '../../src/main/validation';
 import { defaultSettings } from '../../src/contracts/defaults';
+import { ShortcutError } from '../../src/platform/shortcuts';
 import { PipelineFailure } from '../../src/pipeline/trace';
+import { SettingsError } from '../../src/storage';
 
 describe('diagnostic privacy and renderer boundaries', () => {
   it('does not persist exception messages, arbitrary event fields or content', async () => {
@@ -26,6 +28,19 @@ describe('diagnostic privacy and renderer boundaries', () => {
     expect(createDiagnostics(null, 'test').failure('ApiRequest', error)).toMatchObject({
       message: 'The selected text-only model cannot accept task images.', code: 'ANSWER-UNSUPPORTEDMODEL'
     });
+  });
+  it('retains actionable settings and shortcut failures with normalized safe codes', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sc-diagnostic-'));
+    try {
+      const diagnostics = createDiagnostics(directory, 'test');
+      const settings = new SettingsError('The saved settings are invalid, damaged, or unavailable for this Windows user.');
+      expect(diagnostics.failure('Startup', settings)).toMatchObject({ message: settings.message, code: 'STARTUP-SETTINGSINVALID', logSaved: true });
+      const shortcut = new ShortcutError('Ctrl+Alt+Space is already used by another application.');
+      expect(diagnostics.failure('Shortcuts', shortcut)).toMatchObject({ message: shortcut.message, code: 'SHORTCUTS-UNEXPECTED' });
+      diagnostics.pipeline({ kind: 'pipeline', requestId: 'owned-id', stage: 'Answer', attempt: 1, code: 'settings_invalid', detail: 'None', outcome: 'Failed' });
+      const entries = (await readFile(join(directory, 'diagnostics.log'), 'utf8')).trim().split('\n').map(line => JSON.parse(line) as { kind: string; code: string });
+      expect(entries.find(entry => entry.kind === 'pipeline')?.code).toBe('Unexpected');
+    } finally { await rm(directory, { recursive: true, force: true }); }
   });
   it('validates IPC payload sizes and excludes credentials from drafts', () => {
     expect(commandSchema.safeParse({ type: 'submit', question: 'x'.repeat(4001) }).success).toBe(false);

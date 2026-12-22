@@ -1,6 +1,7 @@
 import type { AppAction, HotkeyBinding, VaultData } from '../contracts';
 
 export class ShortcutRestoreError extends Error {}
+export class ShortcutError extends Error {}
 
 export const SHORTCUT_FIELDS = {
   capture: 'Capture', test: 'Test', visibility: 'Visibility', settings: 'SettingsShortcut',
@@ -19,9 +20,9 @@ export function validateShortcuts(settings: VaultData): void {
   const seen = new Set<string>();
   for (const field of Object.values(SHORTCUT_FIELDS)) {
     const binding = settings[field];
-    if (!validBinding(binding)) throw new Error('Each action needs a valid, different shortcut.');
+    if (!validBinding(binding)) throw new ShortcutError('Each action needs a valid, different shortcut.');
     const identity = `${binding.Modifiers}:${binding.Key}`;
-    if (seen.has(identity)) throw new Error('Each action needs a valid, different shortcut.');
+    if (seen.has(identity)) throw new ShortcutError('Each action needs a valid, different shortcut.');
     seen.add(identity);
   }
 }
