@@ -145,8 +145,7 @@ export class ApplicationController {
       if (this.exiting) return;
       const defaults = defaultSettings(settings.ApiKey);
       try { await this.deps.platform.applyShortcuts(defaults, false, this.onAction); }
-      catch (fallbackError) {
-        this.state.error = this.deps.diagnostics.failure('Shortcuts', fallbackError);
+      catch {
         throw new AppError('SHORTCUTFAILED', 'SC could not register its keyboard shortcuts. Use the panel controls or the tray menu, then restart SC to try again.');
       }
       if (this.exiting) return;
@@ -155,8 +154,7 @@ export class ApplicationController {
     }
     if (this.exiting) return;
     try { this.detachWheel = this.deps.platform.attachPanel(this.deps.host.panelHandle(), delta => this.deps.host.scroll(delta)); }
-    catch (error) {
-      this.state.error = this.deps.diagnostics.failure('Display', error);
+    catch {
       throw new AppError('DISPLAYFAILED', 'SC could not attach its panel controls. Restart SC.');
     }
     this.state.ready = true; this.state.surface = 'answer';
@@ -196,7 +194,13 @@ export class ApplicationController {
   private finishSetupAfterInitializationFailure(error: unknown): void {
     const settings = this.settings;
     if (!settings || this.exiting) return;
-    this.state.error ??= this.deps.diagnostics.failure('Startup', error);
+    if (error instanceof AppError && error.code === 'SHORTCUTFAILED' && !this.detachWheel) {
+      try { this.detachWheel = this.deps.platform.attachPanel(this.deps.host.panelHandle(), delta => this.deps.host.scroll(delta)); }
+      catch { /* Keep the shortcut failure as the primary Setup diagnostic. */ }
+    }
+    const stage = error instanceof AppError && error.code === 'SHORTCUTFAILED' ? 'Shortcuts'
+      : error instanceof AppError && error.code === 'DISPLAYFAILED' ? 'Display' : 'Startup';
+    this.state.error ??= this.deps.diagnostics.failure(stage, error);
     this.state.ready = true; this.state.surface = 'answer';
     this.state.appearance = { ...settings.Appearance }; this.state.shortcuts = shortcutsByAction(settings);
     if (!this.state.answer) {
