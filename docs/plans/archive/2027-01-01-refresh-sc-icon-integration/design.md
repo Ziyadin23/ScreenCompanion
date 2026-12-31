@@ -2,7 +2,7 @@
 
 ## Context
 
-The [original integration owner](../archive/2026-11-13-integrate-sc-icon/tasks.md) records the exact beta.9 candidate and the website deployment. Current main has Astryx setup and Settings, first-run setup fixes and Windows package size filters.
+The [original integration owner](../2026-11-13-integrate-sc-icon/tasks.md) records the exact beta.9 candidate and the website deployment. Current main has Astryx setup and Settings, first-run setup fixes and Windows package size filters.
 
 ## Goals
 

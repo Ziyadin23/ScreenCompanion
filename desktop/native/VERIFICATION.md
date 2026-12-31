@@ -120,8 +120,8 @@ As of **2026-11-07**, the Windows support target is **Windows 11 x64**. Windows 
 is outside that target; its row in the dated 2026-11-05 map above retains the
 original inventory, not a current qualification requirement. Fresh Windows 11
 account/machine qualification remains **open** under
-[follow-up #39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) and the
-[existing plan](../../docs/plans/verify-windows-clean-environment/tasks.md).
+[follow-up #39](https://github.com/Ziyadin23/ScreenCompanion/issues/39), with earlier
+tasks in the [archived plan](../../docs/plans/archive/2027-01-01-verify-windows-clean-environment/tasks.md).
 The user authorized a separate clean VirtualBox VM; its qualification is pending. See the
 [current support matrix](../../docs/VERIFICATION.md#platform-support); no new
 native or packaged runtime result is claimed by this support update.
@@ -135,7 +135,7 @@ swallowed button-down: that path must track its matching hook button-up because
 Windows' asynchronous button state never became pressed. The panel now permits
 resizing in Electron; setup and Settings retain fixed sizing. The native UI
 suite covers these behaviors, owned picker visibility and wheel delivery while
-the main JavaScript thread is busy. See [the current suite results](../REWRITE.md).
+the main JavaScript thread is busy. See [the current results](../../docs/VERIFICATION.md).
 
 Production native behavior is unavailable on non-Windows systems; there is no
 mock fallback. The Windows distribution target is Windows 11 x64. Affinity is best

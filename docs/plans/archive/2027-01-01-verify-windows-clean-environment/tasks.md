@@ -1,5 +1,9 @@
 # Tasks
 
+## Superseded — 2027-01-01
+
+The maintainer archived this plan because it targets an old beta. Its unchecked tasks were not done. [Issue #39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) stays open and owns the remaining work for the current candidate. The text below keeps its original wording.
+
 Owner for [W6 / issue #11](https://github.com/Ziyadin23/ScreenCompanion/issues/11). The user selected **Windows 11 only** on 2026-11-07; Windows 10 qualification is removed from scope. Candidate: unchanged published Windows beta.6. Fresh-account/machine evidence remains required and cannot be inferred from the existing Windows 11 development VM.
 
 The user requested a separate follow-up issue for the remaining work: [#39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) tracks tasks 1.2, 2.1, 2.2 and 3.1. This file remains their sole detailed progress owner; #11 retains the original inventory context.

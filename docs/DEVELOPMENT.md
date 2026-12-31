@@ -25,18 +25,7 @@ For a partial handoff, name unfinished work and keep its tasks open. A source me
 
 ## Source layout
 
-See [ARCHITECTURE.md](../ARCHITECTURE.md) for the system flow diagram and step-by-step contributor recipes.
-
-| Path | Responsibility | Nearby checks |
-| --- | --- | --- |
-| [desktop/src/main](../desktop/src/main) | Startup, controller, windows, capture orchestration, updates and diagnostics | [main tests](../desktop/tests/main) |
-| [desktop/src/preload](../desktop/src/preload) and [contracts](../desktop/src/contracts) | Typed renderer bridge, commands, state and shared defaults | Main and renderer tests |
-| [desktop/src/renderer](../desktop/src/renderer) | React answer/input, setup, Settings and updates | [renderer](../desktop/tests/renderer), [Windows UI](../desktop/tests/ui) |
-| [desktop/src/pipeline](../desktop/src/pipeline) | Extraction, crops, prompts, canonical answers and trusted retries | [pipeline tests](../desktop/tests/pipeline) |
-| [desktop/src/providers](../desktop/src/providers) | Stateless service adapters and response parsing | [provider tests](../desktop/tests/providers) |
-| [desktop/src/platform](../desktop/src/platform), [native](../desktop/native) | Linux/Windows capture, hotkeys, activation and transport | [platform](../desktop/tests/platform), [Windows](../desktop/tests/windows) |
-| [desktop/src/storage](../desktop/src/storage) | Encrypted settings, migration and panel-size persistence | [storage tests](../desktop/tests/storage), Windows vault oracle |
-| [desktop/tests/lab](../desktop/tests/lab) | Synthetic visual fixtures and bounded live qualification | [lab reference](../desktop/tests/lab/README.md) |
+The [architecture overview](../ARCHITECTURE.md#codebase-layers) lists each source folder, its responsibility and its tests. It also has the system flow diagram and step-by-step contributor recipes.
 
 ### Request and IPC flow
 
@@ -89,7 +78,7 @@ git diff --check
 
 ## Planned work
 
-Larger or multi-session work uses a plan: a folder under [`docs/plans/`](plans) named after the outcome, such as `docs/plans/verify-windows-mixed-dpi/`. No tool is required.
+Larger or multi-session work uses a plan: a folder under [`docs/plans/`](plans) named after the outcome, such as `docs/plans/linux-platform-support/`. No tool is required.
 
 - `tasks.md` is required. It holds numbered checkbox tasks and the dated [checkpoints](#checkpoints-and-fresh-sessions).
 - `proposal.md` (why and what) and `design.md` (how, decisions and alternatives) are optional. Add them when the work needs agreement before implementation.
@@ -108,7 +97,7 @@ The implementing agent owns closure as part of the accepted delivery scope. When
 3. Move the folder to `docs/plans/archive/YYYY-MM-DD-<name>/` with its checkpoint intact. Repair incoming links and relative links inside the moved files, then run the [documentation checks](#continuous-integration) and `git diff --check` against the final tree.
 4. Record the archive path and verification results in the archived `tasks.md`; refresh status/card navigation and report the result's local or published state separately.
 
-To withdraw a plan, add a dated withdrawal note at the top of `tasks.md`, leave unfinished tasks unchecked and archive it the same way.
+To withdraw a plan, or to replace it when its candidate is out of date, add a dated note at the top of `tasks.md`, leave unfinished tasks unchecked and archive it the same way. The note names the issue that owns any remaining work.
 
 Keep a plan active while its acceptance conditions, tasks or review prevent closure. Its checkpoint must name the concrete reason, responsible owner and next action. Keep any work that can only start after closure in a plain follow-up list outside the tracked tasks, so the plan can close without marking unfinished work complete. Closure grants no additional permission to publish, merge, release or perform lab operations.
 

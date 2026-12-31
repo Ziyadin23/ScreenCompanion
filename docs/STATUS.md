@@ -1,112 +1,62 @@
 # SC project status
 
-Snapshot updated **2026-12-03 UTC**. Application source is **0.5.0-beta.25**.
-This candidate targets Fedora 44 x86-64 (KDE Plasma and Hyprland on Wayland) and Windows 11 x64.
-The latest published Fedora beta is **fedora-v0.5.0-beta.23**. The latest published Windows beta is **v0.5.0-beta.16**. The latest stable release is the previous C# application **v0.4.14**.
-[Public downloads](../README.md#release-status) · [Release notes](releases) · [Source manifest](../desktop/package.json) · [Historical beta verification](history/verification-0.5-beta-archive.md)
+Snapshot updated **2027-01-01 UTC**. Application source is **0.5.0-beta.25**.
 
-Beta.24 adds a fixed offline example to first-run Setup and stops Thorough before answering when an extracted option has missing or non-text content. All five local handoff files passed verification on Fedora and Windows.
-[Try the example](USER_GUIDE.md#try-the-offline-example) · [Pipeline behavior](PIPELINE.md) · [Beta.24 checks](VERIFICATION.md#beta24-local-handoff)
+This page is a short overview. [GitHub issues](https://github.com/Ziyadin23/ScreenCompanion/issues) own the open work, and [verification](VERIFICATION.md) owns the test results. The [status page of 2026-12-03](history/status-2026-12-03.md) keeps the earlier workstreams and their evidence.
 
-Beta.23 added KDE Plasma Wayland support on Fedora 44 and passed both Fedora and Windows package checks. Earlier local and public 0.5.0 milestones (`beta.2` through `beta.22`) keep their dated results, commits and file hashes in the [release notes](releases) and [historical verification archive](history/verification-0.5-beta-archive.md).
-[Fedora beta.23 release](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/fedora-v0.5.0-beta.23) · [KDE verification](VERIFICATION.md#kde-plasma-beta23) · [Verification limits](VERIFICATION.md#current-candidate-and-open-gates)
+## Versions
 
-## Active workstreams
-
-| Workstream | Current state | Owner / next action |
+| Edition | Version | Evidence |
 | --- | --- | --- |
-| Windows package size | Matched beta.16 builds saved 108.4 MiB unpacked. Installer and portable downloads also shrank. Independent extraction confirmed production application files, native bridge, locales and licenses. | Installed and portable startup, packaged Unicode and local delivery passed for beta.16. [Windows evidence](history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22), [issue #84](https://github.com/Ziyadin23/ScreenCompanion/issues/84) and [archived package tasks](plans/archive/2026-11-22-reduce-windows-package-size/tasks.md). |
-| First-run setup fixes | Beta.16 passed all 38 Windows UI cases in one run, including service selection at both sizes for #89, package inventory, startup, Edge recording and local handoff. On 24 November 2026, the active service outline measured 16.29:1 on released beta.16 portable under Windows 11 Aquatic contrast. [24 November Windows observation](https://github.com/Ziyadin23/ScreenCompanion/issues/91#issuecomment-7125768888) | Completed for Windows 11. [Beta.15 per-issue results](history/verification-0.5-beta-archive.md#beta15-windows-first-run-setup-2026-11-20), [beta.16 qualification](history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22) and [setup tasks](plans/archive/2026-11-28-verify-windows-first-run-setup/tasks.md). |
-| Pipeline and typed-send simplification | **Source merged through PR #58 at `3b29e41`, 2026-11-14 UTC:** two-mode processing, per-model preferences and separate text-only/text-plus-screen sends are implemented. Host 1,226/33, lab 241/11, native 54/vault 9/143 and isolated synthetic Linux checks passed. Candidate-specific beta.10 tasks remain open. | [Issue #57](https://github.com/Ziyadin23/ScreenCompanion/issues/57), [plan tasks](plans/simplify-pipelines-screen-submit/tasks.md), [candidate evidence](history/verification-0.5-beta-archive.md#pipeline-beta10-verification-2026-11-14). Open pending triage; see [open plan triage](#open-plan-triage). |
-| Desktop interface redesign | Source merged through [PR #53](https://github.com/Ziyadin23/ScreenCompanion/pull/53) at `0627df2` and accepted. Beta.8 passed host 1,320/32, Windows native 54/vault 8/136 and full UI 37/37, plus local handoff. | [Interface tasks](plans/archive/2026-11-12-redesign-desktop-interface/tasks.md), [candidate evidence](history/verification-0.5-beta-archive.md#interface-beta8-verification-2026-11-12), [issue #49](https://github.com/Ziyadin23/ScreenCompanion/issues/49). |
-| SC icon integration | Approved artwork ships in the Astryx interface, packages and website. Original beta.9 was verified and delivered locally. [Refresh evidence](history/verification-0.5-beta-archive.md#sc-icon-source-refresh-2026-11-20), [beta.9 evidence](history/verification-0.5-beta-archive.md#sc-icon-integration-2026-11-12) | Refresh checklist remains open pending triage. [Source refresh tasks](plans/refresh-sc-icon-integration/tasks.md#hosted-windows-fixture-correction-on-2026-11-20), [issue #52](https://github.com/Ziyadin23/ScreenCompanion/issues/52), [PR #56](https://github.com/Ziyadin23/ScreenCompanion/pull/56). |
-| Repository protection | Main protection enforces required PRs, required CI checks, up-to-date branches, administrator enforcement and no force pushes or deletion. Automatic merge remains off. | [Task 8.2 and protection record](plans/archive/2026-12-03-add-local-langgraph-workflow/tasks.md#8-policy-bound-protected-automatic-merge), [protection receipt PR #46](https://github.com/Ziyadin23/ScreenCompanion/pull/46), probes [#44](https://github.com/Ziyadin23/ScreenCompanion/pull/44) and [#45](https://github.com/Ziyadin23/ScreenCompanion/pull/45). |
-| Fedora 44 / KDE Plasma on Wayland | Beta.23 RPM is public and passed installed KDE portal, wallet, shortcut and panel checks. Answer and Question previews matched Windows at the tested size. | [PR #188](https://github.com/Ziyadin23/ScreenCompanion/pull/188) · [KDE results and scope](VERIFICATION.md#kde-plasma-beta23) |
-| Fedora 44 / Hyprland on Wayland | Beta.19–beta.22 passed installed capture, keyring recovery, controls, RPM upgrades and clipboard checks. | Task 2.1 remains open and requires two physical monitors. [Linux tasks](plans/linux-platform-support/tasks.md) · [Issue #14](https://github.com/Ziyadin23/ScreenCompanion/issues/14) |
-| Windows full UI matrix | All 38 beta.16 cases passed on Windows 11 in one run with one worker and zero retries, including all eight resize handles, native color picker, shortcut contention and busy-thread hover scroll. | Physical two-monitor testing remains with [issue #12](https://github.com/Ziyadin23/ScreenCompanion/issues/12). [Beta.16 evidence](history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22) · [Earlier beta.7 run](history/verification-0.5-beta-archive.md#windows-full-ui-matrix-2026-11-03) |
-| Windows public update delivery | Published beta.6 → beta.16 update passed on Windows 11 x64. Ordinary exit kept beta.6; explicit restart installed beta.16 and kept synthetic settings. [Beta.16 result](history/verification-0.5-beta-archive.md#public-windows-update-from-beta6-to-beta16-2026-11-24) | All four qualification tasks for #139 are complete. [Archived tasks](plans/archive/2026-11-24-verify-windows-beta16-public-update/tasks.md) · [Issue #139](https://github.com/Ziyadin23/ScreenCompanion/issues/139). Earlier beta.4 → beta.6 result: [Beta.6 update](history/verification-0.5-beta-archive.md#public-github-installed-update-2026-11-03) · [PR #36](https://github.com/Ziyadin23/ScreenCompanion/pull/36) |
-| Contributor workflow and guidelines | Workflow organization ([PR #25](https://github.com/Ziyadin23/ScreenCompanion/pull/25), [PR #27](https://github.com/Ziyadin23/ScreenCompanion/pull/27)) and guideline clarity ([PR #43](https://github.com/Ziyadin23/ScreenCompanion/pull/43)) are complete. | [Organization tasks](plans/archive/2026-11-12-organize-project-workflow/tasks.md) · [Guideline tasks](plans/archive/2026-11-12-clarify-contributor-guidelines/tasks.md) · [Overview tasks](plans/archive/2026-11-12-add-project-status-overview/tasks.md) |
+| Latest published Windows beta | v0.5.0-beta.16 | [Release notes](releases/v0.5.0-beta.16.md) |
+| Latest published Fedora beta | fedora-v0.5.0-beta.23 | [Release notes](releases/fedora-v0.5.0-beta.23.md) |
+| Latest complete local handoff, Windows and Fedora | 0.5.0-beta.24 | [Beta.24 checks](VERIFICATION.md#beta24-local-handoff) |
+| Latest partial local handoff, Fedora only | 0.5.0-beta.25 | [Platform checkpoint](plans/extract-panel-window-module/tasks.md#platform-checkpoint-and-merge-decision--2026-12-07) |
+| Latest stable, previous C# application | v0.4.14 | [Release](https://github.com/Ziyadin23/ScreenCompanion/releases/tag/v0.4.14) |
 
-## Status meanings
+SC supports Windows 11 x64 and Fedora 44 x86-64 with KDE Plasma or Hyprland on Wayland. [Platform support](VERIFICATION.md#platform-support)
 
-**Planned** identifies agreed or proposed work with no observed implementation. **In development** has observed changes and a task owner. **Needs investigation** has an unresolved failure or conflicting record. **Needs verification** has implementation but lacks named acceptance evidence. **Done** has completion evidence for its stated scope. **Review pending** has a local result that still needs source review or integration.
+Six application changes merged after the beta.25 RPM was built. The next build needs a new version. [Issue #245](https://github.com/Ziyadin23/ScreenCompanion/issues/245) owns it.
 
-Priorities below retain the inventory's proposed sequencing. A platform gate applies to its specific candidate and support claim. Do not infer overall completion from unrelated tests or task groups. Detailed implementation checkboxes stay in their existing plan; this page is an overview.
+## Active plans
+
+| Plan | State | Next action |
+| --- | --- | --- |
+| [Panel window module](plans/extract-panel-window-module/tasks.md) | Needs verification. [PR #231](https://github.com/Ziyadin23/ScreenCompanion/pull/231) is merged. | Run the Windows UI tests, then complete the beta handoff ([#230](https://github.com/Ziyadin23/ScreenCompanion/issues/230), [#245](https://github.com/Ziyadin23/ScreenCompanion/issues/245)). |
+| [Desktop interface polish](plans/polish-desktop-interface/tasks.md) | Needs verification. [PR #239](https://github.com/Ziyadin23/ScreenCompanion/pull/239) is merged. | Run the Windows and Linux GUI checks, then complete the beta handoff ([#235](https://github.com/Ziyadin23/ScreenCompanion/issues/235), [#245](https://github.com/Ziyadin23/ScreenCompanion/issues/245)). |
+| [Linux platform support](plans/linux-platform-support/tasks.md) | Needs verification. One task remains. | Test capture with two physical monitors ([#14](https://github.com/Ziyadin23/ScreenCompanion/issues/14)). |
+| [Maintenance automation](plans/automate-maintenance/tasks.md) | In development. | Create the coordinator bot, then run the supervised trial. |
 
 ## Unfinished work
 
-Current product issues include a [standalone Windows ZIP readme](https://github.com/Ziyadin23/ScreenCompanion/issues/174), [Windows update previews](https://github.com/Ziyadin23/ScreenCompanion/issues/175), [service selection from a preview link](https://github.com/Ziyadin23/ScreenCompanion/issues/179) and [cold-start measurements](https://github.com/Ziyadin23/ScreenCompanion/issues/178). The Linux CONNECT test fixture now finishes writing its response before curl closes the completed request.
-[Fixture verification](VERIFICATION.md#beta24-local-handoff) · [All open issues](https://github.com/Ziyadin23/ScreenCompanion/issues)
+| Area | Issues |
+| --- | --- |
+| Next beta | [#245](https://github.com/Ziyadin23/ScreenCompanion/issues/245) beta.26 checks and delivery |
+| Windows | [#7](https://github.com/Ziyadin23/ScreenCompanion/issues/7) recorder exclusion · [#8](https://github.com/Ziyadin23/ScreenCompanion/issues/8) live answer quality (paid calls are paused) · [#12](https://github.com/Ziyadin23/ScreenCompanion/issues/12) two monitors with different scales · [#39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) clean Windows 11 machine |
+| Linux | [#14](https://github.com/Ziyadin23/ScreenCompanion/issues/14) capture with two physical monitors · [#232](https://github.com/Ziyadin23/ScreenCompanion/issues/232) out-of-date Hyprland test baseline |
+| Pipeline and icon | [#57](https://github.com/Ziyadin23/ScreenCompanion/issues/57) pipeline checks · [#52](https://github.com/Ziyadin23/ScreenCompanion/issues/52) icon checks |
+| Product and docs | [#174](https://github.com/Ziyadin23/ScreenCompanion/issues/174) portable ZIP readme · [#178](https://github.com/Ziyadin23/ScreenCompanion/issues/178) cold-start time · [#223](https://github.com/Ziyadin23/ScreenCompanion/issues/223) README design |
 
-### Windows and support evidence
-
-Issue/PR state was rechecked on **2026-11-11 UTC**. W2 retains its **2026-11-08** recorder continuation; W3 retains its **2026-11-06** campaign plan. W6's support wording comes from the reviewed **2026-11-07** draft PR #40 checkpoint; its later private qualification continuation still needs reconciliation.
-
-| Item / proposed priority | State and candidate | Next action / completion condition | Owner / evidence |
-| --- | --- | --- | --- |
-| W2 / P1 — Recorder exclusion | Needs investigation/verification; beta.6; host fixture progress, Windows access blocked, 2026-11-08 | Restore interactive Windows access, verify the fixture on Windows, resolve setup backdrop height and finish the matrix. Earlier 11/24 runs remain partial, with explicit raised/opaque surfaces only. | [#7](https://github.com/Ziyadin23/ScreenCompanion/issues/7), [continuation](history/verification-0.5-beta-archive.md#recorder-continuation-2026-11-08), [prior evidence](history/verification-0.5-beta-archive.md#windows-recorder-preflight-2026-11-05), [plan](plans/verify-windows-recorder-exclusion/tasks.md) |
-| W3 / P1 — Live answers and diagrams | Paid campaign remains paused since 2026-11-19. Live qualification for the proposed Windows beta.6 plan remains pending. | Resume only after separate authorization for the proposed DeepSeek Flash/Pro matrix (49 operations, at most 96 new contacts within the existing cap). | [#8](https://github.com/Ziyadin23/ScreenCompanion/issues/8), [plan](plans/verify-windows-live-answer-quality/tasks.md), [quality limits](VERIFICATION.md#live-providers-and-model-quality) |
-| W6 / P2 — Windows 11 / fresh machine | Windows 11 x64 support wording delivered through [PR #40](https://github.com/Ziyadin23/ScreenCompanion/pull/40); full published-beta.6 qualification remains open. Windows 10 is outside the target. | Resume the retained clean-environment continuation, reconcile private receipts, and complete portable/full-matrix acceptance. The development lab cannot substitute for clean-machine evidence. | [Continuation #39](https://github.com/Ziyadin23/ScreenCompanion/issues/39), [duplicate intake #11 (closed)](https://github.com/Ziyadin23/ScreenCompanion/issues/11), [plan](plans/verify-windows-clean-environment/tasks.md), [platform support](VERIFICATION.md#platform-support) |
-| W7 / P2 — Mixed DPI | Physical mixed-DPI qualification is open for published Windows beta.6. Physical hardware was unavailable at the 5 November checkpoint. | Record layout and scales of two physical monitors, then check placement, movement, resizing and boundary transitions in both directions. | [#12](https://github.com/Ziyadin23/ScreenCompanion/issues/12), [plan](plans/verify-windows-mixed-dpi/tasks.md), [physical test procedure](VERIFICATION.md#physical-windows-mixed-dpi-qualification) |
-
-W1, W4, W5 and W8 are completed for their named scopes and appear in recent completions.
-
-### Linux qualification
-
-The table below tracks the Hyprland port baseline (`ebc84d1` in beta.19). The beta.23 Plasma check selected each of two virtual displays in the KDE chooser. Issue #14 still needs a Hyprland session with two physical monitors.
-[Hyprland baseline](history/verification-0.5-beta-archive.md#linux-final-qualification-baseline-2026-11-27) · [Plasma results](VERIFICATION.md#kde-plasma-beta23)
-
-| Item / proposed priority | State | Next action / completion condition | Owner |
-| --- | --- | --- | --- |
-| L1 / P1 — Installed capture/cancellation | Beta.19 passed on one synthetic output. Beta.20 repeated chooser and Cancel. A second physical display is unavailable. | Verify consent, monitor identity, pixel dimensions, retention and stream cleanup with two physical displays. | [#14 physical procedure](https://github.com/Ziyadin23/ScreenCompanion/issues/14#remaining-physical-test), [beta.19 verification](history/verification-0.5-beta-archive.md#linux-portal-capture-and-cancellation-2026-11-25) |
-| L2 / P1 — Keyring recovery | Passed on combined beta.19 RPM. | Verified lock/unlock, normal dismissal, unchanged vault readback and local handoff. | [#15](https://github.com/Ziyadin23/ScreenCompanion/issues/15), [PR #154](https://github.com/Ziyadin23/ScreenCompanion/pull/154), [installed recovery evidence](history/verification-0.5-beta-archive.md#linux-keyring-recovery-2026-11-25) |
-| L3 / P1 — Desktop controls/relaunch | Reviewed and merged in [PR #159](https://github.com/Ziyadin23/ScreenCompanion/pull/159); [PR #164](https://github.com/Ziyadin23/ScreenCompanion/pull/164) closed #163. | Installed beta.19 passed all seven bindings, early activation, draft-preserving relaunch and fallback controls; beta.20 passed focused help checks. | [#16](https://github.com/Ziyadin23/ScreenCompanion/issues/16), [beta.19 controls](history/verification-0.5-beta-archive.md#linux-desktop-controls-and-relaunch-2026-11-26), [beta.20 help](history/verification-0.5-beta-archive.md#linux-shortcut-help-in-beta20-2026-11-27) |
-| L4 / P1 — Installed RPM/upgrade | Fedora 44 passed beta.13 → beta.19, beta.19 → beta.20 and beta.22 → beta.23 upgrades. | All runs preserved encrypted settings and unrelated files, launched both versions and verified removal. | [#17](https://github.com/Ziyadin23/ScreenCompanion/issues/17), [beta.19 evidence](history/verification-0.5-beta-archive.md#linux-installed-rpm-upgrade-2026-11-26), [beta.20 evidence](history/verification-0.5-beta-archive.md#beta19-to-beta20-installed-rpm-upgrade) |
-| L5 / P1 — Authenticated proxy | Reviewed evidence merged in [PR #162](https://github.com/Ziyadin23/ScreenCompanion/pull/162). | Covered Basic authentication, TLS, redirect/sign-in responses, cancellation, deadlines and PAC deadline. | [#18](https://github.com/Ziyadin23/ScreenCompanion/issues/18), [installed verification](history/verification-0.5-beta-archive.md#linux-installed-proxy-and-transport-qualification-2026-11-26) |
-| L6 / P2 — Settings-to-answer size | Reviewed and merged in PR #122. | Floating rules kept manual sizes across Back, Save and restart on Hyprland. Windows beta.17 passed restarts, recorder and delivery. | [Issue #19](https://github.com/Ziyadin23/ScreenCompanion/issues/19), [PR #122](https://github.com/Ziyadin23/ScreenCompanion/pull/122), [Linux evidence](plans/linux-platform-support/tasks.md#native-configure-before-the-first-geometry-reply), [Windows evidence](history/verification-0.5-beta-archive.md#beta17-windows-panel-sizing-2026-11-24) |
-| L7 / P1 — Final qualification evidence | Task 2.7 passed; PR #165 merged and #20 is closed. | Physical two-monitor capture remains with #14. | [#20](https://github.com/Ziyadin23/ScreenCompanion/issues/20), [PR #165](https://github.com/Ziyadin23/ScreenCompanion/pull/165), [task 2.7](plans/linux-platform-support/tasks.md#27-final-qualification-checkpoint-2026-11-27) |
-
-### Focused audit fixes
-
-All four 2026-11-02 audit findings filed on **2026-11-15** have verified fixes in source and local beta handoffs.
-
-| Outcome | Priority | Status and evidence |
-| --- | --- | --- |
-| Preserve a new Settings draft when an earlier save completes | P1 | Passed on Windows beta.16 with real shortcuts, retained answers and DPAPI readback after restart. [PR #123](https://github.com/Ziyadin23/ScreenCompanion/pull/123), [issue #59](https://github.com/Ziyadin23/ScreenCompanion/issues/59), [archived tasks](plans/archive/2026-11-22-fix-settings-save-session/tasks.md), [Windows evidence](history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22). |
-| Reject malformed extracted option text before answering | P1 | Installed Fedora and Windows beta.24 apps stopped at extraction for all three malformed inputs; five-file local handoff passed. [PR #189](https://github.com/Ziyadin23/ScreenCompanion/pull/189) · [Installed checks](VERIFICATION.md#beta24-local-handoff) |
-| Persist final user dimensions after returning to an old programmatic size | P2 | Passed on Windows beta.17 across restarts, Edge recording and four-file local handoff. [Issue #61](https://github.com/Ziyadin23/ScreenCompanion/issues/61), [archived tasks](plans/archive/2026-11-24-persist-final-panel-size/tasks.md#windows-target-and-local-handoff), [Windows evidence](history/verification-0.5-beta-archive.md#beta17-windows-panel-sizing-2026-11-24). |
-| Reject present malformed Responses completion statuses | P2 | Passed 20 response-status tests, startup and four-file local handoff on Windows beta.16. [Issue #62](https://github.com/Ziyadin23/ScreenCompanion/issues/62), [PR #111](https://github.com/Ziyadin23/ScreenCompanion/pull/111), [archived tasks](plans/archive/2026-11-24-validate-responses-status/tasks.md#beta16-windows-qualification-and-local-handoff), [Windows evidence](history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22). |
-
-### Open plan triage
-
-Six active plans target older beta.6–beta.13 candidates. On 2026-12-03 their remaining tasks were copied to their GitHub issues. They stay open with their original unchecked tasks until the maintainer chooses to archive them as superseded:
-
-- [`verify-windows-clean-environment`](plans/verify-windows-clean-environment/tasks.md) (beta.6 clean Windows 11 VM/account qualification; issue #39)
-- [`verify-windows-mixed-dpi`](plans/verify-windows-mixed-dpi/tasks.md) (beta.6 physical mixed-DPI qualification; issue #12)
-- [`verify-windows-live-answer-quality`](plans/verify-windows-live-answer-quality/tasks.md) (beta.6 paused paid DeepSeek quality campaign; issue #8)
-- [`verify-windows-recorder-exclusion`](plans/verify-windows-recorder-exclusion/tasks.md) (beta.6 recorder-exclusion matrix; issue #7)
-- [`simplify-pipelines-screen-submit`](plans/simplify-pipelines-screen-submit/tasks.md) (beta.10 pipeline verification tasks after PR #58 merge; issue #57)
-- [`refresh-sc-icon-integration`](plans/refresh-sc-icon-integration/tasks.md) (post-Astryx icon refresh verification tasks; issue #52)
+Issues #7, #8, #12, #39, #52 and #57 started with beta.6 to beta.13. Their old plans are [archived](plans/archive) as superseded. Test the current candidate when you continue one of them.
 
 ## Recent completions
 
-- **2026-12-03 — OpenSpec replaced with plain Markdown plans.** Plans moved to [`docs/plans/`](plans) and specs to [`docs/specs/`](specs). The OpenSpec CLI, its CI validation step and its agent skills were removed. [Planned work](DEVELOPMENT.md#planned-work) describes the tool-free route ([issue #219](https://github.com/Ziyadin23/ScreenCompanion/issues/219)).
-- **2026-12-03 — Local LangGraph workflow withdrawn.** Removed the unused `tools/agent-workflow/` tool, its LangChain dependencies and its `agent-workflow` CI job. The Windows ZIP validator moved to `.github/scripts/`. The plan is [archived as withdrawn](plans/archive/2026-12-03-add-local-langgraph-workflow/tasks.md) at 35/39 ([issue #217](https://github.com/Ziyadin23/ScreenCompanion/issues/217), supersedes issue #28).
-- **2026-11-29 — Beta.24 offline setup example and option-text validation.** Both features passed installed Fedora KDE Plasma and Windows 11 verification plus five-file local handoff. [PR #189](https://github.com/Ziyadin23/ScreenCompanion/pull/189) · [Beta.24 handoff](VERIFICATION.md#beta24-local-handoff)
-- **2026-11-29 — Fedora KDE Plasma beta.23 publication.** Public Fedora 44 x86-64 RPM published at `fedora-v0.5.0-beta.23` after passing installed Plasma portal, KWallet, shortcut and panel checks. [PR #188](https://github.com/Ziyadin23/ScreenCompanion/pull/188) · [KDE results](VERIFICATION.md#kde-plasma-beta23)
-- **2026-11-20 — Astryx beta.13 Windows qualification and local handoff.** Passed 38/38 Windows UI cases and five-file transfer verification; closed issue #63 via [PR #128](https://github.com/Ziyadin23/ScreenCompanion/pull/128). [Archived tasks](plans/archive/2026-11-21-integrate-astryx-interface/tasks.md) · [Evidence](history/verification-0.5-beta-archive.md#astryx-beta13-settings-matrix-and-local-handoff-2026-11-20)
-- **2026-11-16 — Security reporting policy ([SECURITY.md](../SECURITY.md)).** Enabled GitHub private vulnerability reporting and published policy via [PR #79](https://github.com/Ziyadin23/ScreenCompanion/pull/79) ([issue #78](https://github.com/Ziyadin23/ScreenCompanion/issues/78)).
-- **2026-11-15 — Public contribution entry point ([CONTRIBUTING.md](../CONTRIBUTING.md)).** Published public checkout, check and PR workflow ([issue #68](https://github.com/Ziyadin23/ScreenCompanion/issues/68)).
-- **2026-11-12 — OpenSpec closure maintenance.** [PR #51](https://github.com/Ziyadin23/ScreenCompanion/pull/51) archived eight completed changes and made archive/link validation part of completion ([issue #50](https://github.com/Ziyadin23/ScreenCompanion/issues/50)).
-- **2026-11-11 — CI acquisition hardening and protection receipt.** [PR #48](https://github.com/Ziyadin23/ScreenCompanion/pull/48) ([issue #47](https://github.com/Ziyadin23/ScreenCompanion/issues/47)) and [PR #46](https://github.com/Ziyadin23/ScreenCompanion/pull/46).
-- **2026-11-06 — W4 / issue #9 (public beta.4 → beta.6 update).** [PR #36](https://github.com/Ziyadin23/ScreenCompanion/pull/36) merged 32 ordered checks and restoration postflight ([evidence](history/verification-0.5-beta-archive.md#public-github-installed-update-2026-11-03)).
-- **2026-11-05 — W8 / issue #13 (native evidence reconciliation).** [PR #35](https://github.com/Ziyadin23/ScreenCompanion/pull/35) merged the [candidate-scoped gate map](../desktop/native/VERIFICATION.md#native-evidence-reconciliation-2026-11-05).
-- **2026-11-05 — W1 / issue #6 (packaged beta.6 activation).** [PR #32](https://github.com/Ziyadin23/ScreenCompanion/pull/32) merged six duplicate-state passes, direct portable startup and ten rapid closes ([evidence](history/verification-0.5-beta-archive.md#packaged-beta6-activation-qualification-2026-11-05)).
-- **2026-11-03 — M1 / contributor workflow and W5 / issue #10.** [PR #25](https://github.com/Ziyadin23/ScreenCompanion/pull/25), [PR #27](https://github.com/Ziyadin23/ScreenCompanion/pull/27) and [PR #24](https://github.com/Ziyadin23/ScreenCompanion/pull/24) (37/37 beta.7 Windows UI matrix, [evidence](history/verification-0.5-beta-archive.md#windows-full-ui-matrix-2026-11-03)).
-- **2026-11-02 — Linux source integration and CI ledger deadline.** [PR #23](https://github.com/Ziyadin23/ScreenCompanion/pull/23) and `b83643c` ([evidence](history/verification-0.5-beta-archive.md#ci-ledger-deadline-2026-11-02)).
+- **2026-12-22** — Setup, Settings and the answer panel use more Astryx components and motion ([PR #239](https://github.com/Ziyadin23/ScreenCompanion/pull/239)). Setup recovery, Settings Save errors and the Linux capture check are stricter ([PR #241](https://github.com/Ziyadin23/ScreenCompanion/pull/241)).
+- **2026-12-10** — Setup stays usable after a shortcut failure ([PR #237](https://github.com/Ziyadin23/ScreenCompanion/pull/237)). Save keeps the global shortcuts registered ([PR #236](https://github.com/Ziyadin23/ScreenCompanion/pull/236)). Windows failures keep their specific messages ([PR #238](https://github.com/Ziyadin23/ScreenCompanion/pull/238)). Linux capture reads the current main frame ([PR #240](https://github.com/Ziyadin23/ScreenCompanion/pull/240)).
+- **2026-12-07** — The panel size and position rules moved into one module ([PR #231](https://github.com/Ziyadin23/ScreenCompanion/pull/231)). The README shows the download count ([PR #234](https://github.com/Ziyadin23/ScreenCompanion/pull/234)).
+- **2026-12-03** — Plain Markdown plans replaced OpenSpec ([PR #220](https://github.com/Ziyadin23/ScreenCompanion/pull/220)), and the unused LangGraph workflow was removed ([PR #218](https://github.com/Ziyadin23/ScreenCompanion/pull/218)).
+- **2026-11-29** — The first public Fedora beta was published, and beta.24 was delivered locally ([PR #188](https://github.com/Ziyadin23/ScreenCompanion/pull/188), [PR #193](https://github.com/Ziyadin23/ScreenCompanion/pull/193)).
 
-## Refresh and provenance
+## Status meanings
 
-Refresh the affected row and snapshot when a workstream, candidate or release changes. Check Git/GitHub and any linked plan. Move completed workstreams to recent completions. Current source, source merge, qualification and publication are separate facts.
+- **Planned** — agreed or proposed work without an implementation.
+- **In development** — work with visible changes and an owner.
+- **Needs investigation** — a failure or conflicting record without an explanation.
+- **Needs verification** — merged or built work that lacks a named test result.
+- **Done** — work with evidence for its stated scope.
 
-Earlier workflow CI runs (`2026-11-04` through `2026-11-16`) remain recorded in the [archived workflow checkpoint](plans/archive/2026-12-03-add-local-langgraph-workflow/tasks.md#workflow-and-pilot-checkpoint--2026-11-19) and [historical beta verification archive](history/verification-0.5-beta-archive.md). Keep private operational records, vaults and recordings in the primary private workspace, never in this document.
+Source, merge, platform checks and publication are separate facts. One does not prove another.
+
+## Keep this page current
+
+Update the affected row and the snapshot date when a plan, candidate or release changes. Check Git and GitHub first. Keep the last five completion entries. Move details to the issue, the plan or [verification](VERIFICATION.md). Keep private records in the private workspace.

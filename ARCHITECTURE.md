@@ -1,6 +1,6 @@
 # SC architecture
 
-SC is an Electron desktop application written in TypeScript and React. The application source has about 5,800 lines in [`desktop/src/`](desktop/src/) and 1,084 lines of Windows-only C++ in [`desktop/native/`](desktop/native/).
+SC is an Electron desktop application written in TypeScript and React. The application source is in [`desktop/src/`](desktop/src/). The Windows-only C++ bridge is in [`desktop/native/`](desktop/native/).
 
 ## System flow
 

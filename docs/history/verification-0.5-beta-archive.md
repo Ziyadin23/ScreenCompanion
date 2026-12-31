@@ -192,7 +192,7 @@ The direct portable beta.15 EXE opened visible setup with a blank key field usin
 
 The exact NSIS package installed as a disposable standard user. The installed executable matched the embedded payload digest and opened key-free setup. Both per-user shortcuts targeted it. The application and uninstaller exited 0. Cleanup removed the disposable profile and left the original installed payload hashes matched. The first wrapper stopped at the Windows account-description length limit. The second installed the package but rejected a single registry entry because of its collection check. The corrected wrapper passed with the same installer.
 
-Microsoft Edge 157.0.4341.60 saved a 1920×1080 whole-monitor VP8 WebM through `getDisplayMedia` and `MediaRecorder`. The fixture ran the unpacked packaged application. Its executable, ASAR and native addon matched the bytes embedded in the portable and installer packages. An unset fixture variable stopped the first attempt before Edge opened. The corrected run exited 0 and all 11 phase markers appeared in 183 decoded samples. The first pair showed the backdrop and Edge sharing bar as a control. In each of the other ten pairs, the fixture raised an SC surface that was visible locally and absent from its paired saved frame. The surfaces were first-run setup, the setup listbox at each of the two tested sizes, empty-key validation, Capture Test, Answer, Input, Settings, the pipeline listbox and the native color picker. The backdrop and sharing bar remained visible throughout the 11 pairs. The [recorder owner](../plans/verify-windows-recorder-exclusion/tasks.md) tracks the wider recorder matrix.
+Microsoft Edge 157.0.4341.60 saved a 1920×1080 whole-monitor VP8 WebM through `getDisplayMedia` and `MediaRecorder`. The fixture ran the unpacked packaged application. Its executable, ASAR and native addon matched the bytes embedded in the portable and installer packages. An unset fixture variable stopped the first attempt before Edge opened. The corrected run exited 0 and all 11 phase markers appeared in 183 decoded samples. The first pair showed the backdrop and Edge sharing bar as a control. In each of the other ten pairs, the fixture raised an SC surface that was visible locally and absent from its paired saved frame. The surfaces were first-run setup, the setup listbox at each of the two tested sizes, empty-key validation, Capture Test, Answer, Input, Settings, the pipeline listbox and the native color picker. The backdrop and sharing bar remained visible throughout the 11 pairs. The [recorder owner](../plans/archive/2027-01-01-verify-windows-recorder-exclusion/tasks.md) tracks the wider recorder matrix.
 
 Windows packaging and ZIP creation exited 0. The package audit matched x64 application payloads, exact ZIP entries and bytes, executable versions, compiled bundles, native bridge, the retained dependency graph, two locale packs, licenses and installer update metadata. Both packages contained the same ASAR. Its inventory exited 1 with 191 development files, ten of which contained machine-specific paths. This beta is held from delivery. [Setup qualification task owner](../plans/archive/2026-11-28-verify-windows-first-run-setup/tasks.md)
 
@@ -332,7 +332,7 @@ The local host/browser checks do not run a provider, real capture/keyring, nativ
 ## Pipeline beta.10 verification (2026-11-14)
 
 [Issue #57](https://github.com/Ziyadin23/ScreenCompanion/issues/57) and its
-[OpenSpec owner](../plans/simplify-pipelines-screen-submit/tasks.md)
+[OpenSpec owner](../plans/archive/2027-01-01-simplify-pipelines-screen-submit/tasks.md)
 track the unreleased two-mode and explicit screenshot-send candidate. The user
 requested source integration while remaining qualification and runnable delivery
 stay open in issue #57; source merge does not complete these gates. Its
@@ -425,7 +425,7 @@ the approved exports. [Original beta.9 and website evidence](#sc-icon-integratio
 The refreshed candidate still needs independent review, hosted checks, Windows
 package and UI qualification, a named recorder check, installed Linux checks and
 a separately reserved delivery version. [PR #56](https://github.com/Ziyadin23/ScreenCompanion/pull/56),
-[OpenSpec tasks](../plans/refresh-sc-icon-integration/tasks.md)
+[OpenSpec tasks](../plans/archive/2027-01-01-refresh-sc-icon-integration/tasks.md)
 
 ## SC icon integration (2026-11-12)
 
@@ -588,7 +588,7 @@ recorder and live-quality owners retain their existing gates.
 ## Recorder continuation (2026-11-08)
 
 [Issue #7](https://github.com/Ziyadin23/ScreenCompanion/issues/7) and
-[task 2.1](../plans/verify-windows-recorder-exclusion/tasks.md)
+[task 2.1](../plans/archive/2027-01-01-verify-windows-recorder-exclusion/tasks.md)
 remain open. This continuation uses documentation baseline `d249cb5` and retains
 the unchanged published Windows beta.6 candidate; no new application build or
 recorder qualification is claimed.
@@ -680,7 +680,7 @@ release or transfer-build update was made. Private recordings and operational
 receipts remain outside Git.
 
 Continuation is owned by
-[the W2 OpenSpec checkpoint](../plans/verify-windows-recorder-exclusion/tasks.md).
+[the W2 OpenSpec checkpoint](../plans/archive/2027-01-01-verify-windows-recorder-exclusion/tasks.md).
 Resume by resolving the continuation's exact-size and received-frame timestamp
 blockers below, preserving its strict checks and earlier failures. Other
 recorder/device paths require their own evidence.

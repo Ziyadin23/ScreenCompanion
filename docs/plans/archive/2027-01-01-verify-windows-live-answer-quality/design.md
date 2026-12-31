@@ -2,7 +2,7 @@
 
 ## Context
 
-See [proposal](proposal.md) and [existing lab procedure](../../../desktop/tests/lab/README.md). The selected issue names Windows beta.6; the issue branch starts at shared source `dede1d6` with beta.7 application code. That branch is the documentation owner, not automatically the executed candidate.
+See [proposal](proposal.md) and [existing lab procedure](../../../../desktop/tests/lab/README.md). The selected issue names Windows beta.6; the issue branch starts at shared source `dede1d6` with beta.7 application code. That branch is the documentation owner, not automatically the executed candidate.
 
 Retained beta.5 diagnostic evidence reports 6/8 strict passes and 13/120 charged contacts (two preflights and eleven diagnostic sends), with no frozen qualification candidate at that observation. Both Balanced diagrams failed only task-type fidelity despite correct canonical answers, displayed first lines and visual coverage. These are historical observations; the current guest registry has not been inspected for this issue.
 
