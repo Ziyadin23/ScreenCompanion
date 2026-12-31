@@ -72,7 +72,7 @@ The frozen C# vault-interoperability fixture (`desktop/tests/windows/interop/leg
 
 Path-gated jobs keep CI focused on changed areas:
 
-- `portable` runs desktop verification, then `notices:check` and `version:check`. Only `notices:check` compares the repository notices file with the installed packages, so a dependency update with old notices fails at that step.
+- `portable` runs desktop verification, then `version:check` and `notices:check`. Only `notices:check` compares the repository notices file with the installed packages, so a dependency update with old notices fails at that step.
 - `preview` runs `npm run test:preview` with Chromium and Google Chrome. It is not a required check yet.
 - `linux-rpm` builds and inspects the Fedora x86-64 RPM when application or packaging paths change.
 - Windows `.NET 10` legacy vault interoperability tests run only when storage or interop fixture paths change (planned for retirement at `v1.0.0`).
