@@ -19,7 +19,7 @@ SC SHALL offer Thorough and Direct screenshot as its only screenshot pipelines. 
 - **THEN** SC routes the request through that provider without a DeepSeek-only restriction
 
 ### Requirement: Thorough screen isolation
-Thorough SHALL locate relevant content, extract it and answer using the existing local validation and visual-crop contracts. An automatically located request SHALL use three ordinary model calls; existing fixed-region and no-relevant-content exceptions SHALL retain their documented budgets. Answering SHALL exclude the original monitor image.
+Thorough SHALL locate relevant content, extract it and answer using the existing local validation and visual-crop contracts. An automatically located request SHALL use three ordinary model calls; existing fixed-region and no-relevant-content exceptions SHALL retain their documented budgets. Trusted QA SHALL add at most one eligible answering retry. Answering SHALL exclude the original monitor image.
 
 #### Scenario: Typed question guides extraction
 - **WHEN** a user sends a typed question with a screenshot through Thorough
