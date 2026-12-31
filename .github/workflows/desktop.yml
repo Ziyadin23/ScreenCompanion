@@ -63,12 +63,13 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - run: npm run verify
-      - run: npm run notices:check
       - run: npm run version:check
+      - run: npm run notices:check
   preview:
     needs: [changes, documentation]
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.application != 'false' || needs.documentation.result != 'success') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: desktop

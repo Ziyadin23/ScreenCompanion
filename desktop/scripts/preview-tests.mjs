@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { createServer as createSocket } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { preview } from 'vite';
@@ -40,6 +41,8 @@ const builds = await Promise.all([
 ]);
 if (!builds.every(({ passed }) => passed)) process.exit(1);
 
+// New *.test.mjs files run without a change here. Playwright finds new *.spec.ts files in the same way.
+const nodeTests = readdirSync('tests/preview').filter(name => name.endsWith('.test.mjs') && name !== 'shortcut-recovery.test.mjs');
 const port = await freePort();
 const server = await preview({ configFile: 'vite.preview.config.ts', logLevel: 'warn', preview: { host: '127.0.0.1', port, strictPort: true } });
 try {
@@ -47,7 +50,7 @@ try {
   const results = await Promise.all([
     run('panels, setup and updates', [playwright, 'test', '--config', 'playwright.preview.config.ts'], env),
     run('setup font scaling', [playwright, 'test', '--config', 'tests/preview/playwright.config.ts'], env),
-    run('setup menu and service', ['--test', 'tests/preview/setup-menu-fit.test.mjs', 'tests/preview/setup-menu-wheel.test.mjs', 'tests/preview/setup-service.mjs'], env),
+    run('setup menu and service', ['--test', ...[...nodeTests, 'setup-service.mjs'].map(name => `tests/preview/${name}`)], env),
     run('shortcut recovery', ['--test', 'tests/preview/shortcut-recovery.test.mjs'])
   ]);
   console.log(`\n${results.map(({ name, passed }) => `${passed ? 'passed' : 'FAILED'}  ${name}`).join('\n')}`);
