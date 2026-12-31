@@ -365,7 +365,7 @@ test('keeps load and shortcut recovery readable beside keyboard Retry at 420×30
 
 async function expectUnobscuredFocus(control) {
   await expect(control).toBeFocused();
-  const bounds = await control.evaluate(node => {
+  const { space, ...visible } = await control.evaluate(node => {
     const doc = node.ownerDocument;
     const view = doc.defaultView;
     const ring = node.closest('.astryx-text-input') ?? node;
@@ -373,8 +373,7 @@ async function expectUnobscuredFocus(control) {
     const clip = node.closest('[role="tabpanel"], [role="tablist"]')?.getBoundingClientRect() ??
       { top: 0, left: 0, bottom: view.innerHeight, right: view.innerWidth };
     const style = view.getComputedStyle(ring);
-    // Scroll positions can be fractional, so allow the same half pixel as setup-menu-fit.test.mjs.
-    const outline = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset) - 0.5;
+    const outline = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
     const range = doc.createRange();
     const walker = doc.createTreeWalker(node, view.NodeFilter.SHOW_TEXT);
     const lines = node.matches('input') ? [node.getBoundingClientRect()] : [];
@@ -384,15 +383,20 @@ async function expectUnobscuredFocus(control) {
     }
     return {
       outline: node.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0,
-      fits: rect.top - outline >= Math.max(0, clip.top) && rect.bottom + outline <= Math.min(view.innerHeight, clip.bottom) &&
-        rect.left - outline >= Math.max(0, clip.left) && rect.right + outline <= Math.min(view.innerWidth, clip.right),
+      space: {
+        above: rect.top - outline - Math.max(0, clip.top), below: Math.min(view.innerHeight, clip.bottom) - rect.bottom - outline,
+        left: rect.left - outline - Math.max(0, clip.left), right: Math.min(view.innerWidth, clip.right) - rect.right - outline
+      },
       readable: lines.length > 0 && lines.every(line => {
         const hit = (x, y) => node.contains(doc.elementFromPoint(x, y));
         return hit(line.left + 0.5, line.top + 0.5) && hit(line.right - 0.5, line.bottom - 0.5);
       })
     };
   });
-  assert.deepEqual(bounds, { outline: true, fits: true, readable: true }, await control.getAttribute('aria-label') ?? await control.textContent());
+  const name = await control.getAttribute('aria-label') ?? await control.textContent();
+  // Scroll positions can be fractional, so allow the same half pixel as setup-menu-fit.test.mjs.
+  assert.deepEqual({ ...visible, fits: Object.values(space).every(pixels => pixels >= -0.5) }, { outline: true, readable: true, fits: true },
+    `${name}: space around the focus ring in pixels ${JSON.stringify(space)}`);
 }
 
 for (const fontSize of [16, 24, 32]) {
