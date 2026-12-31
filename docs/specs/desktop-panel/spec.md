@@ -50,7 +50,7 @@ Temporary input SHALL provide separately named Send and Send with screenshot act
 - **THEN** keyboard, button and global-shortcut paths cannot start an additional request
 
 ### Requirement: Context-aware screenshot shortcut
-The configured input shortcut (Ctrl+Enter by default on Windows; the compositor owns the key on Linux) SHALL open or restore question input when used outside it and submit text with a screenshot when question input has focus. Global and local handling SHALL coordinate without losing the draft or sending twice. Existing custom input-opening shortcuts SHALL remain supported.
+The configured input shortcut (Ctrl+Enter by default on Windows; the compositor owns the key on Linux) SHALL open or restore question input when used outside it. When question input has focus, Ctrl+Enter and the Linux `input-with-screenshot` action SHALL submit text with a screenshot; any other input-opening shortcut SHALL only keep question input focused. Global and local handling SHALL coordinate without losing the draft or sending twice. Existing custom input-opening shortcuts SHALL remain supported.
 
 #### Scenario: Open input from another application
 - **WHEN** the configured input-opening shortcut is invoked while another application has focus
