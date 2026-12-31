@@ -44,7 +44,11 @@ for (const platform of ['windows', 'linux'] as const) {
     const key = page.getByTestId('setup-key');
     await expect(key).toHaveValue('');
     const requests: string[] = [];
-    page.on('request', (request) => { requests.push(request.resourceType()); });
+    page.on('request', (request) => {
+      // Astryx loads its own tooltip script on the first keyboard focus. The packaged app reads that file from disk.
+      const bundledScript = request.resourceType() === 'script' && new URL(request.url()).origin === baseURL;
+      if (!bundledScript) requests.push(`${request.resourceType()} ${request.url()}`);
+    });
     await context.setOffline(true);
 
     const example = page.getByRole('button', { name: 'Try an example' });
