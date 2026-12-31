@@ -318,6 +318,8 @@ async function openCompactSettings(t, withRecovery = false, fontSize) {
     };
   }, withRecovery);
   await page.goto(origin);
+  // The page slides in for a moment. Focus moved during that time scrolls to a position that then shifts.
+  await page.locator('.settings-fields').evaluate(node => Promise.all(node.getAnimations().map(({ finished }) => finished)));
   return page;
 }
 
@@ -394,8 +396,7 @@ async function expectUnobscuredFocus(control) {
     };
   });
   const name = await control.getAttribute('aria-label') ?? await control.textContent();
-  // Scroll positions can be fractional, so allow the same half pixel as setup-menu-fit.test.mjs.
-  assert.deepEqual({ ...visible, fits: Object.values(space).every(pixels => pixels >= -0.5) }, { outline: true, readable: true, fits: true },
+  assert.deepEqual({ ...visible, fits: Object.values(space).every(pixels => pixels >= 0) }, { outline: true, readable: true, fits: true },
     `${name}: space around the focus ring in pixels ${JSON.stringify(space)}`);
 }
 
