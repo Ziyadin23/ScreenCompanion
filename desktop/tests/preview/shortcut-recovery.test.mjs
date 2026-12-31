@@ -373,7 +373,8 @@ async function expectUnobscuredFocus(control) {
     const clip = node.closest('[role="tabpanel"], [role="tablist"]')?.getBoundingClientRect() ??
       { top: 0, left: 0, bottom: view.innerHeight, right: view.innerWidth };
     const style = view.getComputedStyle(ring);
-    const outline = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    // Scroll positions can be fractional, so allow the same half pixel as setup-menu-fit.test.mjs.
+    const outline = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset) - 0.5;
     const range = doc.createRange();
     const walker = doc.createTreeWalker(node, view.NodeFilter.SHOW_TEXT);
     const lines = node.matches('input') ? [node.getBoundingClientRect()] : [];

@@ -148,6 +148,18 @@ application.
 | Answer | [Open Answer](http://127.0.0.1:43155/?surface=answer) |
 | Question | [Open Question with keyboard focus](http://127.0.0.1:43155/?surface=input) |
 
+Run every browser preview suite with one command from the repository root:
+
+```sh
+npm run test:preview
+```
+
+It builds the production renderer and the preview, serves the preview on a free
+port, runs the suites at the same time and prints one result for each. Any failed
+suite gives a failing exit code. It needs Playwright Chromium and Google Chrome.
+The `preview` job in [Desktop checks](../.github/workflows/desktop.yml) runs the
+same command. Use the commands below to run one suite.
+
 With the preview running, use these commands from the repository root to check
 the setup service control at 320px in LTR and RTL and verify provider links,
 keyboard selection, and reloads. Install the Playwright browser

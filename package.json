@@ -14,6 +14,7 @@
     "lint": "npm --prefix desktop run lint",
     "lint:fix": "npm --prefix desktop run lint:fix",
     "test": "npm --prefix desktop test",
+    "test:preview": "npm --prefix desktop run test:preview",
     "build": "npm --prefix desktop run build",
     "verify": "npm --prefix desktop run verify",
     "check:docs": "node .github/scripts/workflow-checks.mjs selftest && node .github/scripts/workflow-checks.mjs docs",
