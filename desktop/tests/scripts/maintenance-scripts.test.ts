@@ -171,6 +171,7 @@ describe('portable ZIP README rendering', () => {
     const defaults = defaultSettings('');
 
     // Enter and Esc are fixed keys. The other keys are the defaults from Settings.
+    expect(listed).toContain('Enter');
     const configurable = listed.filter(key => key !== 'Enter' && key !== 'Esc');
     expect(configurable.sort()).toEqual(SHORTCUT_FIELDS.map(({ field }) => formatShortcut(defaults[field])).sort());
   });
