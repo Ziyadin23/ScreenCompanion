@@ -184,8 +184,8 @@ If you open Question while a Settings save is finishing, SC keeps the current su
 In Settings, a pale outline also marks keyboard focus as you press **Tab** or
 **Shift+Tab**.
 
-The label above the API key field identifies the service for that replacement.
-The field keeps your edit for the service named in its label.
+The label above the API key field names the service for your new key. The field
+keeps your edit for that service.
 Choose **API service** to select the service for future questions. In a short
 Settings window, use the arrow keys on the tabs to reach each page.
 

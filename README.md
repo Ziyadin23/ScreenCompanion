@@ -57,7 +57,7 @@ Choose Default, Brief, Explain steps, Translate to English or Summarize. Or writ
 
 **Two ways to read a screenshot**
 
-**Thorough** (default) finds and reads the question, then answers. It normally makes three API calls. **Direct screenshot** makes one call with the full monitor. It needs an answer model that reads images. [Compare them](docs/PIPELINE.md#pipeline-modes)
+**Thorough** (default) sends the full monitor to find the question, then reads and answers it. It normally makes three API calls. **Direct screenshot** makes one call with the full monitor. It needs an answer model that reads images. [Compare them](docs/PIPELINE.md#pipeline-modes)
 
 </td>
 <td width="50%" valign="top">
@@ -120,10 +120,10 @@ SC runs on KDE Plasma and Hyprland. On Hyprland, first [install the portal and k
    ```
 
 2. **Connect a service.** Open **SC** from the application menu. Choose your API service, enter its key and select **Save**. On Plasma, follow the wallet prompt.
-3. **Ask.** Open **Question**, type your text and press **Enter**. To ask about your screen, select **Capture screen** and choose a monitor.
+3. **Ask.** Move the pointer over the panel to show its buttons. Select **Question**, type your text and press **Enter**. To ask about your screen, select **Capture screen** and choose a monitor.
 4. **Add shortcuts.** Assign keys in [Plasma System Settings](docs/USER_GUIDE.md#kde-plasma-shortcuts) or in your [Hyprland configuration](docs/USER_GUIDE.md#hyprland-bindings).
 
-To update, install the newer RPM in the same way.
+If you hide SC, open it again from the application menu. To update, install the newer RPM in the same way. To check the file before you install it, see the [release notes](docs/releases/fedora-v0.5.0-beta.23.md#install-or-update).
 
 ## Shortcuts
 
@@ -142,12 +142,12 @@ Change them in **Settings → Answer & shortcuts → Keyboard shortcuts**. Linux
 
 ## Privacy and limits
 
-- **What leaves your computer.** SC sends your question to the service that you choose. A screenshot request also sends screen content. Both pipelines can send the full monitor. The service applies its own data retention policy.
+- **What leaves your computer.** SC sends your question to the service that you choose. A screenshot request also sends a picture of the full monitor. This is true for **Thorough** and for **Direct screenshot**. The service applies its own data retention policy.
 - **Your API key.** SC stores it encrypted on your computer. On Windows, the file is in `%LOCALAPPDATA%\SC` and is protected for your Windows account. On Linux, the file is usually in `~/.config/SC` and needs an unlocked desktop keyring.
 - **Recordings on Linux.** SC windows can appear in recordings and screen shares.
-- **Recordings on Windows.** SC asks Windows to leave its windows out of recordings. This is not guaranteed for every recorder, so check your saved video. The tray icon stays visible.
+- **Recordings and screen shares on Windows.** SC asks Windows to leave its windows out of recordings and screen shares. This is not guaranteed. Only one Microsoft Edge recording was tested with beta.16. Check your saved video or the stream that others receive. The tray icon stays visible.
 - **Answers.** An AI model can be wrong. Live answer accuracy still needs testing.
-- **Not tested yet.** On Windows: a new user account, a clean computer and two monitors with different scales. On Linux: two physical monitors. Windows 10 is not supported.
+- **Not tested yet.** On Windows: other recorders and screen shares, a new user account, a clean computer and two monitors with different scales. On Linux: two physical monitors. Windows 10 is not supported.
 
 Read the full [privacy details](docs/USER_GUIDE.md#privacy), the [test results and platform support](docs/VERIFICATION.md#platform-support) and [what to do when a request fails](docs/USER_GUIDE.md#diagnose-a-failure).
 
@@ -180,4 +180,4 @@ Bug reports, documentation fixes and code changes are welcome. Start with the [c
 
 ## License
 
-SC uses the [MIT license](LICENSE). You can use, change and share it, also in commercial products. Keep the copyright and license notice with each copy. [Third-party components](THIRD_PARTY_NOTICES.txt) have their own terms. Before you share the beta.16 portable EXE, read its [notice instructions](docs/releases/v0.5.0-beta.16.md#files-and-notices).
+SC uses the [MIT license](LICENSE). You can use, change and share it, also in commercial products. Keep the copyright and license notice with each copy. [Third-party components](THIRD_PARTY_NOTICES.txt) have their own terms. If you share the beta.16 portable EXE, include its separate third-party notice. [Notice instructions](docs/releases/v0.5.0-beta.16.md#files-and-notices)
