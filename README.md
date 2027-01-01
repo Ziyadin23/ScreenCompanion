@@ -113,7 +113,7 @@ To update an installed copy, open **Settings → Updates**. To update a portable
 
 SC runs on KDE Plasma and Hyprland. On Hyprland, first [install the portal and keyring](docs/USER_GUIDE.md#linux-setup-and-controls).
 
-1. **Install.** Close any running copy of SC. [Download](#release-status) the RPM. In the download folder, run:
+1. **Install.** Close any running copy of SC. [Download](#release-status) the RPM. To check the file first, see the [release notes](docs/releases/fedora-v0.5.0-beta.23.md#install-or-update). In the download folder, run:
 
    ```sh
    sudo dnf install ./SC-v0.5.0-beta.23-x86_64.rpm
@@ -123,7 +123,7 @@ SC runs on KDE Plasma and Hyprland. On Hyprland, first [install the portal and k
 3. **Ask.** Move the pointer over the panel to show its buttons. Select **Question**, type your text and press **Enter**. To ask about your screen, select **Capture screen** and choose a monitor.
 4. **Add shortcuts.** Assign keys in [Plasma System Settings](docs/USER_GUIDE.md#kde-plasma-shortcuts) or in your [Hyprland configuration](docs/USER_GUIDE.md#hyprland-bindings).
 
-If you hide SC, open it again from the application menu. To update, install the newer RPM in the same way. To check the file before you install it, see the [release notes](docs/releases/fedora-v0.5.0-beta.23.md#install-or-update).
+If you hide SC, open it again from the application menu. To update, install the newer RPM in the same way.
 
 ## Shortcuts
 
@@ -145,7 +145,7 @@ Change them in **Settings → Answer & shortcuts → Keyboard shortcuts**. Linux
 - **What leaves your computer.** SC sends your question to the service that you choose. A screenshot request also sends a picture of the full monitor. This is true for **Thorough** and for **Direct screenshot**. The service applies its own data retention policy.
 - **Your API key.** SC stores it encrypted on your computer. On Windows, the file is in `%LOCALAPPDATA%\SC` and is protected for your Windows account. On Linux, the file is usually in `~/.config/SC` and needs an unlocked desktop keyring.
 - **Recordings on Linux.** SC windows can appear in recordings and screen shares.
-- **Recordings and screen shares on Windows.** SC asks Windows to leave its windows out of recordings and screen shares. This is not guaranteed. Only one Microsoft Edge recording was tested with beta.16. Check your saved video or the stream that others receive. The tray icon stays visible.
+- **Recordings and screen shares on Windows.** SC asks Windows to leave its windows out of recordings and screen shares. This is not guaranteed. In one Microsoft Edge recording with beta.16, the tested SC windows did not appear. Other recorders are not tested yet. Check your saved video or the stream that others receive. The tray icon stays visible.
 - **Answers.** An AI model can be wrong. Live answer accuracy still needs testing.
 - **Not tested yet.** On Windows: other recorders and screen shares, a new user account, a clean computer and two monitors with different scales. On Linux: two physical monitors. Windows 10 is not supported.
 

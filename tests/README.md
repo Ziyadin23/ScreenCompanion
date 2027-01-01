@@ -300,7 +300,9 @@ open. Historical recorder results retain their candidate/surface limits in
 ### README pictures
 
 The README pictures in [`assets/screenshots/`](../assets/screenshots/) come from
-this preview. Use only the built-in sample text when you replace them.
+the [Astryx preview](#electron-workflows-and-preview). Start it with
+`npm run preview` and add the preview state to `http://127.0.0.1:43155`.
+Use only the built-in sample text when you replace them.
 
 | Picture | Preview state | Window size |
 | --- | --- | --- |
@@ -311,7 +313,8 @@ this preview. Use only the built-in sample text when you replace them.
 Take each picture of the `.preview-frame` element with Playwright Chromium.
 Set `deviceScaleFactor: 2` and `omitBackground: true`. Use page styles to give
 the element the window size, a 1 px `#36383f` border and a 12 px corner radius.
-Put the element at the top left of the page. Make the page background transparent and the element background `#1c1d20`.
+Put the element at the top left of the page. Make the page background
+transparent and the element background `#1c1d20`.
 Then reduce the PNG to 256 colors.
 
 The preview has its own answer text. To show the offline example answer in the
