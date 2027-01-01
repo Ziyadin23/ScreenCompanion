@@ -351,12 +351,17 @@ bwrap --unshare-pid --unshare-net --die-with-parent --clearenv \
 The test uses a Lua configuration and reads window dimensions from Hyprland
 nested in headless KWin. On builds with the legacy configuration parser, add
 `--setenv SC_HYPRLAND_CONFIG legacy` to the Bubblewrap command to exercise the
-same scenarios with legacy rules and dispatchers. The
+same scenarios with legacy rules and dispatchers. Hyprland 0.57.2 reads only
+Lua, so legacy mode fails there. The suite stops with Hyprland's own
+configuration error when the compositor rejects the file. The
 key-free preview checks Settings Back and Save, the Question minimum and
 restoration on Escape. A controlled capture cancellation checks that a late
 Settings load keeps SC hidden. Production checks use a temporary keyring and
-separate fresh profiles. They edit Answer text size and exercise Back and
-Save in floating and tiled layouts. They compare the actual tiled layout
+separate fresh profiles. Setup must first fit the panel to the first-run help.
+Cases that compare automatic sizes then send one typed question. A local
+transport fixture returns a fixed answer that fits at 480×144, so the expected
+sizes do not depend on the help text. The cases edit Answer text size and
+exercise Back and Save in floating and tiled layouts. They compare the actual tiled layout
 before opening Settings and after returning. This includes a panel the user
 tiled under a float rule, with and without a size change when tiling. They
 also open Settings with a second `--action=settings` launch while a tiled or
