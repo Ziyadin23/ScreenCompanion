@@ -21,6 +21,38 @@ Default shortcuts
 - Ctrl+Alt+T     : Open or close the capture-exclusion test panel.
 - Ctrl+Backspace : Exit SC.
 
+Troubleshooting
+---------------
+Windows shows a warning, or SC does not run:
+  Windows can show a warning the first time you run SC.
+  A managed PC can block an unsigned EXE. Ask your IT team if this happens.
+
+No window opens:
+  After setup is complete, later launches start hidden.
+  Double-click the SC tray icon or press Ctrl+/ to show SC.
+  You can also run SC-v{{VERSION}}.exe again. This shows the copy that is already running.
+
+A shortcut does not work:
+  Another app can use the same keys. Close that app and restart SC.
+  To change the keys, right-click the SC tray icon and select Settings.
+  Open Answer & shortcuts, set the new keys and select Save.
+
+An answer fails:
+  Check your internet connection. If your Wi-Fi has a sign-in page, complete it in a browser.
+  Check that your API account has access to the model and enough credits. Then try again.
+
+SC asks for your API key again:
+  SC saves settings for one Windows account on one PC.
+  Enter your key again on a different account or PC.
+
+The problem continues:
+  Select Copy diagnostic details next to the error. SC copies a code and a report ID.
+  To open the log, press Win+R and enter %LOCALAPPDATA%\SC\diagnostics.log.
+  The log does not contain your API key, questions, screenshots or answers.
+  Report the problem at the address below. Include the code, the report ID, the matching
+  log entry, the SC version and what you selected.
+  GitHub issues are public. Do not include your API key or private content.
+
 Updates
 -------
 The portable edition does not include an automatic updater.
@@ -29,5 +61,11 @@ Your encrypted settings stay in your Windows user profile.
 
 Releases and documentation
 --------------------------
+This file describes SC v{{VERSION}}.
+The online user guide describes the newest version. It can differ from v{{VERSION}}.
+If they differ, follow this file. The start of the online guide links to the guides
+for public Windows releases.
+
 - Releases: https://github.com/Ziyadin23/ScreenCompanion/releases
 - User guide: https://github.com/Ziyadin23/ScreenCompanion/blob/main/docs/USER_GUIDE.md
+- Report a problem: https://github.com/Ziyadin23/ScreenCompanion/issues

@@ -83,6 +83,8 @@ for the window, tray and renderer in the application bundles.
    (rendered from `desktop/scripts/README-PORTABLE.txt`, a release-neutral guide
    that avoids embedding stale download tables), packages exactly the portable EXE
    and identical `README.txt` bytes inside the ZIP, and prints SHA-256 digests.
+   Check the README and the ZIP as described in
+   [portable README checks](#portable-readme-checks).
    All packaging commands use `--publish never`; none publishes a GitHub release.
 6. Complete the applicable [verification gates](VERIFICATION.md), including
    packaged startup, standalone activation, clean-account/machine and named-recorder
@@ -101,6 +103,29 @@ check that `app.asar` contains only `package.json`, `node_modules` and `out` at
 the root and only the three production directories under `out`, and that each
 entry point contains data.
 [Packaged renderer script and stylesheet checks](../desktop/scripts/verify-windows-asar.mjs)
+
+### Portable README checks
+
+A reader opens this plain-text file outside the repository. Two checks cover it:
+
+- **Contents.** `npm run verify` renders the template and runs the
+  [README tests](../desktop/tests/scripts/maintenance-scripts.test.ts). The file
+  must have sections for setup, default shortcuts, troubleshooting, updates and
+  documentation. The listed shortcuts must match the application defaults. Every
+  link must be an absolute `https` address, with no repository-relative path.
+- **Matching copies.** After `package:zip`, run
+  [verify-windows-zip.ps1](../.github/scripts/verify-windows-zip.ps1) from
+  `desktop/` with PowerShell 7. The standalone `SC-v<version>-README.txt` and the
+  `README.txt` in the ZIP must both match the rendered template. The ZIP must
+  contain only that `README.txt` and the portable EXE. Windows CI and the release
+  workflow run this check.
+
+The README links to the user guide on `main` and says that the guide can differ
+from the packaged version. Do not link to the packaged version's tag: a local beta
+has no public tag, so that link returns 404. The README also tells readers that
+the start of the [user guide](USER_GUIDE.md) links to the guides for public
+Windows releases. Keep those links current. When setup, default shortcuts or
+troubleshooting change in the user guide, update the template too.
 
 ## Local beta handoff
 
