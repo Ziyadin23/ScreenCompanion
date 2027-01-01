@@ -181,7 +181,11 @@ Open **Settings → Panel** to set background transparency from 0% (opaque) to 1
 
 If you open Question while a Settings save is finishing, SC keeps the current surface open. You can reopen Settings and edit a new draft. If Save asks you to wait, try again when the earlier save finishes. The retry keeps the keys and settings you left untouched. Shortcut fields show the latest saved bindings with your edits applied. **Restore shortcuts** sets all six bindings to defaults in the draft. If you leave the service and model settings untouched, the retry uses the service and models saved by the earlier draft. A DeepSeek reasoning suggestion leaves a saved token limit in place. For the same service and answer model, a new pipeline choice applies on Save, including Thorough. The saved choice applies when you leave Request pipeline untouched.
 
+In Settings, a pale outline also marks keyboard focus as you press **Tab** or
+**Shift+Tab**.
+
 The label above the API key field identifies the service for that replacement.
+The field keeps your edit for the service named in its label.
 Choose **API service** to select the service for future questions. In a short
 Settings window, use the arrow keys on the tabs to reach each page.
 
@@ -320,3 +324,7 @@ The TypeScript beta uses a 15-second connection setup timeout within the 90-seco
 ## Privacy
 
 Text-only Enter/Send requests send the typed question without capturing the screen or opening a monitor-selection portal. Ctrl+Enter / Send with screenshot and the capture shortcut each capture one fresh monitor image. Thorough detects a relevant region, crops locally, then extracts text, choices, code and necessary image regions; answering receives structured tasks and isolated visuals, excluding the original monitor image. Explicitly selected Direct sends the full captured monitor straight to the answer model on any compatible service. A configured question region can avoid sending the full monitor even to detection in Thorough; Direct ignores crop settings. Windows capture starts without an extra confirmation; Linux screenshot sends ask for monitor selection through the portal. The app keeps no screenshot, typed-question, answer or conversation history. OpenAI Responses uses `store: false`; DeepSeek uses stateless Responses and the other services use stateless Chat Completions. Provider retention policies still apply. Windows settings are encrypted for the current Windows user; Linux settings require an unlocked secure keyring.
+
+### Recordings and screen shares
+
+On Windows, SC asks the system to leave its windows out of recordings. This is best effort. One 1920 × 1080 Edge whole-monitor VP8 recording omitted the tested beta.16 setup, answer and Settings windows. Other recorder paths still need testing. The Windows tray icon stays visible. Check the saved video or received stream for your recorder. On Linux, SC windows can appear in recordings and screen shares. [Capture-exclusion checks](VERIFICATION.md#capture-exclusion-checks)

@@ -35,7 +35,7 @@ Six application changes merged after the beta.25 RPM was built. The next build n
 | Windows | [#7](https://github.com/Ziyadin23/ScreenCompanion/issues/7) recorder exclusion · [#8](https://github.com/Ziyadin23/ScreenCompanion/issues/8) live answer quality (paid calls are paused) · [#12](https://github.com/Ziyadin23/ScreenCompanion/issues/12) two monitors with different scales · [#39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) clean Windows 11 machine |
 | Linux | [#14](https://github.com/Ziyadin23/ScreenCompanion/issues/14) capture with two physical monitors · [#232](https://github.com/Ziyadin23/ScreenCompanion/issues/232) out-of-date Hyprland test baseline |
 | Pipeline and icon | [#57](https://github.com/Ziyadin23/ScreenCompanion/issues/57) pipeline checks · [#52](https://github.com/Ziyadin23/ScreenCompanion/issues/52) icon checks |
-| Product and docs | [#174](https://github.com/Ziyadin23/ScreenCompanion/issues/174) portable ZIP readme · [#178](https://github.com/Ziyadin23/ScreenCompanion/issues/178) cold-start time · [#223](https://github.com/Ziyadin23/ScreenCompanion/issues/223) README design |
+| Product and docs | [#174](https://github.com/Ziyadin23/ScreenCompanion/issues/174) portable ZIP readme · [#178](https://github.com/Ziyadin23/ScreenCompanion/issues/178) cold-start time |
 
 Issues #7, #8, #12, #39, #52 and #57 started with beta.6 to beta.13. Their old plans are [archived](plans/archive) as superseded. Test the current candidate when you continue one of them.
 
