@@ -204,8 +204,8 @@ After the same build, run `node --test desktop/tests/preview/settings-entry-focu
 to check keyboard focus during the Settings entry animation. The test holds the
 animation at a fixed time, so its result does not depend on machine speed. It
 checks that the whole focus ring stays visible when the animation ends, that the
-animation does not replay when focus leaves the fields and that reduced motion
-removes it.
+animation does not replay when focus leaves the fields after it ends, and that
+reduced motion removes it.
 
 The compact theme extends the installed Neutral package. After editing its
 source, run `npm --prefix desktop run theme:build` and retain the generated theme
