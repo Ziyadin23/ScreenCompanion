@@ -111,7 +111,7 @@ A reader opens this plain-text file outside the repository. Two checks cover it:
 - **Contents.** `npm run verify` renders the template and runs the
   [README tests](../desktop/tests/scripts/maintenance-scripts.test.ts). The file
   must have sections for setup, default shortcuts, troubleshooting, updates and
-  documentation. The listed shortcuts must match the application defaults. Every
+  documentation. The listed keys must match the application defaults. Every
   link must be an absolute `https` address, with no repository-relative path.
 - **Matching copies.** After `package:zip`, run
   [verify-windows-zip.ps1](../.github/scripts/verify-windows-zip.ps1) from

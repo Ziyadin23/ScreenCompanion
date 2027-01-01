@@ -21,6 +21,8 @@ Default shortcuts
 - Ctrl+Alt+T     : Open or close the capture-exclusion test panel.
 - Ctrl+Backspace : Exit SC.
 
+To see your current keys and the panel controls, open Settings and select Commands.
+
 Troubleshooting
 ---------------
 Windows shows a warning, or SC does not run:
@@ -37,7 +39,12 @@ A shortcut does not work:
   To change the keys, right-click the SC tray icon and select Settings.
   Open Answer & shortcuts, set the new keys and select Save.
 
+SC shows "SC could not start":
+  If the message is about keyboard shortcuts, another app uses the same keys.
+  Close that app and start SC again.
+
 An answer fails:
+  Check your API key in Settings, under Models & API.
   Check your internet connection. If your Wi-Fi has a sign-in page, complete it in a browser.
   Check that your API account has access to the model and enough credits. Then try again.
 
@@ -46,7 +53,7 @@ SC asks for your API key again:
   Enter your key again on a different account or PC.
 
 The problem continues:
-  Select Copy diagnostic details next to the error. SC copies a code and a report ID.
+  If the error has a Copy diagnostic details button, select it. SC copies a code and a report ID.
   To open the log, press Win+R and enter %LOCALAPPDATA%\SC\diagnostics.log.
   The log does not contain your API key, questions, screenshots or answers.
   Report the problem at the address below. Include the code, the report ID, the matching

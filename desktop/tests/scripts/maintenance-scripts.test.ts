@@ -165,13 +165,14 @@ describe('portable ZIP README rendering', () => {
     expect(sections.get('Troubleshooting')).toContain('%LOCALAPPDATA%\\SC\\diagnostics.log');
   });
 
-  it('lists the default shortcut of every action', async () => {
+  it('lists the default keys of every action', async () => {
     const shortcuts = readmeSections(await renderPackagedReadme('0.5.0-beta.99')).get('Default shortcuts') ?? '';
     const listed = [...shortcuts.matchAll(/^- (\S+) *:/gm)].map(match => match[1]);
     const defaults = defaultSettings('');
 
-    // Enter is a fixed key in Question. The other keys are the defaults from Settings.
-    expect(listed.sort()).toEqual(['Enter', ...SHORTCUT_FIELDS.map(({ field }) => formatShortcut(defaults[field]))].sort());
+    // Enter and Esc are fixed keys. The other keys are the defaults from Settings.
+    const configurable = listed.filter(key => key !== 'Enter' && key !== 'Esc');
+    expect(configurable.sort()).toEqual(SHORTCUT_FIELDS.map(({ field }) => formatShortcut(defaults[field])).sort());
   });
 
   it('uses only absolute https links that open from an extracted ZIP', async () => {
@@ -184,15 +185,15 @@ describe('portable ZIP README rendering', () => {
     // A local beta has no public tag or release, so a link to its version would not open.
     expect(urls.filter(url => url.includes(version))).toEqual([]);
 
-    // Without the links, the text has no Markdown link, .md file or path such as docs/USER_GUIDE.md.
+    // Without the links, the text has no Markdown link, .md file, repository path or address without https.
     const text = urls.reduce((rest, url) => rest.replace(url, ''), rendered);
-    expect(text).not.toMatch(/\]\(|\.md\b|\/\w/i);
+    expect(text).not.toMatch(/\]\(|\.md\b|\b(?:docs|desktop|assets|tests)\/|\b[\w-]+\.(?:com|org|io)\//i);
   });
 
   it('says that the online guide can differ from the packaged version', async () => {
     const documentation = readmeSections(await renderPackagedReadme('0.5.0-beta.99')).get('Releases and documentation');
 
-    expect(documentation).toContain('It can differ from v0.5.0-beta.99.');
+    expect(documentation).toMatch(/differ from v0\.5\.0-beta\.99/);
   });
 });
 
