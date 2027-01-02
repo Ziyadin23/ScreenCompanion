@@ -42,6 +42,7 @@ npm run setup        # npm --prefix desktop ci
 npm run preview      # npm --prefix desktop run preview:astryx (browser UI, no API key)
 npm run preview:ui   # npm --prefix desktop run preview:ui (synthetic panel, no API key)
 npm run verify       # npm --prefix desktop run verify
+npm run test:preview # npm --prefix desktop run test:preview (browser preview suites)
 ```
 
 `npm run verify` runs type checking, lint, portable tests and production bundles. You can also run `npm run lint:fix` to apply auto-fixes, `npm run check:version` (`npm --prefix desktop run version:check`) for version consistency, `npm run check:notices` (`npm --prefix desktop run notices:check`) for third-party license notices, and `npm run check:docs` for Markdown links and workflow routing.
@@ -56,16 +57,18 @@ The frozen C# vault-interoperability fixture (`desktop/tests/windows/interop/leg
 
 [Desktop checks](../.github/workflows/desktop.yml) triggers on `pull_request` and on `push` to `main` and version tags (`v*`, `fedora-v*`). Limiting push triggers to `main` and version tags prevents duplicate PR and feature-branch push runs. A new pull request revision cancels the previous run for that PR through workflow concurrency.
 
-`Desktop checks` keeps the `portable` and `windows-build` check names and adds a `linux-rpm` packaging job. Known Markdown documentation, plans, specs and agent Markdown use the lightweight documentation route. Application, executable tooling, CI and unknown paths require full application checks. A missing or unreadable diff baseline requires the full route too. Documentation failure propagates to the existing named application checks through an explicit gate; it cannot become a successful skip.
+`Desktop checks` keeps the `portable` and `windows-build` check names and adds the `linux-rpm` packaging and `preview` browser jobs. Known Markdown documentation, plans, specs and agent Markdown use the lightweight documentation route. Application, executable tooling, CI and unknown paths require full application checks. A missing or unreadable diff baseline requires the full route too. Documentation failure propagates to the existing named application checks through an explicit gate; it cannot become a successful skip.
 
 Path-gated jobs keep CI focused on changed areas:
 
-- `portable` runs desktop verification plus `version:check` and `notices:check`.
+- `portable` runs desktop verification, then `version:check` and `notices:check`. Only `notices:check` compares the repository notices file with the installed packages, so a dependency update with old notices fails at that step.
+- `preview` runs `npm run test:preview` with Chromium and Google Chrome. It is not a required check yet.
 - `linux-rpm` builds and inspects the Fedora x86-64 RPM when application or packaging paths change.
 - Windows `.NET 10` legacy vault interoperability tests run only when storage or interop fixture paths change (planned for retirement at `v1.0.0`).
 - `.node-version` is the single source of truth for the CI Node.js version.
 - [Download stats](../.github/workflows/download-stats.yml) runs daily and on manual dispatch. It counts downloads of app files only (installer and portable EXE, app ZIP and RPM) in published releases, and writes `downloads.json` for the README badge and a daily `history.csv` to the `stats` branch. Updater metadata, checksums, licenses and source archives are not counted. The total counts downloads, not people, and includes maintainer test downloads. The badge shows "resource not found" until the first run creates the `stats` branch; start the workflow once by hand after setup. Pull requests that change [the script](../.github/scripts/download-stats.mjs) run its tests.
-- `.github/dependabot.yml` schedules dependency updates, `.github/CODEOWNERS` assigns review ownership and `.github/ISSUE_TEMPLATE/` plus `.github/PULL_REQUEST_TEMPLATE.md` standardize issue and PR intake.
+- `.github/dependabot.yml` schedules dependency updates. Astryx has its own group, because its updates also need `npm --prefix desktop run theme:build` and a regenerated [agent guide](../desktop/AGENTS.md).
+- `.github/CODEOWNERS` assigns review ownership and `.github/ISSUE_TEMPLATE/` plus `.github/PULL_REQUEST_TEMPLATE.md` standardize issue and PR intake.
 
 Run the lightweight checks from the repository root:
 

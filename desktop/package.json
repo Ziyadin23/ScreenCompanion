@@ -22,6 +22,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
+    "test:preview": "node scripts/preview-tests.mjs",
     "test:ui": "node scripts/ui-tests.mjs",
     "test:windows": "node scripts/windows-tests.mjs",
     "native:build": "node scripts/build-native.mjs",

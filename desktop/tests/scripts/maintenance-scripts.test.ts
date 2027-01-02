@@ -460,12 +460,6 @@ describe('third-party notices generator', () => {
     expect(rendered).not.toContain('8.0.0');
     expect(rendered).not.toContain('26.0.0');
   });
-
-  it('matches the repository THIRD_PARTY_NOTICES.txt byte-for-byte', async () => {
-    const { checkThirdPartyNotices } = (await import(noticesUrl)) as NoticesModule;
-    const result = await checkThirdPartyNotices(repoRoot);
-    expect(result.ok).toBe(true);
-  });
 });
 
 describe('Linux ASAR archive verification', () => {
