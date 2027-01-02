@@ -245,7 +245,7 @@ legacy-vault interoperability tests.
 ### TypeScript desktop application
 
 SC's Electron/TypeScript application lives under [`desktop/`](desktop/), with a
-React interface and a C++ Windows bridge. See the [architecture and migration notes](desktop/REWRITE.md).
+React interface and a C++ Windows bridge. See the [architecture overview](ARCHITECTURE.md) and the [rewrite history](docs/history/typescript-rewrite.md).
 The previous C# application is
 archived in the [v0.4.14 source tag](https://github.com/Ziyadin23/ScreenCompanion/tree/v0.4.14)
 and its existing releases; only its frozen vault-compatibility test fixture remains here.

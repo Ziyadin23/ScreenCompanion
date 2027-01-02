@@ -56,7 +56,7 @@ paths outside source and release assets.
 
 ## Earlier packaged evidence
 
-[Development evidence](../../desktop/REWRITE.md) records beta.1/beta.2 Windows runs,
+[Rewrite history](typescript-rewrite.md) records beta.1/beta.2 Windows runs,
 EXE/ZIP hashes, retained failed automation attempts and their limits. The beta.2
 package passed five duplicate-process workflows, direct portable startup/version/
 normal exit, and archive CRC/entry/byte checks. Those dated results describe the beta.2 artifact; current beta.4 evidence is

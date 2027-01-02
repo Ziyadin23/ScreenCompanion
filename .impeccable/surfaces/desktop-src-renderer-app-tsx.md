@@ -13,7 +13,7 @@ Operate mode. A desktop user reads one current answer alongside another app and 
 
 THESIS: The answer leads; controls reveal only when approached. Settings presents one clear category at a time, with consistent Astryx controls.
 
-OWN-WORLD: User-pinned Raycast compact panel plus Linear settings, extended through the built SC Compact theme inheriting Astryx Neutral 0.7.15. Charcoal layers, off-white system text, blue focus/selection and fine borders.
+OWN-WORLD: User-pinned Raycast compact panel plus Linear settings, extended through the built SC Compact theme inheriting Astryx Neutral. Charcoal layers, off-white system text, blue focus/selection and fine borders.
 
 STORY: Connect a service, capture or ask, read the retained answer, then adjust preferences through explicit Save/Back. Expert detail opens only when requested or invalid. The separate synthetic preview never stores credentials or contacts a provider.
 

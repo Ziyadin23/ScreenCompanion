@@ -11,7 +11,7 @@
 
 ## Capabilities
 
-The existing [application-branding requirements](../../specs/application-branding/spec.md) apply. This continuation changes no requirements and declares `skip_specs: true`.
+The existing [application-branding requirements](../../../specs/application-branding/spec.md) apply. This continuation changes no requirements and declares `skip_specs: true`.
 
 ## Impact
 

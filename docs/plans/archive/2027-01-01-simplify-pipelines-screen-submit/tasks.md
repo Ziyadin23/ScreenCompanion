@@ -1,5 +1,9 @@
 # Tasks
 
+## Superseded — 2027-01-01
+
+The maintainer archived this plan because it targets an old beta. Its unchecked tasks were not done. [Issue #57](https://github.com/Ziyadin23/ScreenCompanion/issues/57) stays open and owns the remaining work for the current candidate. The requirement changes in `specs/` are now part of [`docs/specs/`](../../../specs). The text below keeps its original wording.
+
 Owner: [issue #57](https://github.com/Ziyadin23/ScreenCompanion/issues/57), assigned to `Ziyadin23`. This file owns implementation progress for all groups below. See [proposal](proposal.md), [design](design.md) and the three capability deltas under `specs/`.
 
 ## 1. Prepare the implementation checkout

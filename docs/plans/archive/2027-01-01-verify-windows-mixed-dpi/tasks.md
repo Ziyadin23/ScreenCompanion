@@ -1,5 +1,9 @@
 # Tasks
 
+## Superseded — 2027-01-01
+
+The maintainer archived this plan because it targets an old beta. Its unchecked tasks were not done. [Issue #12](https://github.com/Ziyadin23/ScreenCompanion/issues/12) stays open and owns the remaining work for the current candidate. The text below keeps its original wording.
+
 Owner for [W7 / issue #12](https://github.com/Ziyadin23/ScreenCompanion/issues/12). Candidate: unchanged published Windows beta.6. Follow [design](design.md); application behavior/specs are unchanged.
 
 ## 1. Qualification readiness
@@ -38,7 +42,7 @@ The draft branch incorporated main `e8e676d` at `5fd7ff18871df32b21e2d4382a79a78
 
 ## Wheel boundary preparation on 22 November 2026
 
-The [physical procedure](../../../docs/VERIFICATION.md#physical-windows-mixed-dpi-qualification) now checks wheel input on both sides of the question field immediately after moving between monitors in either direction. [Issue #131](https://github.com/Ziyadin23/ScreenCompanion/issues/131) tracks the documentation. The physical operator still owns tasks 2.1 and 2.2 for published beta.6. They require a Windows console with two physical displays at different scales. The documentation checks passed on base `cc213c9`. They covered 136 Markdown files and 576 local links and anchors. All 15 OpenSpec items and the Git whitespace check passed.
+The [physical procedure](../../../../docs/VERIFICATION.md#physical-windows-mixed-dpi-qualification) now checks wheel input on both sides of the question field immediately after moving between monitors in either direction. [Issue #131](https://github.com/Ziyadin23/ScreenCompanion/issues/131) tracks the documentation. The physical operator still owns tasks 2.1 and 2.2 for published beta.6. They require a Windows console with two physical displays at different scales. The documentation checks passed on base `cc213c9`. They covered 136 Markdown files and 576 local links and anchors. All 15 OpenSpec items and the Git whitespace check passed.
 
 ## Workflow follow-up
 

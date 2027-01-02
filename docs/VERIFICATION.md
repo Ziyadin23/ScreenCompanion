@@ -26,7 +26,7 @@ Earlier local and published 0.5.0 betas retain their own source commits, environ
 | Published Windows beta.16 | Passed 54 native checks, nine vault cases, 38 UI cases plus two delayed Settings cases, package size optimization (-108.4 MiB unpacked), installed/portable startup, Edge VP8 recording and the public beta.6 → beta.16 update. [Beta.16 qualification](history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22) · [Public update](history/verification-0.5-beta-archive.md#public-windows-update-from-beta6-to-beta16-2026-11-24) | Fresh Windows 11 account, clean machine without developer tools, physical mixed-DPI displays, other recorders and live answer quality remain open. |
 | Windows first-run setup (beta.15–beta.16) | Beta.16 passed the full Windows UI run, package inventory and Aquatic contrast check (16.29:1 active service outline). [Beta.15 setup results](history/verification-0.5-beta-archive.md#beta15-windows-first-run-setup-2026-11-20) · [24 November observation](https://github.com/Ziyadin23/ScreenCompanion/issues/91#issuecomment-7125768888) | The contrast measurement covers the Windows 11 Aquatic theme. |
 | Pipeline beta.10 | Host 1,226/33, Windows native 54/vault 9/143 and isolated synthetic Linux checks passed. [Pipeline evidence](history/verification-0.5-beta-archive.md#pipeline-beta10-verification-2026-11-14) | Candidate-specific beta.10 checks remain tracked in [issue #57](https://github.com/Ziyadin23/ScreenCompanion/issues/57); no live-model quality result is claimed. |
-| SC icon (beta.9 / refresh) | Original beta.9 passed Windows native/vault/UI checks and local delivery. [Beta.9 evidence](history/verification-0.5-beta-archive.md#sc-icon-integration-2026-11-12) · [Source refresh](history/verification-0.5-beta-archive.md#sc-icon-source-refresh-2026-11-20) | Refresh checklist remains open pending triage. [Plan tasks](plans/refresh-sc-icon-integration/tasks.md) |
+| SC icon (beta.9 / refresh) | Original beta.9 passed Windows native/vault/UI checks and local delivery. [Beta.9 evidence](history/verification-0.5-beta-archive.md#sc-icon-integration-2026-11-12) · [Source refresh](history/verification-0.5-beta-archive.md#sc-icon-source-refresh-2026-11-20) | The remaining refresh checks are in [issue #52](https://github.com/Ziyadin23/ScreenCompanion/issues/52). [Archived plan](plans/archive/2027-01-01-refresh-sc-icon-integration/tasks.md) |
 | Published Windows beta.6 / beta.7 | Beta.6 passed [packaged activation](history/verification-0.5-beta-archive.md#packaged-beta6-activation-qualification-2026-11-05) and [public beta.4 → beta.6 update](history/verification-0.5-beta-archive.md#public-github-installed-update-2026-11-03). Beta.7 passed the [37-case Windows UI matrix](history/verification-0.5-beta-archive.md#windows-full-ui-matrix-2026-11-03). | Historical activation stall remains unexplained. Fresh-account, clean-machine, mixed-DPI, recorder and live-quality gates remain open. |
 
 ## Beta.24 local handoff
@@ -144,9 +144,9 @@ Windows 10 results apply to the releases named in those results.
 | Published beta.6 / fresh ordinary Windows 11 account | **Full qualification remains open.** | The installed and portable setup/settings matrix and independent postflight need completed, reconciled evidence. A synthetic app profile is not a fresh Windows account. |
 | Published beta.6 / clean Windows 11 machine without separately installed developer tools | **Full qualification remains open; separate VM provisioning was authorized.** | Retain the existing clean-environment continuation and its OS/account/tool and candidate-hash baselines. A fresh account on the used development VM or a system-only PATH cannot satisfy this condition. |
 
-[Follow-up #39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) and the
-[plan](plans/verify-windows-clean-environment/tasks.md)
-track this remaining qualification; [the design](plans/verify-windows-clean-environment/design.md)
+[Follow-up #39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) tracks this
+remaining qualification. The [archived plan](plans/archive/2027-01-01-verify-windows-clean-environment/tasks.md)
+keeps the earlier tasks; [its design](plans/archive/2027-01-01-verify-windows-clean-environment/design.md)
 pins the unchanged beta.6 installer/portable hashes and required OS/account/tool
 inventory and matrix. [Draft PR #40](https://github.com/Ziyadin23/ScreenCompanion/pull/40)
 published the reviewed support-wording/provisioning checkpoint at `29722e0`.
@@ -177,7 +177,7 @@ for its separate runtime evidence and qualification gaps.
 targets unchanged published Windows beta.6. The user confirmed that no physical
 Windows setup is available. No physical layout/scales, placement, movement,
 resize or monitor-transition result was collected. All three issue criteria
-remain open in the [plan](plans/verify-windows-mixed-dpi/tasks.md).
+remain open in the issue. The earlier tasks are in the [archived plan](plans/archive/2027-01-01-verify-windows-mixed-dpi/tasks.md).
 Earlier single-monitor resize checks and the beta.7 Windows UI matrix retain
 their original scope; neither establishes mixed-DPI support or a mixed-DPI defect.
 

@@ -1,5 +1,9 @@
 # Tasks
 
+## Superseded — 2027-01-01
+
+The maintainer archived this plan because it targets an old beta. Its unchecked tasks were not done. [Issue #7](https://github.com/Ziyadin23/ScreenCompanion/issues/7) stays open and owns the remaining work for the current candidate. The text below keeps its original wording.
+
 Owner: [issue #7](https://github.com/Ziyadin23/ScreenCompanion/issues/7), assigned to `Ziyadin23`; branch `Ziyadin23/w2-p1-windows-recorder-exclusion`.
 
 ## 1. Recover qualification prerequisites
