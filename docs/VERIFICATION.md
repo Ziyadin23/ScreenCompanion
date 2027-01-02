@@ -115,6 +115,96 @@ The KDE test covered chooser selection and pixel routing on two virtual
 displays. The physical two-monitor test uses a separate Fedora/Hyprland
 session. [Issue #14](https://github.com/Ziyadin23/ScreenCompanion/issues/14)
 
+### Linux startup time (2027-01-02)
+
+[Issue #178](https://github.com/Ziyadin23/ScreenCompanion/issues/178) asks how long
+a user waits for SC. These results are measurements on one computer. They are not limits
+that a release must meet. [Method and command](../tests/README.md#linux-startup-timing)
+
+| Item | Value |
+| --- | --- |
+| Build | Source `83aac62`, 0.5.0-beta.25, Electron 45.8.2, unpacked application directory from electron-builder (286 MiB) |
+| System | Fedora 44, kernel 7.3.4-200.fc44.x86_64, Hyprland 0.57.2 in headless KWin 6.8.3, one virtual 1280 × 900 display at 60 Hz |
+| Computer | AMD Ryzen 7 5800H laptop on mains power, 15 GiB of memory, NVMe SSD with compressed Btrfs |
+| Profile | Settings saved through Setup with a synthetic key, GNOME Keyring unlocked, no network |
+
+**Ready** is the `READY` entry in `diagnostics.log`. At this point SC has opened
+the saved settings and accepts a request. **Visible content** is the first
+captured frame that shows the panel text. After setup, each launch on Linux shows
+Question, so the launch is also the first request to show the panel. Windows starts
+hidden after setup. For a separate show request, the test hid the panel and then
+started SC again with `--action=visibility`, as a keyboard binding does.
+There was no saved answer, so the panel showed Question. No model request occurred.
+
+The main results use only the integrated AMD GPU. Each row has 20 samples from two
+batches. No sample failed. The one-minute system load was 0.57 to 1.01 on 16 threads.
+
+| Milliseconds | Median | Minimum | Maximum | Interquartile range |
+| --- | ---: | ---: | ---: | ---: |
+| Cold launch to ready | 567 | 559 | 580 | 7 |
+| Cold launch to visible content | 617 | 599 | 637 | 11 |
+| Warm launch to ready | 399 | 393 | 411 | 7 |
+| Warm launch to visible content | 451 | 438 | 472 | 9 |
+| Show request to visible content, after a warm launch | 320 | 301 | 335 | 6 |
+| Show request to visible content, after a cold launch | 326 | 299 | 340 | 8 |
+
+In a cold launch, none of SC's own files were in the page cache. System libraries
+and the keyring service stayed in memory. SC was already running before each show
+request, so its files were in memory again. Most of the extra time of a cold launch
+passes early: SC wrote its first log entry after 414 ms in a cold launch and after
+274 ms in a warm one. The later steps took only about 28 ms longer.
+
+A scratch copy of the application archive with time marks gave these medians from
+eight warm launches with one GPU:
+
+| Part of a warm launch | Milliseconds |
+| --- | ---: |
+| Process and Electron start, before SC's first line | 133 |
+| Load `electron-updater` | 39 |
+| Load `zod` | 31 |
+| Load SC's own main-process code | 13 |
+| Electron toolkit and display start, until the app is ready | 56 |
+| Instance lock, window and tray | 29 |
+| Renderer load | 84 |
+| Read and decrypt the saved settings | 15 |
+
+After that, the window appeared in about 11 ms and its first content about 38 ms later.
+The first frame of a launch was an empty window.
+
+Findings:
+
+- **The renderer bundle is not the largest part.** In two Chromium traces of warm launches, the 2.58 MB
+  entry script used about 35 ms to parse and compile and 13 ms to run. The 432 KB
+  stylesheet used about 7 ms to parse.
+- **Most of a show request is the start of a second SC.** In eight requests, the second
+  process used 272 of 302 ms before it asked for the instance lock. About 83 ms of that
+  loads `electron-updater`, `zod` and SC's own code. The running SC then
+  needed about 30 ms to show the window. In a scratch copy that asked for the lock before
+  it loaded other modules, the window appeared in 139 to 160 ms. That copy had no other checks.
+- **A second GPU can add much more time.** This laptop also has an NVIDIA GPU with the
+  nouveau driver. Chromium opens that GPU during each start, also for a show request,
+  although SC draws with the AMD GPU. Linux turns the NVIDIA GPU off after about five
+  seconds without use, and the next start waits for it before SC's first line runs.
+- **Linux loads `electron-updater` but does not use it.** SC gives the updater a client
+  only on Windows.
+
+| Both GPUs visible to SC, warm files | Samples | Ready | Window after launch | Window after show request |
+| --- | ---: | ---: | ---: | ---: |
+| NVIDIA GPU on | 20 | 682 | 692 | 580 |
+| NVIDIA GPU off at the start | 15 launches, 16 show requests | 2,324 | 2,334 | 2,222 |
+
+These are medians in milliseconds. Each interquartile range was 22 ms or less. A scratch
+script made this table, because the compositors had to use only the AMD GPU while SC saw
+both. The script in the repository cannot repeat it. Two batches stopped at their time
+limit after 8 of 10 samples. Two batches that overlapped are not in the table.
+In four launches with the scratch script, Chromium's `--render-node-override` switch
+selected the AMD GPU. SC was then ready in 347 to 351 ms, and the NVIDIA GPU stayed off.
+This shows the cause. It is not a tested fix. An independent review repeated the main
+results within 1 % and the two-GPU results with four launches each.
+
+Not measured: Windows, an installed RPM, KDE Plasma, a physical monitor, the user's own
+desktop session, the first launch after a computer start, and a panel with a long answer.
+
 ### Beta.23 local handoff
 
 The RPM, Windows installer, portable EXE, portable ZIP and README from
