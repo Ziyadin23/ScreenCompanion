@@ -24,6 +24,7 @@ export const scCompactTheme = defineTheme({
     '--color-icon-secondary': '#a9acb5',
     '--color-border': '#36383f',
     '--color-border-emphasized': '#6f727d',
+    '--color-border-control': '#6f727d',
     '--color-accent': '#385785',
     '--color-accent-muted': '#2b303b',
     '--color-on-accent': '#ffffff',
