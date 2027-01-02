@@ -1,14 +1,17 @@
 <div align="center">
 
-<p><img src="assets/brand/sc-icon-180.png" width="96" height="96" alt=""></p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/readme-banner-dark.svg">
+  <img src="assets/brand/readme-banner-light.svg" width="100%" alt="ScreenCompanion">
+</picture>
 
-# SC
+# SC answers questions about your screen
 
-**Ask about your screen or type a question. Read the answer in a small desktop panel.**
-
-[![Desktop checks](https://github.com/Ziyadin23/ScreenCompanion/actions/workflows/desktop.yml/badge.svg)](https://github.com/Ziyadin23/ScreenCompanion/actions/workflows/desktop.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Platforms: Windows 11 and Fedora 44](https://img.shields.io/badge/platforms-Windows%2011%20%7C%20Fedora%2044-blue)](docs/VERIFICATION.md#platform-support) [![Windows release](https://img.shields.io/github/v/release/Ziyadin23/ScreenCompanion?include_prereleases&filter=v*&label=Windows%20release)](https://github.com/Ziyadin23/ScreenCompanion/releases) [![Fedora release](https://img.shields.io/github/v/release/Ziyadin23/ScreenCompanion?include_prereleases&filter=fedora-v*&label=Fedora%20release)](https://github.com/Ziyadin23/ScreenCompanion/releases) [![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FZiyadin23%2FScreenCompanion%2Fstats%2Fdownloads.json)](https://github.com/Ziyadin23/ScreenCompanion/releases)
+Capture your screen or type a question. Read the answer in a small panel beside your work.
 
 [**Download**](#release-status) · [Quick start](#quick-start) · [User guide](docs/USER_GUIDE.md) · [Website](https://ziyadin23.github.io/screencompanion-website/) · [Discussions](https://github.com/Ziyadin23/ScreenCompanion/discussions) · [Contribute](CONTRIBUTING.md)
+
+[![Desktop checks](https://img.shields.io/github/actions/workflow/status/Ziyadin23/ScreenCompanion/desktop.yml?branch=main&label=checks&style=flat-square&labelColor=17181B)](https://github.com/Ziyadin23/ScreenCompanion/actions/workflows/desktop.yml) [![Windows release](https://img.shields.io/github/v/release/Ziyadin23/ScreenCompanion?include_prereleases&filter=v*&label=Windows&style=flat-square&labelColor=17181B&color=9AB9ED)](https://github.com/Ziyadin23/ScreenCompanion/releases) [![Fedora release](https://img.shields.io/github/v/release/Ziyadin23/ScreenCompanion?include_prereleases&filter=fedora-v*&label=Fedora&style=flat-square&labelColor=17181B&color=9AB9ED)](https://github.com/Ziyadin23/ScreenCompanion/releases) [![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FZiyadin23%2FScreenCompanion%2Fstats%2Fdownloads.json&style=flat-square&labelColor=17181B&color=9AB9ED)](https://github.com/Ziyadin23/ScreenCompanion/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-9AB9ED?style=flat-square&labelColor=17181B)](LICENSE)
 
 <p><img src="assets/screenshots/answer-panel.png" width="480" alt="SC answer panel. Answer: x = 4. Subtract 6 from both sides, then divide by 2. Below the answer is a question field with a Send button and a Send with screenshot button."></p>
 
