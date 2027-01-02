@@ -142,7 +142,7 @@ export class ApplicationController {
       await this.completeInitialization();
     } catch (error) { this.vaultState = 'failed'; throw error; }
   }
-  private async completeInitialization(showCommands = false): Promise<void> {
+  private async completeInitialization(phase: 'startup' | 'setup' = 'startup', showCommands = false): Promise<void> {
     const settings = this.settings;
     if (!settings) return;
     try { await this.deps.platform.applyShortcuts(settings, false, this.onAction); }
@@ -151,7 +151,9 @@ export class ApplicationController {
       const defaults = defaultSettings(settings.ApiKey);
       try { await this.deps.platform.applyShortcuts(defaults, false, this.onAction); }
       catch {
-        throw new AppError('SHORTCUTFAILED', 'SC could not register its keyboard shortcuts. Use the panel controls or the tray menu, then restart SC to try again.');
+        throw new AppError('SHORTCUTFAILED', phase === 'startup'
+          ? 'SC could not register its keyboard shortcuts. Restart SC to try again.'
+          : 'SC could not register its keyboard shortcuts. Use the panel controls or the tray menu, then restart SC to try again.');
       }
       if (this.exiting) return;
       for (const { field } of SHORTCUT_FIELDS) settings[field] = defaults[field];
@@ -193,7 +195,7 @@ export class ApplicationController {
     }
     if (this.exiting) return;
     this.settings = candidate; this.vaultState = 'loaded'; this.state.error = null;
-    try { await this.completeInitialization(true); }
+    try { await this.completeInitialization('setup', true); }
     catch (error) { this.finishSetupAfterInitializationFailure(error); }
   }
   private finishSetupAfterInitializationFailure(error: unknown): void {
