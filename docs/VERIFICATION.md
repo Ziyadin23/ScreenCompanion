@@ -18,6 +18,8 @@ Beta.23 added KDE Plasma support on Fedora 44 Wayland and passed both Fedora and
 
 Earlier local and published 0.5.0 betas retain their own source commits, environment limits and hashes in the [Historical 0.5.0 beta verification archive](history/verification-0.5-beta-archive.md). [Project status](STATUS.md) links current issues and task owners.
 
+Three open Windows checks have a procedure for the current candidate: [recorders](#recorder-procedure), [two monitors with different scales](#physical-windows-mixed-dpi-qualification) and [a clean Windows 11 machine](#clean-windows-11-machine).
+
 | Area | Recorded result | Remaining boundary |
 | --- | --- | --- |
 | Local beta.24 (Fedora and Windows) | Combined Fedora verification passed 1,761 tests in 41 files. Installed Fedora Plasma and Windows 11 packages passed offline Setup example and malformed-option extraction stops. All five local handoff files matched. [Beta.24 local handoff](#beta24-local-handoff) | Local candidate; not yet published on GitHub. Broader Windows recorder, fresh-machine, mixed-DPI and live-model gates remain separate. |
@@ -141,21 +143,8 @@ Windows 10 results apply to the releases named in those results.
 | Published beta.16 / standard account on one Windows 11 x64 development VM | Installer and portable first-run setup, 54 native checks, nine vault cases and 38 UI cases plus two additional Settings cases passed. One Edge whole-monitor VP8 recording omitted the tested windows. The public update from beta.6 passed. [Beta.16 qualification](history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22) · [Installed update](history/verification-0.5-beta-archive.md#public-windows-update-from-beta6-to-beta16-2026-11-24) | A newly created account, a clean Windows machine without developer tools, physical mixed-DPI displays and other recorder paths still need qualification. |
 | Published beta.6 / existing Windows 11 development VM | [Packaged startup and activation](history/verification-0.5-beta-archive.md#packaged-beta6-activation-qualification-2026-11-05), [public installed update](history/verification-0.5-beta-archive.md#public-github-installed-update-2026-11-03), and [split native/vault/UI checks](history/verification-0.5-beta-archive.md#beta6-extraction-guidance). | Existing account and developer tools; no fresh-account or clean-machine pass. Earlier failed attempts remain recorded. |
 | Unpublished beta.7 / existing Windows 11 development VM | [Full native/vault/UI matrix](history/verification-0.5-beta-archive.md#windows-full-ui-matrix-2026-11-03). | Does not qualify beta.6 packages or a fresh environment. |
-| Published beta.6 / fresh ordinary Windows 11 account | **Full qualification remains open.** | The installed and portable setup/settings matrix and independent postflight need completed, reconciled evidence. A synthetic app profile is not a fresh Windows account. |
-| Published beta.6 / clean Windows 11 machine without separately installed developer tools | **Full qualification remains open; separate VM provisioning was authorized.** | Retain the existing clean-environment continuation and its OS/account/tool and candidate-hash baselines. A fresh account on the used development VM or a system-only PATH cannot satisfy this condition. |
-
-[Follow-up #39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) tracks this
-remaining qualification. The [archived plan](plans/archive/2027-01-01-verify-windows-clean-environment/tasks.md)
-keeps the earlier tasks; [its design](plans/archive/2027-01-01-verify-windows-clean-environment/design.md)
-pins the unchanged beta.6 installer/portable hashes and required OS/account/tool
-inventory and matrix. [Draft PR #40](https://github.com/Ziyadin23/ScreenCompanion/pull/40)
-published the reviewed support-wording/provisioning checkpoint at `29722e0`.
-A later retained private continuation records environment preparation and partial
-installed-copy checks, beyond that published checkpoint. This documentation
-refresh does not reverify those receipts or establish a complete installed and
-portable qualification. Resume that existing continuation and reconcile its
-evidence before changing the open acceptance claims. No new guest, account,
-package or provider operation was performed for this refresh.
+| Current candidate / new standard Windows 11 account | **Not tested.** | A new SC profile in an old account is not a new Windows account. |
+| Current candidate / clean Windows 11 x64 machine without developer tools | **Not tested.** No clean environment is recorded as ready. | Use the [clean-machine procedure](#clean-windows-11-machine). A new account on the development VM, or a PATH without developer tools, does not meet this condition. |
 
 Mixed-DPI placement, foreign-account vault rejection, abandoned-mutex contention
 with a retained competing handle and duplicate launches before native
@@ -171,74 +160,199 @@ retain their original limits. Native harness counts alone do not establish UI
 geometry or uncovered account/startup races. See [Linux port status](#linux-port-status)
 for its separate runtime evidence and qualification gaps.
 
+### Clean Windows 11 machine
+
+[Issue #39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) owns this check.
+No SC version has a complete result. The partial checks of beta.6 do not count for the
+current candidate. The [archived plan](plans/archive/2027-01-01-verify-windows-clean-environment/tasks.md)
+keeps the earlier tasks.
+
+No clean environment is recorded as ready. This record does not give the present state
+of the environment that was prepared for beta.6. **Get the maintainer's approval before
+you create a new one.** The approval from 2026-11-07 was for the earlier environment.
+
+Prepare the machine:
+
+1. Install Windows 11 x64 from official Microsoft media on a new disk. Do not clone
+   the development VM or use one of its snapshots. Do not remove tools from it to
+   make it look clean.
+2. Create two new standard accounts, one for the installer and one for the portable
+   EXE. Both editions use the same settings folder, so one account cannot show two
+   first starts. Use the administrator account only to set up Windows.
+3. Record these facts before the first SC start:
+   - Windows edition, version, build and architecture, and the installation date.
+   - For each account: new or old, standard or administrator, and whether the
+     session runs without elevation.
+   - Developer tools and runtimes: Node.js and npm, .NET SDK and runtimes, Visual
+     Studio or C++ Build Tools, Windows SDK, and Visual C++ redistributables. The
+     machine must have no separately installed developer tools. List everything else
+     that was added, such as VM guest tools, with its version.
+   - The state of Smart App Control: on, evaluation or off.
+   - No SC installation, shortcut or process, and no `%LOCALAPPDATA%\SC` or
+     `%LOCALAPPDATA%\ScreenCompanion` folder.
+4. Shut Windows down and save a clean snapshot, or a disk image for a physical PC. Do this
+   before you copy any SC file.
+
+Run the checks:
+
+1. Copy the installer, the portable EXE and the portable ZIP of the current candidate.
+   Compare each SHA-256 with the value recorded for that candidate.
+2. Disconnect the network and keep it disconnected. Use a synthetic API key. Do not
+   send a question or capture the screen. This run makes no provider calls.
+3. Observe with Windows itself, for example with the built-in PowerShell. Do not install
+   Node.js, .NET or a test runner. For a VM, follow the
+   [verification rules](../CODING_STANDARDS.md#verification).
+4. Do each row below for both editions. Use the matching account.
+
+| Check | Installer | Portable |
+| --- | --- | --- |
+| Install | `SC-Setup-v<version>.exe` finishes without an administrator prompt or another runtime. The Desktop and Start menu shortcuts open the installed version. | The ZIP contains the portable EXE and `README.txt`. The EXE has the same SHA-256 as the separate file. |
+| First start | SC starts when the installer finishes, and Setup opens with an empty API key field. Select **Cancel**. Then start SC once from the Desktop shortcut and once from the Start menu. Setup opens each time. Select **Cancel** each time. There is no missing-runtime or native-bridge error. | Start the EXE from the extracted ZIP. Setup opens with an empty API key field. There is no missing-runtime or native-bridge error. |
+| Setup | **Try an example** and **Back to setup** work. **Cancel** closes SC, and the next start opens Setup again. Then enter the synthetic key and select **Save**. The shortcut help appears. | Same |
+| Settings Save | Change one value in **Panel** and one in **Answer & shortcuts**. **Save** returns to the answer and applies both. | Same |
+| Settings Back | Change the same values again. **Back** returns to the answer and discards the new changes. | Same |
+| Exit and restart | Exit SC. No SC process remains. `%LOCALAPPDATA%\SC\sc.user.key` exists and does not contain the synthetic key as readable text. Record the file's SHA-256 and start SC again. It starts hidden and does not open Setup. Press Ctrl+I. Settings shows the saved values, and the SHA-256 is the same. | Same. The portable launcher process also ends. |
+| No requests | `%LOCALAPPDATA%\SC\diagnostics.log` has no entry of kind `pipeline` or `pipeline_usage`. | Same |
+| Remove | The uninstaller removes the application and its shortcuts. It keeps `%LOCALAPPDATA%\SC`. | Delete the extracted files. |
+
+The installed edition looks for updates when it starts. Without a network this check
+fails. That is expected. The EXE files are not signed. Record each SmartScreen or Smart
+App Control message separately from an SC failure. If Smart App Control blocks SC, stop
+the run and mark the remaining checks as not done. Do not turn Windows protection off to
+get a pass.
+
+Finish the run:
+
+1. In each account, after the last exit, open a separate PowerShell session. Check that no
+   SC process runs and that no key or mouse button is held. List the files in
+   `%LOCALAPPDATA%\SC`. Do this before you restore the snapshot.
+2. Record every attempt, including failures, with the SC version, file hashes, exit codes
+   and the facts from the preparation list. Mark each check that you did not do.
+3. Move the evidence to the private workspace. Keep machine names, accounts and paths
+   out of this repository.
+4. Restore the clean snapshot and leave the machine off. Keep it for the next candidate.
+   Never save a clean snapshot that contains SC, a key or test results. After a Windows
+   update, save a new clean snapshot and record the new build.
+
+A pass covers installation, first start, Setup and Settings on that machine. It does not
+cover answer quality, recorders, mixed-DPI displays or a vault from another account.
+
 ### Physical Windows mixed-DPI qualification
 
-**2026-11-05 readiness:** [issue #12](https://github.com/Ziyadin23/ScreenCompanion/issues/12)
-targets unchanged published Windows beta.6. The user confirmed that no physical
-Windows setup is available. No physical layout/scales, placement, movement,
-resize or monitor-transition result was collected. All three issue criteria
-remain open in the issue. The earlier tasks are in the [archived plan](plans/archive/2027-01-01-verify-windows-mixed-dpi/tasks.md).
-Earlier single-monitor resize checks and the beta.7 Windows UI matrix retain
-their original scope; neither establishes mixed-DPI support or a mixed-DPI defect.
+[Issue #12](https://github.com/Ziyadin23/ScreenCompanion/issues/12) owns this check.
+No SC version has a result from two physical monitors with different scales. On
+2026-11-05 the maintainer confirmed that no such Windows setup was available. The
+[archived plan](plans/archive/2027-01-01-verify-windows-mixed-dpi/tasks.md) keeps the
+earlier tasks.
 
-When hardware is available, use this procedure:
+Results from one monitor, virtual displays, remote sessions or tests with simulated
+scales do not count as proof. They show neither mixed-DPI support nor a mixed-DPI defect.
 
-1. Match the downloaded beta.6 portable or installer SHA-256 to the published
-   release artifact. Record the running application's version and executable
-   SHA-256 separately; an installed executable has different bytes from its
-   installer. Record installation provenance, Windows version/build and whether
-   the run is installed or portable. Do not substitute a beta.7 build or rebuild
-   beta.6 silently. Close other SC instances with the owner's agreement and use
-   an isolated synthetic profile; preserve existing vault bytes before/after.
-2. At the physical console, confirm at least two connected monitors in extended
-   mode with different Windows scale settings. Assign public labels A/B and
-   record each resolution, scale percentage, orientation, desktop bounds, work
-   area, primary display and relative arrangement. Record geometry units
-   explicitly: native physical pixels and application DIPs are different at
-   non-100% scale. Keep machine/monitor identifiers and raw receipts private.
-   A remote session or virtual display must not replace the physical topology.
-3. Use `--capture-test-only` for the key-free panel. Use isolated synthetic
-   settings/content for answer/input and Settings checks; setup/Save makes no
-   model request. Submit no question and invoke no screenshot/provider workflow.
-   Record initial placement, hide/restore and Settings open/Back on each monitor:
-   surfaces and controls must remain visible, reachable and usable within the
-   observed work area. Record the actual startup monitor without assuming saved
-   position is a supported feature.
-4. On each monitor, Alt-drag the answer and input panels within its work area.
-   Grow and shrink each of left, right, top, bottom, top-left, top-right,
-   bottom-left and bottom-right. Check pointer hit targets, intended edge motion,
-   stationary opposite edges, minimum size, text/control fit and release of
-   held drag/resize input. Record unexpected motion, clipping or inaccessible
-   controls, with before/after geometry and scale.
-5. Move each panel across every connected boundary in both directions, including
-   pausing while it straddles the boundary and releasing on the destination.
-   Check for jumps, off-screen placement, incorrect pointer offset, clipping or
-   stuck drag state.
-6. Check the wheel boundary on the input panel before resizing it or opening
-   Settings. Use the key-free preview text and a panel small enough to scroll.
-   Start with the answer partway down. Without clicking, move the pointer onto
-   the last visible answer line immediately above the question field and turn
-   the wheel one notch. Confirm that the first visible answer line changed.
-   Move the pointer just inside the question field and turn the wheel one notch
-   in the opposite direction. The first visible answer line should stay the
-   same. Repeat immediately after moving the panel from A to B and again
-   from B to A. Record the display scale, pointer position in physical pixels,
-   and first visible answer line before and after each wheel input.
-7. Repeat all eight resize handles after each transition and
-   exercise resizing while the panel crosses the boundary. Open Settings and
-   return on the destination, then hide/restore and verify the panel can still
-   move/resize. Account for DPI scaling when interpreting physical dimensions.
-8. Record one result per surface, monitor, edge/corner and transition direction.
-   Include steps, expected/observed behavior and technical geometry for failures.
-   Mark unperformed cases explicitly. Exit normally, verify owned processes and
-   held input are cleared, compare original vault bytes, and restore any changed
-   display configuration. Keep raw synthetic evidence in the private workspace.
+The steps follow the panel geometry from
+[PR #231](https://github.com/Ziyadin23/ScreenCompanion/pull/231) and the interface from
+[PR #239](https://github.com/Ziyadin23/ScreenCompanion/pull/239). If that code changes,
+check the steps again. SC sizes in this procedure are logical pixels. Multiply them by
+the display scale to get physical pixels.
 
-Publish the exact candidate, topology, scales, completed cases, failures and
-supported limits. A pass covers only that observed setup. Retain partial and
-failed attempts; unavailable hardware remains an evidence gap. If a source defect
-is demonstrated, update the plan before changing application bytes and follow
-versioning, regression and local beta-handoff requirements.
+1. **Candidate.** Close other SC instances with the owner's agreement. Record the hashes of
+   the existing SC settings and panel-size files. Do this before you run the installer,
+   because the installer starts SC in the normal profile when it finishes. Exit that
+   instance before step 2. Use the installer or the portable EXE of the current candidate.
+   If SC is already installed, use the portable EXE, because the installer replaces the
+   installed copy. Compare its SHA-256 with the value recorded for that candidate. Record the SC version,
+   the source commit, the edition, the Windows edition and build, and the SHA-256 of the
+   running `SC.exe`. The installed `SC.exe` and its installer have different hashes. Do
+   not change to another build during the run.
+2. **Profile.** Start SC with `LOCALAPPDATA` and `--user-data-dir` set to new empty
+   folders. Save a synthetic key in Setup. Setup and Save make no model request. Do not
+   send a question or capture the screen.
+   `--capture-test-only` also opens a key-free panel, but it skips Setup and does not save
+   the panel size.
+3. **Displays.** At the physical console, use at least two connected monitors in extended
+   mode with different scales. Name them A and B. Record the resolution, scale,
+   orientation, desktop bounds, work area and position of each one, and which one is
+   primary. State whether each measurement is in physical or logical pixels. Keep monitor
+   identifiers and raw output private.
+4. **Placement.** Do these checks before you resize the panel:
+   - Setup opens in the center of the primary display. The panel starts near the lower
+     right corner of the primary display. SC saves the panel size, not its position.
+     Make the other display primary and start SC with another empty profile to check
+     Setup there.
+   - SC saves only a size that you set by hand
+     ([panel requirement](specs/desktop-panel/spec.md#requirement-usable-panel-geometry-and-states)).
+     Before you move the panel to the other display for the first time, check that
+     `SC\window-size.json` in the test profile does not exist. Check again after the move.
+     A move must not create it.
+   - Settings opens in the center of the display that holds the panel. **Back** and
+     **Save** return the panel to its earlier position. Repeat with the panel on A and B.
+     Also move Settings to the other display with Alt-drag, then select **Back**. The panel
+     returns to its position on the first display.
+   - Hide and show the panel on each display. It returns to the same position.
+   - On each display, all controls are visible and inside the window: the service list in
+     Setup, the five Settings pages with their sliders, segmented buttons and advanced
+     sections, the six panel buttons, and both send buttons and the help line in Question.
+     The Setup and Settings controls work. Use **Question**, **Copy answer**, **Settings**
+     and **Hide**. Do not select **Capture screen** or a send button in this profile.
+   - Check **Capture screen** and both send buttons after step 9. Exit SC and start it with
+     `--capture-test-only` and the same test folders. On each display, open Question and
+     select **Capture screen**. Then type synthetic text and select each send button. SC
+     clears the field after each send, so type the text again. Each button shows an error
+     and makes no request.
+5. **Move and resize on each display.** Alt-drag Answer and Question inside the work area.
+   Then make each panel larger and smaller from the left, right, top, bottom, top-left,
+   top-right, bottom-left and bottom-right. Check that:
+   - The edge follows the pointer and the opposite edge does not move.
+   - Answer stops at 180 × 80 and Question at 180 × 128.
+   - The edge stops at the border of the work area.
+   - Text and controls fit. Panels narrower than 200 do not show **Copy answer**. Question
+     panels up to 160 high do not show the earlier answer.
+   - The drag ends when you release the button.
+6. **Move across the border.** Alt-drag each panel from A to B and from B to A over every
+   connected border. Stop once while the panel is on both displays, then release it on
+   the other display. Look for jumps, a wrong pointer offset, clipped content, a
+   position outside the displays or a drag that does not end. Record the panel size
+   before and after the move. Compare `SC\window-size.json` in the test profile before
+   and after a move without a resize. The move must not change the file. In the code, a
+   scale change during the drag can count as a manual resize, and SC then saves a size.
+   Record that as a failure, even if the panel looks correct.
+7. **Wheel border in Question.** SC scrolls the answer when the wheel turns above the
+   question field. It measures that border with the display scale.
+   - Use the shortcut help from Setup as the answer. It is gone after a restart. Question
+     shows the capture-test text only in a `--capture-test-only` run.
+   - Start on the display with the lower scale. From the higher scale, the answer can stop
+     scrolling after the move. Resize Question until the answer scrolls. Make it high
+     enough to stay above 160 on the other display too, because a move can keep the size
+     in physical pixels.
+   - Scroll to the middle of the answer. Without a click, put the pointer on the last
+     visible answer line and turn the wheel one notch. The first visible line changes.
+   - Put the pointer just inside the top of the question field and turn the wheel one
+     notch back. The first visible line stays the same.
+   - Move the panel to the other display and repeat both wheel checks immediately. Then
+     move it back and repeat them. Until the checks are done, do not resize or hide the
+     panel or open Settings. Those actions can measure the border again and hide a defect.
+   - Record the scale, the pointer position in physical pixels and the first visible line
+     before and after each notch.
+8. **Resize after each move.** Repeat all eight resize directions on the other display. Then
+   start a resize while the panel is on both displays. SC uses the work area of the
+   display that holds most of the panel when the drag starts. The dragged edge stops at the
+   border of that work area. If the edge is outside that work area when the drag starts, it
+   moves to the border when the pointer moves. Record where the edge stops.
+   Open Settings and go back, hide and show the panel, and check that it still moves
+   and resizes.
+9. **Restart.** Resize the panel on A and exit SC. Start SC with the same profile. Repeat on
+   B. `window-size.json` holds the size in physical pixels. After the restart, press Ctrl+/ to
+   show the panel. It opens on the primary display with that physical size, within rounding
+   and the panel limits.
+10. **Record and restore.** Record one result for each panel, display, edge and direction of
+    movement. For a failure, record the steps, the expected result and the measured
+    bounds. Mark each check that you did not do. Exit SC and check that no SC process or
+    held button remains. Compare the hashes from step 1 and restore the display settings.
+    Keep raw evidence in the private workspace.
+
+Publish the candidate, display layout, scales, completed checks, failures and limits. A pass
+covers only that layout. Keep failed and partial attempts. If a run shows a defect in SC,
+open an issue for it. The fix needs a regression test, a new version and a new
+[local beta handoff](PUBLISHING.md#local-beta-handoff).
 
 ## Capture-exclusion checks
 
@@ -246,10 +360,6 @@ The beta requests Windows capture protection for its windows and owned popups,
 and reports `Excluded`, `ContentHidden` or `Failed`. Affinity assertions and
 native compilation do not establish actual exclusion from a saved recording or
 received stream. The visible tray icon remains part of the Windows taskbar.
-
-For beta.16, one Edge whole-monitor VP8 recording at 1920 × 1080 omitted the
-tested setup, answer and Settings windows. Other capture paths still need their
-own output checks. [Beta.16 recording result](history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22)
 
 On Windows 11, SC requests omission from supported capture paths. If omission
 fails, the bridge also attempts content hiding and reports the resulting status.
@@ -259,24 +369,95 @@ on earlier Windows 10 builds (where the window itself may remain visible). Those
 fallback details are implementation history, not current deployment guidance or
 a Windows 10 support claim.
 
-Run the production EXE with `--capture-test-only` for a key-free test panel. Keep
-it visible locally, record/share the entire monitor using a named recorder or
-receiver, then inspect the saved video or received stream on another device.
-Also check answer/input, Settings and the owned color picker. Record the app,
-Windows and recorder versions, capture method, counts, exit status where
-applicable and observed limits. A browser-tab recording does not test whole-monitor
-capture. Successful OBS output cannot establish a Discord or browser result.
+### Recorder results
 
-For beta.3, **Settings → Updates** was visibly present locally and omitted from
-one saved **Microsoft Edge 156.0.4314.42 whole-monitor getDisplayMedia / VP8 WebM**
-recording on Windows 11. The track reported `displaySurface: monitor`, 1920×1080;
-recorded frames while Settings was visible matched the underlying background
-when hidden. This evidence covers that pane in that recorder path only. Other
-surfaces and recorder paths were not verified by that beta.3 run. The later
-[beta.4 Edge and OBS results](history/verification-0.5-beta-archive.md#beta4-final-packaged-and-recorder-checks-2026-10-26)
-have their own scope and automation limits. Chrome, Discord, other machines and
-real proctoring integration remain unverified. Historical C# recorder evidence
-retains its original scope. Capture exclusion remains best effort.
+Each run used Windows 11 and a whole-monitor recording. Edge runs saved a VP8 video at
+1920 × 1080. *Omitted* means that the SC window was visible on the local display and the
+recording showed the desktop behind it.
+
+| Beta | Recorder and method | Environment | SC windows covered | Result | Record |
+| --- | --- | --- | --- | --- | --- |
+| beta.3 | Edge 156, saved video | Windows 11 | Settings → Updates | Omitted | [Beta.3](history/typescript-rewrite.md#local-050-beta3-installer-2026-10-24) |
+| beta.4 | Edge 156, saved video and a stream received on the same VM | Windows 11 VM | Answer, Question, Settings, color picker, capture test, Setup | Omitted in both outputs | [Beta.4](history/verification-0.5-beta-archive.md#beta4-final-packaged-and-recorder-checks-2026-10-26) |
+| beta.4 | OBS 32.2.2 Display Capture (Windows Graphics Capture), saved MP4 | Same VM | Same six windows | Omitted in the saved video. The automated run ended incomplete, exit 1. | [Beta.4](history/verification-0.5-beta-archive.md#beta4-final-packaged-and-recorder-checks-2026-10-26) |
+| beta.6 | Edge 156, saved video and a stream received on the same VM | Build 26200 VM | Answer, Question, Settings, color picker, capture test | **Incomplete.** Two runs stopped after 11 of 24 phases. The windows were omitted in the received frames of both runs and in the saved frames of the first run. The received frames of the first run failed the time check. The saved frames of the second run have no recorded inspection. | [Beta.6](history/verification-0.5-beta-archive.md#recorder-continuation-partial-evidence-qualification-incomplete) |
+| beta.8 | Edge 157, saved video | Build 26200 | Answer, Question, Settings with an open list, color picker, capture test, Setup | Omitted | [Beta.8](history/verification-0.5-beta-archive.md#interface-beta8-verification-2026-11-12) |
+| beta.9 | Edge 157, saved video | Build 26200 | Same as beta.8 | Omitted | [Beta.9](history/verification-0.5-beta-archive.md#sc-icon-integration-2026-11-12) |
+| beta.13 | Edge 157, saved video | Build 26200 | Same as beta.8, and an open service list | Omitted | [Beta.13](history/verification-0.5-beta-archive.md#astryx-beta13-windows-continuation-2026-11-19) |
+| beta.15 | Edge 157, saved video | Build 26200 | Same as beta.8, and Setup with an open list and with an empty-key message | Omitted | [Beta.15](history/verification-0.5-beta-archive.md#beta15-windows-first-run-setup-2026-11-20) |
+| beta.16 | Edge, version not recorded, saved video | Windows 11 x64 VM | Setup, Answer, Settings | Omitted | [Beta.16](history/verification-0.5-beta-archive.md#beta16-windows-qualification-2026-11-22) |
+| beta.17 | Edge 158, saved video | Windows 11 x64, 100% scale (96 DPI) | Answer, Question and Settings, with native resizes and a restart | Omitted | [Beta.17](history/verification-0.5-beta-archive.md#beta17-windows-panel-sizing-2026-11-24) |
+
+[Beta.5](history/verification-0.5-beta-archive.md#beta5-implementation-and-verification) and the
+beta.6 attempts in the [linked section](history/verification-0.5-beta-archive.md#beta6-extraction-guidance),
+including OBS, stopped before they could check a visible SC window. The linked records keep
+all failed attempts.
+
+These results do not cover:
+
+- Any SC version for Windows after beta.17. That includes the current candidate.
+  [PR #239](https://github.com/Ziyadin23/ScreenCompanion/pull/239) changed Setup, Settings,
+  Answer and Question after the last recording.
+- OBS after beta.4, and any other recorder, such as Chrome or Discord.
+- A received live stream after beta.4. Beta.6 has only the incomplete result above. Every
+  receiver ran on the same VM, never on a second device.
+- Real proctoring software or a second computer.
+- Other display scales. Only beta.17 recorded its scale, which was 100%.
+- The normal window order in beta.6, beta.8, beta.9, beta.13 and beta.15. Those test programs
+  raised SC above other windows. The other records do not state the order.
+
+Historical C# recorder results keep their original scope. Capture exclusion remains best effort.
+
+### Recorder procedure
+
+[Issue #7](https://github.com/Ziyadin23/ScreenCompanion/issues/7) owns this check. Use the
+current candidate. The next one is beta.26
+([issue #245](https://github.com/Ziyadin23/ScreenCompanion/issues/245)).
+
+1. Record the SC version, file name and SHA-256, the edition, the Windows edition and build,
+   the display resolution and scale, and the recorder name, version and capture method.
+2. Close other SC instances. Start the production EXE with `LOCALAPPDATA` and
+   `--user-data-dir` set to new empty folders. Add `--capture-test-only` for a key-free
+   panel. Leave that option out for Setup. Use a synthetic key and synthetic text. Make no
+   provider calls.
+3. Put a synthetic page behind SC that fills the display and shows a changing marker.
+   Record or share the **entire monitor**. A browser-tab recording does not count.
+4. Record the page without SC first. If the page is not in the recording, stop. A black or
+   empty recording proves nothing.
+5. Show each item in the list below. Change the marker for each one. Confirm on the real or
+   VM display that the SC window is visible. Do not use a screenshot from inside Windows
+   for this, because it can leave SC out too.
+6. Open the saved video. For a live share, look at the received stream on a second device.
+   At the same marker, the page must be visible where the SC window was.
+7. If the test program raises SC above other windows, say so in the result. Also do one pass
+   with the normal window order. Record the number of checked items and the exit status.
+8. Remove the test profile and check that no test process remains. Keep recordings in the
+   private workspace.
+
+Show these items:
+
+- **Capture test:** the panel and the Windows protection status that it shows.
+- **Answer:** the text, the panel buttons, a button tooltip and the "Answer copied" message.
+  In the key-free panel, open Question and press Esc to get an answer that you can copy.
+- **Answer without text:** the shortcut key caps. Restart SC with a saved synthetic profile
+  and press Ctrl+/.
+- **Answer with an error:** the message and **Copy diagnostic details**. In the key-free
+  panel, send any text. SC shows an error and makes no request.
+- **Question:** the field, both send buttons and the help line.
+- **Setup:** the form, the open service list, the **Show API key** switch, the empty-key
+  message and the offline example.
+- **Settings:** all five pages, with the sliders, the segmented buttons, the open advanced
+  sections, the answer preview and one open list.
+- **Color picker:** **Settings → Panel → Advanced appearance**, then a color button. This is a
+  separate Windows dialog.
+- **Changes:** a panel resize, hide and show, and a restart.
+
+The busy line and "Working…" need a running request. Use a local synthetic provider or mark
+them as not tested.
+
+Repeat Edge and OBS first, because they have earlier results to compare. Add one row to the
+[results table](#recorder-results) for each beta and recorder. Keep failed attempts. A result
+for one recorder or method does not prove another one.
 
 ## Live providers and model quality
 
