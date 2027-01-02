@@ -167,12 +167,7 @@ vi.mock('electron', () => ({
     return panel;
   },
   dialog: { showMessageBoxSync, showErrorBox },
-  nativeImage: {
-    createFromPath: () => ({
-      resize: ({ width, height }: Electron.Size) => ({ toBitmap: () => Buffer.alloc(width * height * 4) })
-    }),
-    createFromBitmap: (bitmap: Buffer) => ({ toBitmap: () => Buffer.from(bitmap) })
-  },
+  nativeImage: { createFromPath: (path: string) => ({ path }) },
   Menu: { buildFromTemplate: (items: Array<{ label?: string; click?: () => void }>) => items },
   Tray: class extends EventEmitter {
     setToolTip() {}
@@ -482,7 +477,16 @@ it.skipIf(platform !== 'linux')('ignores Plasma map and window-state configures 
 it('publishes an idle tray image when the panel finishes loading', async () => {
   setTrayImage.mockClear();
   await boot();
-  expect(setTrayImage).toHaveBeenCalledWith(expect.objectContaining({ toBitmap: expect.any(Function) }));
+  expect(setTrayImage).toHaveBeenLastCalledWith({ path: expect.stringContaining(platform === 'windows' ? 'sc-icon.ico' : 'sc-icon-48.png') });
+});
+
+it('shows the working tray image only while a request runs', async () => {
+  await boot();
+  setTrayImage.mockClear();
+  await invoke('command', { type: 'capture' });
+  const shown = setTrayImage.mock.calls.map(([image]: { path: string }[]) => image!.path);
+  expect(shown).toContainEqual(expect.stringContaining(platform === 'windows' ? 'sc-icon-working.ico' : 'sc-icon-working-48.png'));
+  expect(shown.at(-1)).not.toContain('working');
 });
 
 it('copies only the current Answer diagnostic via its focused window', async () => {

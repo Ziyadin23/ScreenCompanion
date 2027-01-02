@@ -29,7 +29,9 @@ verification snapshot associated with every already distributed build.
 The public repository retains its `ScreenCompanion` URL. Product/executable names
 use SC; historical URLs and asset names retain their actual identifiers.
 
-The approved SC icon master is [sc-icon.png](../assets/brand/sc-icon.png).
+The SC icon is drawn in [assets/brand/source](../assets/brand/source). Render its PNG
+and ICO files with `npm --prefix desktop run brand:export`, and commit them together
+with the changed source. [Brand assets](../assets/brand/README.md) describes each file.
 Windows builds use the [multiresolution ICO](../assets/brand/sc-icon.ico) for
 the application and NSIS installer and uninstaller. The Linux package uses the
 [512 px PNG](../assets/brand/sc-icon-512.png). Vite includes the image resources

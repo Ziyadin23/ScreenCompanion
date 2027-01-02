@@ -7,7 +7,7 @@ import { Button } from '@astryxdesign/core/Button';
 import type { ApiProvider, AppCommand, AppState } from '../contracts';
 import { PROVIDERS } from '../contracts';
 import { Choice } from './Choice';
-import appIcon from '../../../assets/brand/sc-icon-512.png';
+import appMark from '../../../assets/brand/mark-on-dark.svg';
 
 export function Setup({ initialProvider = 'OpenAI', legacyNotice, platform, onCommand }: {
   initialProvider?: ApiProvider; legacyNotice: boolean; platform: AppState['platform']; onCommand: (command: AppCommand) => void;
@@ -66,7 +66,7 @@ export function Setup({ initialProvider = 'OpenAI', legacyNotice, platform, onCo
   }
   return <VStack as="section" className="setup astryx-dialog" aria-label="Set up SC">
     <HStack as="header" className="dialog-header">
-      <HStack gap={3}><img className="app-mark" src={appIcon} alt="" /><Heading level={1}>Set up SC</Heading></HStack>
+      <HStack gap={3}><img className="app-mark" src={appMark} alt="" /><Heading level={1}>Set up SC</Heading></HStack>
     </HStack>
     {showExample ? <>
       <VStack className="setup-content" gap={4}>

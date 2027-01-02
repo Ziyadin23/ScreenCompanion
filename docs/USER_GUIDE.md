@@ -169,9 +169,9 @@ The following shortcuts and panel controls apply to the TypeScript beta:
 | **Ctrl+Backspace** | Exit the app, including from Settings. |
 | **Ctrl+Enter** | Open or focus temporary input; while typing in Question, send text with a fresh screenshot. |
 
-SC uses its icon in setup, Settings, the window,
-the tray and the Windows and Linux packages. The tray icon has a badge and a
-working tooltip while a request runs.
+SC uses its icon in the window, the tray and the Windows and Linux packages.
+Setup and Settings show its mark beside the title. The tray icon turns blue and
+has a working tooltip while a request runs.
 
 The tray menu offers Show / Hide, Type a question, Settings, Capture test and Exit. A double-click on the tray icon also shows or hides the selected panel. Settings offers Default, Brief, Explain steps, Translate to English, Summarize, or Custom answer behavior. The saved custom instruction is limited to 2,000 characters. Use the **Keyboard shortcuts** section of **Settings → Answer & shortcuts** to change all six shortcuts: click a field and press the desired key or combination. Click elsewhere or press Tab to stop recording, or use Restore shortcuts. Tab and Shift+Tab move between fields and are not recorded. **Settings → Commands** shows each shortcut as key caps. The current visibility and exit shortcuts remain active even while recording a new shortcut. Windows may reject reserved or occupied combinations; F12 is reserved. A single-key shortcut can interrupt normal typing in other apps.
 

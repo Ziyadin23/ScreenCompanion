@@ -26,6 +26,7 @@
     "test:ui": "node scripts/ui-tests.mjs",
     "test:windows": "node scripts/windows-tests.mjs",
     "native:build": "node scripts/build-native.mjs",
+    "brand:export": "node scripts/export-brand.mjs",
     "package:win": "npm run typecheck && npm run native:build && npm run build && electron-builder --win nsis portable --x64 --publish never && node scripts/verify-windows-asar.mjs",
     "package:zip": "node scripts/package-zip.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run build",

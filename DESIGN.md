@@ -285,7 +285,7 @@ Depth comes from charcoal tonal layers and fine borders. Panel and settings sect
 
 The main panel has softly rounded corners using the panel radius. Astryx's element radius matches the existing control radius; fields, choice popups, privacy/error notices and the appearance preview share it. Toolbar buttons and panel errors use the compact radius; choice options use the smaller option radius. Field and container borders are thin (1px); Astryx buttons are borderless.
 
-The approved SC mark uses a pale-blue screen and answer bubble on a charcoal tile. Setup and Settings show the decorative artwork beside the title at Astryx's small element size. The window, tray and package icons share the same master. The tray adds a small badge during a request.
+The SC mark is one Cyrillic letter С, cut at the middle, with its lower half moved to the side: the question above, the answer beside it. Setup and Settings show the off-white mark, without a tile, beside the title at Astryx's small element size. The window, tray and package icons set the same mark in ink on a light tile. During a request, the tray tile changes to the pale blue accent. [Brand assets](assets/brand/README.md) lists the files, colors and proportions.
 
 Control icons are inline outline SVGs with the current text color, rounded caps and joins, a consistent stroke (1.7) and a standard size (18px). Sidebar icons reduce to 16px. Icon-only actions retain accessible names and tooltips.
 
