@@ -4,6 +4,8 @@ This document owns internal maintainer and coding-agent procedures: Orca workspa
 
 External contributors do not need Orca or a private workspace. Start with [Contributing to SC](../CONTRIBUTING.md) and [Developing SC](DEVELOPMENT.md).
 
+[Agent tools](AGENT_TOOLS.md) lists the tools to use and the tools that are not needed.
+
 ## Orca setup
 
 In Orca, start Codex directly in the issue worktree.

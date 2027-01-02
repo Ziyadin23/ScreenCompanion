@@ -115,6 +115,7 @@ Keep a plan active while its acceptance conditions, tasks or review prevent clos
 | [Security policy](../SECURITY.md) | Security maintenance scope, private vulnerability reports and coordinated disclosure |
 | [Agent routing](../AGENTS.md), [standards](../CODING_STANDARDS.md) | Entry points; shared and affected-area engineering rules |
 | This guide, [maintainer workflow](MAINTAINER_WORKFLOW.md), [status](STATUS.md) | Contributor navigation/setup; internal Orca/issue/private-lab procedures; dated status overview |
+| [Agent tools](AGENT_TOOLS.md) | Tools for coding agents: which to use and which are not needed |
 | [User guide](USER_GUIDE.md), [pipeline](PIPELINE.md) | User behavior/privacy; request/configuration contracts |
 | [Tests](../tests/README.md), [verification](VERIFICATION.md) | Commands/fixtures; candidate-specific outcomes and unresolved gates |
 | [Publishing](PUBLISHING.md), [releases](releases), [history](history) | Distribution; version notes; dated technical history |
