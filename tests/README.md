@@ -108,6 +108,9 @@ checks the size and CRC of the decompressed bytes. Run
 The sibling `verify-windows-zip.test.ps1` script covers damaged local headers,
 descriptors with and without signatures, and an archive produced by `Compress-Archive`.
 
+The portable suite checks the sections, shortcuts and links in the rendered README.
+[Portable README checks](../docs/PUBLISHING.md#portable-readme-checks)
+
 ## Electron workflows and preview
 
 The local Astryx review surface runs the real renderer with an in-memory synthetic
@@ -147,6 +150,18 @@ application.
 | --- | --- |
 | Answer | [Open Answer](http://127.0.0.1:43155/?surface=answer) |
 | Question | [Open Question with keyboard focus](http://127.0.0.1:43155/?surface=input) |
+
+Run every browser preview suite with one command from the repository root:
+
+```sh
+npm run test:preview
+```
+
+It builds the production renderer and the preview, serves the preview on a free
+port, runs the suites at the same time and prints one result for each. Any failed
+suite gives a failing exit code. It needs Playwright Chromium and Google Chrome.
+The `preview` job in [Desktop checks](../.github/workflows/desktop.yml) runs the
+same command. Use the commands below to run one suite.
 
 With the preview running, use these commands from the repository root to check
 the setup service control at 320px in LTR and RTL and verify provider links,
@@ -199,6 +214,13 @@ that every line of a validation or read error is visible and that the affected
 input or Retry button can receive keyboard focus and respond to a pointer.
 At browser font sizes of 16 and 24 pixels, it checks the full Retry and
 heading labels, keyboard access to longer messages, and the Save and Back controls.
+
+After the same build, run `node --test desktop/tests/preview/settings-entry-focus.test.mjs`
+to check keyboard focus during the Settings entry animation. The test holds the
+animation at a fixed time, so its result does not depend on machine speed. It
+checks that the whole focus ring stays visible when the animation ends, that the
+animation does not replay when focus leaves the fields after it ends, and that
+reduced motion removes it.
 
 The compact theme extends the installed Neutral package. After editing its
 source, run `npm --prefix desktop run theme:build` and retain the generated theme
@@ -275,6 +297,42 @@ open. Historical recorder results retain their candidate/surface limits in
 [verification](../docs/VERIFICATION.md). For actual exclusion claims, follow the
 [named-recorder procedure](../docs/VERIFICATION.md#capture-exclusion-checks).
 
+### README pictures
+
+The README pictures in [`assets/screenshots/`](../assets/screenshots/) come from
+the [Astryx preview](#electron-workflows-and-preview). Start it with
+`npm run preview` and add the preview state to `http://127.0.0.1:43155`.
+Use only the built-in sample text when you replace them.
+
+| Picture | Preview state | Window size |
+| --- | --- | --- |
+| `answer-panel.png` | `?surface=input` with the offline example answer | 420 × 180 |
+| `offline-example.png` | `?surface=setup`, then **Try an example** | 560 × 480 |
+| `settings-panel.png` | `/`, then **Panel** | 760 × 680 |
+
+Take each picture of the `.preview-frame` element with Playwright Chromium.
+Set `deviceScaleFactor: 2` and `omitBackground: true`. Use page styles to give
+the element the window size, a 1 px `#36383f` border and a 12 px corner radius.
+Put the element at the top left of the page. Make the page background
+transparent and the element background `#1c1d20`.
+Then reduce the PNG to 256 colors.
+
+The preview has its own answer text. To show the offline example answer in the
+panel, run this before you open the page:
+
+```js
+await page.addInitScript(() => {
+  let api;
+  Object.defineProperty(window, 'sc', {
+    get: () => api,
+    set: (bridge) => {
+      api = { ...bridge, getState: async () => ({ ...await bridge.getState(),
+        answer: 'x = 4\nSubtract 6 from both sides, then divide by 2.' }) };
+    }
+  });
+});
+```
+
 ### Hyprland panel geometry
 
 On Fedora 44, install Hyprland, KWin, Bubblewrap, GNOME Keyring and the D-Bus session tools.
@@ -293,12 +351,17 @@ bwrap --unshare-pid --unshare-net --die-with-parent --clearenv \
 The test uses a Lua configuration and reads window dimensions from Hyprland
 nested in headless KWin. On builds with the legacy configuration parser, add
 `--setenv SC_HYPRLAND_CONFIG legacy` to the Bubblewrap command to exercise the
-same scenarios with legacy rules and dispatchers. The
+same scenarios with legacy rules and dispatchers. Hyprland 0.57.2 reads only
+Lua, so legacy mode fails there. The suite stops with Hyprland's own
+configuration error when the compositor rejects the file. The
 key-free preview checks Settings Back and Save, the Question minimum and
 restoration on Escape. A controlled capture cancellation checks that a late
 Settings load keeps SC hidden. Production checks use a temporary keyring and
-separate fresh profiles. They edit Answer text size and exercise Back and
-Save in floating and tiled layouts. They compare the actual tiled layout
+separate fresh profiles. Setup must first fit the panel to the first-run help.
+Cases that compare automatic sizes then send one typed question. A local
+transport fixture returns a fixed answer that fits at 480×144, so the expected
+sizes do not depend on the help text. The cases edit Answer text size and
+exercise Back and Save in floating and tiled layouts. They compare the actual tiled layout
 before opening Settings and after returning. This includes a panel the user
 tiled under a float rule, with and without a size change when tiling. They
 also open Settings with a second `--action=settings` launch while a tiled or

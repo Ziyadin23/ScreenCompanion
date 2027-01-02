@@ -25,18 +25,7 @@ For a partial handoff, name unfinished work and keep its tasks open. A source me
 
 ## Source layout
 
-See [ARCHITECTURE.md](../ARCHITECTURE.md) for the system flow diagram and step-by-step contributor recipes.
-
-| Path | Responsibility | Nearby checks |
-| --- | --- | --- |
-| [desktop/src/main](../desktop/src/main) | Startup, controller, windows, capture orchestration, updates and diagnostics | [main tests](../desktop/tests/main) |
-| [desktop/src/preload](../desktop/src/preload) and [contracts](../desktop/src/contracts) | Typed renderer bridge, commands, state and shared defaults | Main and renderer tests |
-| [desktop/src/renderer](../desktop/src/renderer) | React answer/input, setup, Settings and updates | [renderer](../desktop/tests/renderer), [Windows UI](../desktop/tests/ui) |
-| [desktop/src/pipeline](../desktop/src/pipeline) | Extraction, crops, prompts, canonical answers and trusted retries | [pipeline tests](../desktop/tests/pipeline) |
-| [desktop/src/providers](../desktop/src/providers) | Stateless service adapters and response parsing | [provider tests](../desktop/tests/providers) |
-| [desktop/src/platform](../desktop/src/platform), [native](../desktop/native) | Linux/Windows capture, hotkeys, activation and transport | [platform](../desktop/tests/platform), [Windows](../desktop/tests/windows) |
-| [desktop/src/storage](../desktop/src/storage) | Encrypted settings, migration and panel-size persistence | [storage tests](../desktop/tests/storage), Windows vault oracle |
-| [desktop/tests/lab](../desktop/tests/lab) | Synthetic visual fixtures and bounded live qualification | [lab reference](../desktop/tests/lab/README.md) |
+The [architecture overview](../ARCHITECTURE.md#codebase-layers) lists each source folder, its responsibility and its tests. It also has the system flow diagram and step-by-step contributor recipes.
 
 ### Request and IPC flow
 
@@ -53,6 +42,7 @@ npm run setup        # npm --prefix desktop ci
 npm run preview      # npm --prefix desktop run preview:astryx (browser UI, no API key)
 npm run preview:ui   # npm --prefix desktop run preview:ui (synthetic panel, no API key)
 npm run verify       # npm --prefix desktop run verify
+npm run test:preview # npm --prefix desktop run test:preview (browser preview suites)
 ```
 
 `npm run verify` runs type checking, lint, portable tests and production bundles. You can also run `npm run lint:fix` to apply auto-fixes, `npm run check:version` (`npm --prefix desktop run version:check`) for version consistency, `npm run check:notices` (`npm --prefix desktop run notices:check`) for third-party license notices, and `npm run check:docs` for Markdown links and workflow routing.
@@ -67,16 +57,18 @@ The frozen C# vault-interoperability fixture (`desktop/tests/windows/interop/leg
 
 [Desktop checks](../.github/workflows/desktop.yml) triggers on `pull_request` and on `push` to `main` and version tags (`v*`, `fedora-v*`). Limiting push triggers to `main` and version tags prevents duplicate PR and feature-branch push runs. A new pull request revision cancels the previous run for that PR through workflow concurrency.
 
-`Desktop checks` keeps the `portable` and `windows-build` check names and adds a `linux-rpm` packaging job. Known Markdown documentation, plans, specs and agent Markdown use the lightweight documentation route. Application, executable tooling, CI and unknown paths require full application checks. A missing or unreadable diff baseline requires the full route too. Documentation failure propagates to the existing named application checks through an explicit gate; it cannot become a successful skip.
+`Desktop checks` keeps the `portable` and `windows-build` check names and adds the `linux-rpm` packaging and `preview` browser jobs. Known Markdown documentation, plans, specs and agent Markdown use the lightweight documentation route. Application, executable tooling, CI and unknown paths require full application checks. A missing or unreadable diff baseline requires the full route too. Documentation failure propagates to the existing named application checks through an explicit gate; it cannot become a successful skip.
 
 Path-gated jobs keep CI focused on changed areas:
 
-- `portable` runs desktop verification plus `version:check` and `notices:check`.
+- `portable` runs desktop verification, then `version:check` and `notices:check`. Only `notices:check` compares the repository notices file with the installed packages, so a dependency update with old notices fails at that step.
+- `preview` runs `npm run test:preview` with Chromium and Google Chrome. It is not a required check yet.
 - `linux-rpm` builds and inspects the Fedora x86-64 RPM when application or packaging paths change.
 - Windows `.NET 10` legacy vault interoperability tests run only when storage or interop fixture paths change (planned for retirement at `v1.0.0`).
 - `.node-version` is the single source of truth for the CI Node.js version.
 - [Download stats](../.github/workflows/download-stats.yml) runs daily and on manual dispatch. It counts downloads of app files only (installer and portable EXE, app ZIP and RPM) in published releases, and writes `downloads.json` for the README badge and a daily `history.csv` to the `stats` branch. Updater metadata, checksums, licenses and source archives are not counted. The total counts downloads, not people, and includes maintainer test downloads. The badge shows "resource not found" until the first run creates the `stats` branch; start the workflow once by hand after setup. Pull requests that change [the script](../.github/scripts/download-stats.mjs) run its tests.
-- `.github/dependabot.yml` schedules dependency updates, `.github/CODEOWNERS` assigns review ownership and `.github/ISSUE_TEMPLATE/` plus `.github/PULL_REQUEST_TEMPLATE.md` standardize issue and PR intake.
+- `.github/dependabot.yml` schedules dependency updates. Astryx has its own group, because its updates also need `npm --prefix desktop run theme:build` and a regenerated [agent guide](../desktop/AGENTS.md).
+- `.github/CODEOWNERS` assigns review ownership and `.github/ISSUE_TEMPLATE/` plus `.github/PULL_REQUEST_TEMPLATE.md` standardize issue and PR intake.
 
 Run the lightweight checks from the repository root:
 
@@ -89,7 +81,7 @@ git diff --check
 
 ## Planned work
 
-Larger or multi-session work uses a plan: a folder under [`docs/plans/`](plans) named after the outcome, such as `docs/plans/verify-windows-mixed-dpi/`. No tool is required.
+Larger or multi-session work uses a plan: a folder under [`docs/plans/`](plans) named after the outcome, such as `docs/plans/linux-platform-support/`. No tool is required.
 
 - `tasks.md` is required. It holds numbered checkbox tasks and the dated [checkpoints](#checkpoints-and-fresh-sessions).
 - `proposal.md` (why and what) and `design.md` (how, decisions and alternatives) are optional. Add them when the work needs agreement before implementation.
@@ -108,7 +100,7 @@ The implementing agent owns closure as part of the accepted delivery scope. When
 3. Move the folder to `docs/plans/archive/YYYY-MM-DD-<name>/` with its checkpoint intact. Repair incoming links and relative links inside the moved files, then run the [documentation checks](#continuous-integration) and `git diff --check` against the final tree.
 4. Record the archive path and verification results in the archived `tasks.md`; refresh status/card navigation and report the result's local or published state separately.
 
-To withdraw a plan, add a dated withdrawal note at the top of `tasks.md`, leave unfinished tasks unchecked and archive it the same way.
+To withdraw a plan, or to replace it when its candidate is out of date, add a dated note at the top of `tasks.md`, leave unfinished tasks unchecked and archive it the same way. The note names the issue that owns any remaining work.
 
 Keep a plan active while its acceptance conditions, tasks or review prevent closure. Its checkpoint must name the concrete reason, responsible owner and next action. Keep any work that can only start after closure in a plain follow-up list outside the tracked tasks, so the plan can close without marking unfinished work complete. Closure grants no additional permission to publish, merge, release or perform lab operations.
 
@@ -123,6 +115,7 @@ Keep a plan active while its acceptance conditions, tasks or review prevent clos
 | [Security policy](../SECURITY.md) | Security maintenance scope, private vulnerability reports and coordinated disclosure |
 | [Agent routing](../AGENTS.md), [standards](../CODING_STANDARDS.md) | Entry points; shared and affected-area engineering rules |
 | This guide, [maintainer workflow](MAINTAINER_WORKFLOW.md), [status](STATUS.md) | Contributor navigation/setup; internal Orca/issue/private-lab procedures; dated status overview |
+| [Agent tools](AGENT_TOOLS.md) | Tools for coding agents: which to use and which are not needed |
 | [User guide](USER_GUIDE.md), [pipeline](PIPELINE.md) | User behavior/privacy; request/configuration contracts |
 | [Tests](../tests/README.md), [verification](VERIFICATION.md) | Commands/fixtures; candidate-specific outcomes and unresolved gates |
 | [Publishing](PUBLISHING.md), [releases](releases), [history](history) | Distribution; version notes; dated technical history |

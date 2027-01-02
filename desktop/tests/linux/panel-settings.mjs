@@ -16,6 +16,12 @@ const require = createRequire(import.meta.url);
 const entry = fileURLToPath(new URL('../../out/main/index.js', import.meta.url));
 const legacyConfig = process.env.SC_HYPRLAND_CONFIG === 'legacy';
 
+// The baseline answer fits a 480×144 panel at the default text size and reaches the 360 DIP limit at 28 points.
+const typedAnswers = {
+  'Synthetic baseline question': Array.from({ length: 4 }, (_, index) => `Synthetic baseline line ${index + 1} sets a known panel size.`).join('\n'),
+  'Synthetic sizing question': Array.from({ length: 10 }, (_, index) => `Synthetic answer line ${index + 1}.`).join('\n')
+};
+
 function compositorConfig(floating, mapSize) {
   if (legacyConfig) {
     const rules = ['monitor = ,1280x900@60,0x0,1', `windowrule = float ${floating ? 'on' : 'off'}, match:class .*`,
@@ -81,6 +87,9 @@ test('Hyprland panel geometry and Settings visibility', async t => {
     return child;
   };
   const hypr = (...args) => JSON.parse(execFileSync('hyprctl', ['-j', ...args], { env, encoding: 'utf8' }));
+  // Hyprland starts and reloads with 'ok' even when it rejects the file, for example legacy syntax on a Lua-only build.
+  const assertConfigAccepted = () => assert.equal(execFileSync('hyprctl', ['configerrors'], { env, encoding: 'utf8' }).trim(), '',
+    `Hyprland should accept the ${legacyConfig ? 'legacy' : 'Lua'} test configuration`);
   const dispatch = (operation, legacyName, legacyArgs) => assert.equal(execFileSync('hyprctl',
     ['dispatch', ...(legacyConfig ? [legacyName, legacyArgs] : [operation])], { env, encoding: 'utf8' }).trim(), 'ok');
   const setFloating = (address, floating) => dispatch(
@@ -172,6 +181,30 @@ test('Hyprland panel geometry and Settings visibility', async t => {
     await expect.poll(geometry).not.toBeNull();
     return panel;
   };
+  const ask = async (panel, text) => {
+    await panel.getByRole('button', { name: 'Question', exact: true }).press('Enter');
+    const question = panel.getByTestId('question-input');
+    await expect(question).toBeFocused();
+    await question.fill(text);
+    await question.press('Enter');
+    await expect(panel.getByTestId('answer-text')).toHaveText(typedAnswers[text]);
+  };
+  const setupKnownAnswer = async profile => {
+    const panel = await setupProduction(profile);
+    if (activeClient().floating) {
+      // Setup fits whatever first-run help SC shows: all of its text, or the 360 DIP limit.
+      const help = panel.getByTestId('answer-text');
+      await expect.poll(async () => {
+        const [width, height] = geometry() ?? [];
+        return { automaticWidth: width === 420 || width === 480,
+          fits: height === 360 || await help.evaluate(element => element.scrollHeight <= element.clientHeight + 1) };
+      }, { message: 'Setup should fit the panel to its help text' }).toEqual({ automaticWidth: true, fits: true });
+      assert.equal(await savedSize(profile), null, 'Setup should leave the panel automatically sized');
+    }
+    // The help text can change between versions. Compare sizes against a fixed answer instead.
+    await ask(panel, 'Synthetic baseline question');
+    return panel;
+  };
   const savedSize = async profile => {
     try { return JSON.parse(await readFile(join(configHome(profile), 'SC', 'window-size.json'), 'utf8')); }
     catch (error) {
@@ -215,6 +248,7 @@ test('Hyprland panel geometry and Settings visibility', async t => {
       try { return hypr('monitors').length; }
       catch { return 0; }
     }, { timeout: 15_000 }).toBe(1);
+    assertConfigAccepted();
     execFileSync('dbus-update-activation-environment',
       Object.keys(env).filter(name => name !== 'PATH' && name !== 'DBUS_SESSION_BUS_ADDRESS'), { env });
     const panel = await launch('preview', '--synthetic-ui');
@@ -315,18 +349,18 @@ test('Hyprland panel geometry and Settings visibility', async t => {
     });
     await closeApp();
 
-    const answerText = Array.from({ length: 10 }, (_, index) => `Synthetic answer line ${index + 1}.`).join('\n');
     await mkdir(fixtureBin);
-    // Serve a single synthetic typed answer through the production transport boundary.
+    // Serve synthetic typed answers through the production transport boundary.
     await writeFile(join(fixtureBin, 'curl'), `#!/usr/bin/env node
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { input } = JSON.parse(readFileSync(0, 'utf8'));
 const request = JSON.parse(input[1].content[0].text);
 assert.equal(request.request_source, 'typed_text');
-assert.equal(request.typed_question, 'Synthetic sizing question');
+const answer = ${JSON.stringify(typedAnswers)}[request.typed_question];
+assert.ok(answer, 'Unexpected synthetic question');
 const result = { question_id: request.answer_targets[0].question_id, status: 'answer',
-  answer: ${JSON.stringify(answerText)}, answers: [], answer_text: null, explanation: '', confidence: null };
+  answer, answers: [], answer_text: null, explanation: '', confidence: null };
 const response = { status: 'completed', output_text: JSON.stringify({ results: [result] }) };
 process.stdout.write('HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n\\r\\n' + JSON.stringify(response));
 `, { mode: 0o700 });
@@ -335,7 +369,7 @@ process.stdout.write('HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n\
       await t.test(`${action} keeps a fresh production panel automatic and both manual sizes persist`, async result => {
         const profile = 'automatic-' + action.toLowerCase();
         try {
-          const panel = await setupProduction(profile);
+          const panel = await setupKnownAnswer(profile);
           const answer = panel.getByTestId('answer-text');
           await expect.poll(geometry).toEqual([480, 144]);
           const initialSize = await settledPanelSize(panel);
@@ -348,12 +382,7 @@ process.stdout.write('HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n\
           await expect.poll(geometry).toEqual(initialSize);
           assert.equal(await savedSize(profile), null, `${action} should leave the manual size file absent`);
 
-          await panel.getByRole('button', { name: 'Question', exact: true }).press('Enter');
-          const question = panel.getByTestId('question-input');
-          await expect(question).toBeFocused();
-          await question.fill('Synthetic sizing question');
-          await question.press('Enter');
-          await expect(answer).toHaveText(answerText);
+          await ask(panel, 'Synthetic sizing question');
           await expect.poll(async () => ({
             persistedSize: await savedSize(profile),
             grew: (geometry()?.[1] ?? 0) > initialSize[1],
@@ -381,7 +410,7 @@ process.stdout.write('HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n\
     await t.test('One native resize back to an earlier automatic fit is persisted', async result => {
       const profile = 'single-native-resize';
       try {
-        const panel = await setupProduction(profile);
+        const panel = await setupKnownAnswer(profile);
         await expect.poll(geometry).toEqual([480, 144]);
         const earlier = await settledPanelSize(panel);
         await editAppearance(panel, 'Save');
@@ -413,7 +442,7 @@ process.stdout.write('HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n\
     await t.test('Tiling and returning to floating preserves a manually saved size file', async result => {
       const profile = 'manual-layout-round-trip';
       try {
-        const panel = await setupProduction(profile);
+        const panel = await setupKnownAnswer(profile);
         const chosen = [530, 240];
         await expect.poll(geometry).toEqual([480, 144]);
         await resize(panel, chosen);
@@ -458,7 +487,7 @@ process.stdout.write('HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n\
       const profile = 'short-manual-escape';
       const chosen = [404, 160];
       try {
-        const panel = await setupProduction(profile);
+        const panel = await setupKnownAnswer(profile);
         await expect.poll(geometry).toEqual([480, 144]);
         await resize(panel, chosen);
         await expect.poll(() => savedSize(profile)).toEqual({ Width: 404, Height: 160 });
@@ -504,7 +533,7 @@ process.stdout.write('HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n\
       await t.test(`Settings preserves user tiling under a float rule after a ${width}×${height} floating size`, async () => {
         const profile = `manually-tiled-settings-${width}`;
         try {
-          const panel = await setupProduction(profile);
+          const panel = await setupKnownAnswer(profile);
           await expect.poll(geometry).toEqual([480, 144]);
           await settledPanelSize(panel);
           sizeWindow(activeClient().address, [width, height]);
@@ -536,7 +565,7 @@ process.stdout.write('HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n\
       await t.test(`Settings from a hidden ${placement} panel restores its placement at the same size`, async () => {
         const profile = 'hidden-settings-' + placement;
         try {
-          const panel = await setupProduction(profile);
+          const panel = await setupKnownAnswer(profile);
           await expect.poll(geometry).toEqual([480, 144]);
           await settledPanelSize(panel);
           const size = [1240, 860];
@@ -583,12 +612,13 @@ process.stdout.write('HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n\
     const setFloatRule = async (enabled, mapSize) => {
       await writeFile(config, compositorConfig(enabled, mapSize));
       assert.equal(execFileSync('hyprctl', ['reload'], { env, encoding: 'utf8' }).trim(), 'ok');
+      assertConfigAccepted();
     };
     for (const [action, chosen] of [['Back', [554, 252]], ['Save', [480, 144]]]) {
       await t.test(`A native resize before the first panel paint after ${action} survives restart`, async () => {
         const profile = 'resize-before-paint-' + action.toLowerCase();
         try {
-          const panel = await setupProduction(profile);
+          const panel = await setupKnownAnswer(profile);
           await expect.poll(geometry).toEqual([480, 144]);
           await resize(panel, [530, 238]);
           await expect.poll(() => savedSize(profile)).toEqual({ Width: 530, Height: 238 });
@@ -642,7 +672,7 @@ exec /usr/bin/hyprctl "$@"
       const profile = 'map-size-rule-setup';
       try {
         await setFloatRule(true, [654, 318]);
-        const panel = await setupProduction(profile);
+        const panel = await setupKnownAnswer(profile);
         await expect.poll(geometry).toEqual([480, 144]);
         await settledPanelSize(panel);
         await closeApp();
@@ -663,7 +693,7 @@ exec /usr/bin/hyprctl "$@"
         const profile = 'map-size-rule-' + action.toLowerCase().replaceAll(' ', '-');
         const chosen = [530, 238];
         try {
-          let panel = await setupProduction(profile);
+          let panel = await setupKnownAnswer(profile);
           await expect.poll(geometry).toEqual([480, 144]);
           await resize(panel, chosen);
           await expect.poll(() => savedSize(profile)).toEqual({ Width: chosen[0], Height: chosen[1] });
@@ -702,7 +732,7 @@ exec /usr/bin/hyprctl "$@"
         try {
           let panel;
           if (action !== 'Setup') {
-            panel = await setupProduction(profile);
+            panel = await setupKnownAnswer(profile);
             await expect.poll(geometry).toEqual([480, 144]);
             await resize(panel, [530, 238]);
             await expect.poll(() => savedSize(profile)).toEqual({ Width: 530, Height: 238 });
@@ -793,7 +823,7 @@ fi
         await t.test(`${action} after an appearance edit keeps ${layout} geometry out of storage`, async result => {
           const profile = `${layout}-${action.toLowerCase()}`;
           try {
-            const panel = await setupProduction(profile);
+            const panel = await setupKnownAnswer(profile);
             if (floating) await expect.poll(geometry).toEqual([480, 144]);
             await settledPanelSize(panel);
             if (!floating && activeClient().floating) setFloating(activeClient().address, false);
@@ -842,7 +872,7 @@ fi
         const resized = join(runtime, profile, 'resize-reply');
         try {
           await setFloatRule(false);
-          const panel = await setupProduction(profile);
+          const panel = await setupKnownAnswer(profile);
           await expect.poll(() => activeClient()?.floating).toBe(false);
           await settledPanelSize(panel);
           setFloating(activeClient().address, true);

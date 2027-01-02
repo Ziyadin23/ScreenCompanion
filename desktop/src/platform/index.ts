@@ -63,7 +63,7 @@ export function createWindowsPlatform(options: { nativePath?: string } = {}): Wi
   };
   function bridge(): NativeBridge {
     if (disposed) throw new Error('The Windows platform has been disposed.');
-    if (process.platform !== 'win32') throw new Error('SC requires Windows 10/11 for native capture, input, networking and user encryption.');
+    if (process.platform !== 'win32') throw new Error('SC requires Windows 11 x64 for native capture, input, networking and user encryption.');
     if (!native) {
       const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
       const path = options.nativePath ?? (resourcesPath ? resolve(resourcesPath, 'native/sc_windows.node') : resolve(import.meta.dirname, '../../native/build/Release/sc_windows.node'));

@@ -130,9 +130,11 @@ normal profile; isolated relaunch separately verified the synthetic saved key.
 Existing real vault bytes were checked independently.
 
 Settings → Updates was visible locally and absent from an inspected Edge
-156.0.4314.42 whole-monitor 1920×1080 VP8 recording on Windows 11. This is one
-surface/recorder path, with no claim for other surfaces or recording tools.
-The tray remains visible and capture exclusion remains best effort.
+156.0.4314.42 whole-monitor 1920×1080 VP8 recording on Windows 11. The recorded
+frames while Settings was visible matched the underlying background when it was
+hidden. This is one surface/recorder path, with no claim for other surfaces or
+recording tools. The tray remains visible and capture exclusion remains best
+effort.
 
 Retained initial automation failures came from expecting `beta.yml` instead of
 this GitHub provider's generated `latest.yml`, an unsupported test-context import,

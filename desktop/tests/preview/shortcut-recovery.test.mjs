@@ -318,6 +318,8 @@ async function openCompactSettings(t, withRecovery = false, fontSize) {
     };
   }, withRecovery);
   await page.goto(origin);
+  // The page slides in for a moment. Focus moved during that time scrolls to a position that then shifts.
+  await page.locator('.settings-fields').evaluate(node => Promise.all(node.getAnimations().map(({ finished }) => finished)));
   return page;
 }
 
@@ -365,7 +367,7 @@ test('keeps load and shortcut recovery readable beside keyboard Retry at 420×30
 
 async function expectUnobscuredFocus(control) {
   await expect(control).toBeFocused();
-  const bounds = await control.evaluate(node => {
+  const { space, ...visible } = await control.evaluate(node => {
     const doc = node.ownerDocument;
     const view = doc.defaultView;
     const ring = node.closest('.astryx-text-input') ?? node;
@@ -383,15 +385,19 @@ async function expectUnobscuredFocus(control) {
     }
     return {
       outline: node.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0,
-      fits: rect.top - outline >= Math.max(0, clip.top) && rect.bottom + outline <= Math.min(view.innerHeight, clip.bottom) &&
-        rect.left - outline >= Math.max(0, clip.left) && rect.right + outline <= Math.min(view.innerWidth, clip.right),
+      space: {
+        above: rect.top - outline - Math.max(0, clip.top), below: Math.min(view.innerHeight, clip.bottom) - rect.bottom - outline,
+        left: rect.left - outline - Math.max(0, clip.left), right: Math.min(view.innerWidth, clip.right) - rect.right - outline
+      },
       readable: lines.length > 0 && lines.every(line => {
         const hit = (x, y) => node.contains(doc.elementFromPoint(x, y));
         return hit(line.left + 0.5, line.top + 0.5) && hit(line.right - 0.5, line.bottom - 0.5);
       })
     };
   });
-  assert.deepEqual(bounds, { outline: true, fits: true, readable: true }, await control.getAttribute('aria-label') ?? await control.textContent());
+  const name = await control.getAttribute('aria-label') ?? await control.textContent();
+  assert.deepEqual({ ...visible, fits: Object.values(space).every(pixels => pixels >= 0) }, { outline: true, readable: true, fits: true },
+    `${name}: space around the focus ring in pixels ${JSON.stringify(space)}`);
 }
 
 for (const fontSize of [16, 24, 32]) {

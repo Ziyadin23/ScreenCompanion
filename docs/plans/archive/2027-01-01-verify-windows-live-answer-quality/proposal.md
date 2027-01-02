@@ -23,4 +23,4 @@ None; `skip_specs: true`. A demonstrated source defect requires a separately jus
 
 ## Impact
 
-Planning artifacts, the W3 status row and later candidate-specific verification documentation. Reuse the existing [lab](../../../desktop/tests/lab/README.md), production pipelines and strict oracles. No application, dependency, package, version, release or model-default change is proposed. Results cover the selected DeepSeek sample; the other five adapters and packaged GUI workflows retain their separate evidence limits.
+Planning artifacts, the W3 status row and later candidate-specific verification documentation. Reuse the existing [lab](../../../../desktop/tests/lab/README.md), production pipelines and strict oracles. No application, dependency, package, version, release or model-default change is proposed. Results cover the selected DeepSeek sample; the other five adapters and packaged GUI workflows retain their separate evidence limits.

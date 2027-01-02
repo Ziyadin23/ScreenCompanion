@@ -1,8 +1,8 @@
 ## Linked issue
 
-<!-- Use `Closes #N` only when this PR satisfies the entire issue; use `Refs #N` for partial delivery. Link any owning plan in `docs/plans/` if applicable. -->
+<!-- Write Closes #N only when this PR satisfies the entire issue. Write Refs #N for partial delivery. Use plain text without backticks: GitHub ignores closing keywords in code formatting. Link any owning plan in `docs/plans/` if applicable. -->
 
-- Issue: `Closes #` / `Refs #`
+- Issue: Closes #
 - Plan (if applicable):
 
 ## Summary and scope

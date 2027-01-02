@@ -32,7 +32,7 @@ describe('native platform boundary (injected addon; no Windows runtime claim)', 
   });
   it('fails clearly on unsupported OS and never loads a simulated production fallback', () => {
     Object.defineProperty(process, 'platform', { configurable: true, value: 'linux' });
-    expect(() => platform.activeMonitor()).toThrow('requires Windows'); expect(mock.load).not.toHaveBeenCalled();
+    expect(() => platform.activeMonitor()).toThrow('SC requires Windows 11 x64 for native capture'); expect(mock.load).not.toHaveBeenCalled();
   });
   it('sanitizes bridge load exceptions', () => {
     mock.load.mockImplementationOnce(() => { throw new Error('synthetic-secret-path'); });

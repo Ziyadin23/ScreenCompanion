@@ -4,6 +4,8 @@ This document owns internal maintainer and coding-agent procedures: Orca workspa
 
 External contributors do not need Orca or a private workspace. Start with [Contributing to SC](../CONTRIBUTING.md) and [Developing SC](DEVELOPMENT.md).
 
+[Agent tools](AGENT_TOOLS.md) lists the tools to use and the tools that are not needed.
+
 ## Orca setup
 
 In Orca, start Codex directly in the issue worktree.
@@ -34,7 +36,7 @@ orca-ide worktree create --repo name:ScreenCompanion --name issue-N-short-name -
 
 The issue reference is attached during workspace creation. Start Codex when requested and follow the [contributor workflow](DEVELOPMENT.md#contributor-workflow). An issue with an existing owner, such as [#14](https://github.com/Ziyadin23/ScreenCompanion/issues/14), resumes its matching plan task.
 
-Link the PR and use `Closes #N` only when it satisfies the entire issue. For a partial delivery, reference the issue and record the remaining acceptance conditions. The Orca card points to the issue or PR.
+Link the PR and write "Closes #N" only when it satisfies the entire issue. Write it as plain text. GitHub ignores closing keywords inside backticks, and the issue then stays open after the merge. For a partial delivery, reference the issue and record the remaining acceptance conditions. The Orca card points to the issue or PR.
 
 ## Worktree ownership
 

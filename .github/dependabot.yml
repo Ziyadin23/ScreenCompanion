@@ -9,6 +9,10 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
+      # Astryx updates also need the agent guide and the built theme regenerated.
+      astryx:
+        patterns:
+          - "@astryxdesign/*"
       production-dependencies:
         dependency-type: "production"
         update-types:
