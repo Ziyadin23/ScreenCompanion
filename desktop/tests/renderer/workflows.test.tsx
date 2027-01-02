@@ -293,7 +293,7 @@ describe('text-only question recovery', () => {
     return { production, driver, user, transport, fail };
   }
 
-  it.each(['Network', 'Timeout', 408, 504] as const)('recovers the question after %s for one edited text-only retry', async code => {
+  it.each(['Network', 'Timeout', 401, 408, 429, 503, 504] as const)('recovers the question after %s for one edited text-only retry', async code => {
     const { production, user, transport, fail } = await sendQuestion();
     await fail(code);
     const diagnostic = screen.getByTestId('answer-text').textContent;
@@ -352,12 +352,12 @@ describe('text-only question recovery', () => {
     expect(production.platform.captureMonitor).not.toHaveBeenCalled();
   });
 
-  it('keeps the existing behavior for a non-timeout HTTP failure', async () => {
+  it('recovers the question after an unreadable answer', async () => {
     const { production, user, transport, fail } = await sendQuestion();
-    await fail(503);
-    expect(screen.getByTestId('answer-text').textContent).toContain('ANSWER-HTTPFAILURE');
+    await fail(200);
+    expect(screen.getByTestId('answer-text').textContent).toContain('VALIDATEANSWER-MALFORMEDRESPONSE');
     await user.click(screen.getByRole('button', { name: 'Question' }));
-    expect(value('Question')).toBe('');
+    expect(value('Question')).toBe(original);
     transport.done();
     expect(production.platform.captureMonitor).not.toHaveBeenCalled();
   });

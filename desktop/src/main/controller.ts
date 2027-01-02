@@ -8,7 +8,6 @@ import { applyModelPipelineUpdates, rememberModelPipeline } from '../contracts/m
 import { commandsText, SHORTCUT_FIELDS, shortcutsByAction, type ShortcutBindings } from '../contracts/shortcut-display';
 import { linuxCaptureTestText, linuxShortcutHelp } from '../contracts/linux-actions';
 import { ShortcutRestoreError } from '../platform/shortcuts';
-import { PipelineFailure } from '../pipeline/trace';
 import { AppError, type Diagnostics } from './diagnostics';
 import { disabledUpdates } from './updates';
 
@@ -526,9 +525,8 @@ export class ApplicationController {
       if (!this.hiddenByUser) this.state.visible = true;
     } catch (error) {
       if (!this.exiting) {
-        const retryQuestion = !includeScreenshot && error instanceof PipelineFailure &&
-          (error.pipelineCode === 'Network' || error.pipelineCode === 'Timeout' ||
-            (error.pipelineCode === 'HttpFailure' && (error.httpStatus === 408 || error.httpStatus === 504)));
+        // Every failure message asks the user to fix something and try again, so keep the typed text.
+        const retryQuestion = !includeScreenshot;
         if (!retryQuestion && !this.hiddenByUser) this.state.visible = true;
         const retryInput = stage === 'Capture' && typedQuestion !== undefined && this.deps.platform.captureSelection === 'portal';
         if (retryInput) this.state.surface = 'input';

@@ -287,9 +287,9 @@ to find the diagnostic code in `diagnostics.log`. If SC could not save the log
 or show any window, start SC from a terminal to see the diagnostic code and
 report ID. On Fedora, run `io.github.ziyadin23.sc`.
 
-If a text-only send gives `ANSWER-NETWORK`, `ANSWER-TIMEOUT`, or an HTTP timeout
-(status 408 or 504), reopen **Question**.
-Edit your text, then press **Enter** or choose **Send** to try again.
+If a text-only send fails, for example because of the connection, a wrong API key or
+a used-up quota, reopen **Question**. SC keeps your text.
+Edit it if needed, then press **Enter** or choose **Send** to try again.
 You can change and save Settings first. The diagnostic code and report ID stay in the panel.
 SC keeps the draft only in memory. A successful send clears it.
 Press **Esc** in Question or exit SC to discard it.
