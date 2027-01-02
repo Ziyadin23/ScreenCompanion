@@ -412,6 +412,44 @@ clamping for each desktop, the Windows dialog switch, stale measurements, the
 Hyprland size constraint, the first Hyprland map and the placement restore after
 Settings. It does not replace the real-compositor checks above.
 
+### Linux startup timing
+
+This script measures a packaged build. It does not pass or fail on a time.
+Install the tools from [Hyprland panel geometry](#hyprland-panel-geometry) and `grim`.
+Keep the repository on a disk, not in `/tmp`. Run from the repository root:
+
+```sh
+npm --prefix desktop run build
+(cd desktop && npx electron-builder --linux dir --x64 --publish never)
+bwrap --unshare-pid --unshare-net --die-with-parent --clearenv \
+  --setenv PATH /usr/bin:/bin --setenv HOME /tmp --ro-bind / / --dev-bind /dev /dev \
+  --proc /proc --tmpfs /tmp -- dbus-run-session -- \
+  node desktop/tests/linux/startup-timing.mjs --samples 10
+```
+
+Add `--cold` to remove SC's own files from the page cache before each launch.
+The script checks that none of their pages stay in memory. This does not need root.
+System libraries, fonts and the keyring service stay in memory, so this is not
+the same as the first launch after a computer start.
+
+Each sample starts SC with a saved synthetic profile, hides the panel, and
+shows it again with a second `--action=visibility` launch. There is no model
+request. The script prints each sample, the system load, and a table with the
+median, minimum, maximum and interquartile range. A failed sample stays in the
+output and gives a failing exit code.
+
+| Event | How the script observes it |
+| --- | --- |
+| Ready | The `READY` entry in `diagnostics.log`. SC writes it after it opens the saved settings. From this point SC accepts a request. Windows writes the same entry. |
+| Mapped window | Hyprland's `openwindow` event. The window can still be empty. |
+| Visible content | The first `grim` capture that contains the light panel text. The result can be about one 60 Hz frame late. |
+
+Chromium can open each GPU when SC starts. On a computer with two GPUs, the test
+session itself can also run on the second one. Hide one GPU to measure the other. For example, add
+`--tmpfs /dev/dri --dev-bind /dev/dri/renderD129 /dev/dri/renderD129` after
+`--dev-bind /dev /dev`. Close other heavy programs, and compare only results
+from the same computer. [Recorded startup times](../docs/VERIFICATION.md#linux-startup-time-2027-01-02)
+
 ## Installed updates
 
 Verify installed delivery, automatic restart, expected version, retained settings and cleanup using the candidate-specific update procedure. Check the real vault hashes independently before and after, and use an isolated profile for synthetic retention checks. Keep private feed overrides and runner paths outside source and release assets. Historical local-feed scenarios do not establish public-feed delivery; see [recorded evidence](../docs/VERIFICATION.md) and [installed update history](../docs/history/test-runs.md#installed-update-history).
