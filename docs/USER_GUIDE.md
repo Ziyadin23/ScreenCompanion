@@ -197,6 +197,10 @@ becomes available when the latest preferences load. If focus is still on the
 retry button, it moves to the page heading and scrolls it into view. Press
 **Escape** to use Back.
 
+If another app uses one of your shortcuts when SC starts on Windows, SC reports the failure and uses the default
+shortcuts for that session. Your saved shortcuts stay in the settings file, also when you save other settings.
+SC tries them again at the next start. If you change a shortcut in Settings, SC saves all six as the page shows them.
+
 Back returns to the answer even if a saved shortcut is occupied. When the saved shortcut becomes available, open Settings and use Back to restore it. If SC cannot restore the saved shortcuts, Answer and Question show the restart message alongside their controls. Open Settings to see the diagnostic code and report ID. If Settings also reports a load or validation error, both messages appear above Save and Back. You can scroll longer messages in a short window. With large text in a short Answer panel, you can read complete lines with the keyboard and with small mouse wheel movements in either direction.
 
 ## Application updates
@@ -283,9 +287,9 @@ to find the diagnostic code in `diagnostics.log`. If SC could not save the log
 or show any window, start SC from a terminal to see the diagnostic code and
 report ID. On Fedora, run `io.github.ziyadin23.sc`.
 
-If a text-only send gives `ANSWER-NETWORK`, `ANSWER-TIMEOUT`, or an HTTP timeout
-(status 408 or 504), reopen **Question**.
-Edit your text, then press **Enter** or choose **Send** to try again.
+If a text-only send fails, for example because of the connection, a wrong API key or
+a used-up quota, reopen **Question**. SC keeps your text.
+Edit it if needed, then press **Enter** or choose **Send** to try again.
 You can change and save Settings first. The diagnostic code and report ID stay in the panel.
 SC keeps the draft only in memory. A successful send clears it.
 Press **Esc** in Question or exit SC to discard it.

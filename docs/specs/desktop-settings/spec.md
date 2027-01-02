@@ -181,6 +181,11 @@ SC SHALL admit one Settings Save at a time through shortcut registration, encryp
 - **THEN** SC keeps the previous settings and shortcuts, reports the failure and leaves the active draft available for retry
 - **AND** if restoring the previous shortcuts fails, the current surface shows restart guidance alongside its existing content
 
+#### Scenario: Save after the saved shortcuts failed at startup
+- **WHEN** SC uses the default shortcuts because it could not register valid saved shortcuts at startup, and the user saves without changing a shortcut
+- **THEN** SC keeps the saved shortcuts in the vault and tries them again at the next start
+- **AND** if the user changes a shortcut, SC saves the displayed set instead
+
 #### Scenario: Encrypted write rejected
 - **WHEN** an encrypted write fails after candidate shortcuts have been registered
 - **THEN** SC restores the previously saved shortcuts in the current recording mode before accepting another Save

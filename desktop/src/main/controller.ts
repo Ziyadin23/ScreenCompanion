@@ -5,10 +5,9 @@ import { defaultModels, defaultSettings } from '../contracts/defaults';
 import { applyModelEdits, screenModelError } from '../contracts/model-selection';
 import { applyPreferenceEdits, customInstructionError } from '../contracts/settings-preferences';
 import { applyModelPipelineUpdates, rememberModelPipeline } from '../contracts/model-pipelines';
-import { commandsText, SHORTCUT_FIELDS, shortcutsByAction } from '../contracts/shortcut-display';
+import { commandsText, SHORTCUT_FIELDS, shortcutsByAction, type ShortcutBindings } from '../contracts/shortcut-display';
 import { linuxCaptureTestText, linuxShortcutHelp } from '../contracts/linux-actions';
 import { ShortcutRestoreError } from '../platform/shortcuts';
-import { PipelineFailure } from '../pipeline/trace';
 import { AppError, type Diagnostics } from './diagnostics';
 import { disabledUpdates } from './updates';
 
@@ -78,6 +77,8 @@ export class ApplicationController {
   private settingsSavingSession: number | null = null;
   private settingsDraftBase: SettingsValues | null = null;
   private registeredShortcutSettings: VaultData | null = null;
+  /** The saved bindings while the defaults replace them, because startup could not register them. */
+  private unregisteredShortcuts: ShortcutBindings | null = null;
   private shortcutChanges = Promise.resolve();
   constructor(private readonly deps: ControllerDependencies) {
     const defaults = defaultSettings('');
@@ -156,6 +157,7 @@ export class ApplicationController {
           : 'SC could not register its keyboard shortcuts. Another app may use the same keys. Close that app, then restart SC. Until then, use the panel controls or the tray menu.');
       }
       if (this.exiting) return;
+      this.unregisteredShortcuts = Object.fromEntries(SHORTCUT_FIELDS.map(({ field }) => [field, settings[field]])) as ShortcutBindings;
       for (const { field } of SHORTCUT_FIELDS) settings[field] = defaults[field];
       this.state.error = this.deps.diagnostics.failure('Shortcuts', error);
     }
@@ -432,7 +434,8 @@ export class ApplicationController {
       throw error;
     }
     if (this.exiting) throw new AppError('NOTREADY', 'SC is closing.');
-    try { await this.deps.store.save(candidate); }
+    const keptShortcuts = this.shortcutsToKeep(draft, candidate, previous);
+    try { await this.deps.store.save(keptShortcuts ? { ...candidate, ...keptShortcuts } : candidate); }
     catch (error) {
       this.deps.diagnostics.failure('Credentials', error);
       if (this.exiting) throw new AppError('SAVEFAILED', 'Settings could not be saved.');
@@ -441,6 +444,7 @@ export class ApplicationController {
       throw new AppError('SAVEFAILED', 'Settings could not be saved. Previous shortcuts remain active.');
     }
     if (this.exiting) return 'saved';
+    this.unregisteredShortcuts = keptShortcuts;
     this.settings = candidate; this.state.appearance = { ...candidate.Appearance };
     this.state.settingsRevision++;
     this.state.shortcuts = shortcutsByAction(candidate);
@@ -450,6 +454,13 @@ export class ApplicationController {
     if (!this.recording && this.registeredShortcutSettings === candidate) this.state.shortcutRecovery = null;
     if (this.closeSettings(session) && this.state.error === priorError && !this.keepQuestionDiagnostic) this.state.error = null;
     return 'saved';
+  }
+  /** A Save that leaves the startup defaults alone must not write them over the bindings the user saved. */
+  private shortcutsToKeep(draft: SettingsDraft, candidate: VaultData, previous: VaultData): ShortcutBindings | null {
+    const saved = this.unregisteredShortcuts;
+    if (!saved || draft.shortcutEdits?.length || SHORTCUT_FIELDS.some(({ field }) => !isDeepStrictEqual(candidate[field], previous[field]))) return null;
+    // Bindings that are invalid in themselves can never register. Let the working defaults replace them.
+    try { this.deps.validateSettings({ ...candidate, ...saved }); return saved; } catch { return null; }
   }
   private reportShortcutRestoreFailure(): SettingsSaveResult {
     this.state.shortcutRecovery = this.deps.diagnostics.failure('Shortcuts',
@@ -516,9 +527,8 @@ export class ApplicationController {
       if (!this.hiddenByUser) this.state.visible = true;
     } catch (error) {
       if (!this.exiting) {
-        const retryQuestion = !includeScreenshot && error instanceof PipelineFailure &&
-          (error.pipelineCode === 'Network' || error.pipelineCode === 'Timeout' ||
-            (error.pipelineCode === 'HttpFailure' && (error.httpStatus === 408 || error.httpStatus === 504)));
+        // Every failure message asks the user to fix something and try again, so keep the typed text.
+        const retryQuestion = !includeScreenshot;
         if (!retryQuestion && !this.hiddenByUser) this.state.visible = true;
         const retryInput = stage === 'Capture' && typedQuestion !== undefined && this.deps.platform.captureSelection === 'portal';
         if (retryInput) this.state.surface = 'input';

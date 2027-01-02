@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ApiProvider, AppCommand, AppState, ResizeEdge } from '../contracts';
 import { linuxCaptureTestText } from '../contracts/linux-actions';
 import { Settings, type SettingsPage } from './Settings';
@@ -151,7 +151,8 @@ function Answer({ state, onCommand, question, setQuestion }: {
     const timer = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
-  useEffect(() => setCopied(false), [state.answer]);
+  // A layout effect runs before the next click. A late passive effect could undo a copy that had just succeeded.
+  useLayoutEffect(() => setCopied(false), [state.answer]);
   const canCopy = (state.surface === 'answer' || state.surface === 'input') && !state.error && state.answer.trim() !== '';
   const answer = state.surface === 'captureTest' ? captureTestText(state) : state.error ?
     `${state.error.message}\n\n${state.error.hint}\nCode: ${state.error.code}\nReport ID: ${state.error.reportId}\n${state.error.logSaved ? state.platform === 'linux' ? 'Log: ~/.config/SC/diagnostics.log (or $XDG_CONFIG_HOME/SC/diagnostics.log)' : 'Log: %LOCALAPPDATA%\\SC\\diagnostics.log' : 'Diagnostic log was not saved.'}${state.platform === 'linux' && state.answer ? `\n\nPrevious answer:\n${state.answer}` : ''}` : state.answer;
