@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { createPackage } from '@electron/asar';
 import { describe, expect, it, onTestFinished, test } from 'vitest';
 import { PROVIDERS } from '../../src/contracts';
-import { defaultModels, PROVIDER_MODELS } from '../../src/contracts/defaults';
+import { defaultModels, defaultSettings, PROVIDER_MODELS } from '../../src/contracts/defaults';
 import providerModelsJson from '../../src/contracts/provider-models.json';
+import { formatShortcut, SHORTCUT_FIELDS } from '../../src/contracts/shortcut-display';
 
 interface PackageZipModule {
   renderPortableReadme(template: string, version: string): string;
@@ -50,6 +51,17 @@ const bumpVersionUrl = new URL('../../scripts/bump-version.mjs', import.meta.url
 const noticesUrl = new URL('../../scripts/generate-third-party-notices.mjs', import.meta.url).href;
 const linuxAsarVerifier = fileURLToPath(new URL('../../scripts/verify-linux-asar.mjs', import.meta.url));
 const portableTemplatePath = fileURLToPath(new URL('../../scripts/README-PORTABLE.txt', import.meta.url));
+
+async function renderPackagedReadme(version: string): Promise<string> {
+  const { renderPortableReadme } = (await import(packageZipUrl)) as PackageZipModule;
+  return renderPortableReadme(await readFile(portableTemplatePath, 'utf8'), version);
+}
+
+/** Maps each heading underlined with dashes to the text below it. */
+function readmeSections(readme: string): Map<string, string> {
+  const sections = readme.matchAll(/^(.+)\n-{3,}\n((?:(?!.+\n-{3,}\n).*\n)*)/gm);
+  return new Map([...sections].map(([, heading, body]) => [heading!, body!.trim()]));
+}
 
 async function createTempRepoFixture(version = '1.0.0'): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'sc-maint-fixture-'));
@@ -142,6 +154,47 @@ describe('portable ZIP README rendering', () => {
       /missing.*\{\{VERSION\}\}/i
     );
     expect(() => renderPortableReadme('SC v{{VERSION}} {{UNKNOWN}}', '1.2.3')).toThrow(/unresolved placeholders/i);
+  });
+
+  it('gives setup, controls, troubleshooting, updates and documentation their own sections', async () => {
+    const sections = readmeSections(await renderPackagedReadme('0.5.0-beta.99'));
+
+    for (const heading of ['Quick start', 'Default shortcuts', 'Troubleshooting', 'Updates', 'Releases and documentation']) {
+      expect(sections.get(heading), heading).toBeTruthy();
+    }
+    expect(sections.get('Troubleshooting')).toContain('%LOCALAPPDATA%\\SC\\diagnostics.log');
+  });
+
+  it('lists the default keys of every action', async () => {
+    const shortcuts = readmeSections(await renderPackagedReadme('0.5.0-beta.99')).get('Default shortcuts') ?? '';
+    const listed = [...shortcuts.matchAll(/^- (\S+) *:/gm)].map(match => match[1]);
+    const defaults = defaultSettings('');
+
+    // Enter and Esc are fixed keys. The other keys are the defaults from Settings.
+    expect(listed).toContain('Enter');
+    const configurable = listed.filter(key => key !== 'Enter' && key !== 'Esc');
+    expect(configurable.sort()).toEqual(SHORTCUT_FIELDS.map(({ field }) => formatShortcut(defaults[field])).sort());
+  });
+
+  it('uses only absolute https links that open from an extracted ZIP', async () => {
+    const version = '0.5.0-beta.99';
+    const rendered = await renderPackagedReadme(version);
+    const urls = rendered.match(/[a-z][a-z\d+.-]*:\/\/\S+/gi) ?? [];
+
+    expect(urls).not.toHaveLength(0);
+    for (const url of urls) expect(new URL(url).protocol, url).toBe('https:');
+    // A local beta has no public tag or release, so a link to its version would not open.
+    expect(urls.filter(url => url.includes(version))).toEqual([]);
+
+    // Without the links, the text has no Markdown link, .md file, repository path or address without https.
+    const text = urls.reduce((rest, url) => rest.replace(url, ''), rendered);
+    expect(text).not.toMatch(/\]\(|\.md\b|\b(?:docs|desktop|assets|tests)\/|\b[\w-]+\.(?:com|org|io)\//i);
+  });
+
+  it('says that the online guide can differ from the packaged version', async () => {
+    const documentation = readmeSections(await renderPackagedReadme('0.5.0-beta.99')).get('Releases and documentation');
+
+    expect(documentation).toMatch(/differ from v0\.5\.0-beta\.99/);
   });
 });
 

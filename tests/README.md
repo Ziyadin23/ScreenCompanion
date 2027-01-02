@@ -108,6 +108,9 @@ checks the size and CRC of the decompressed bytes. Run
 The sibling `verify-windows-zip.test.ps1` script covers damaged local headers,
 descriptors with and without signatures, and an archive produced by `Compress-Archive`.
 
+The portable suite checks the sections, shortcuts and links in the rendered README.
+[Portable README checks](../docs/PUBLISHING.md#portable-readme-checks)
+
 ## Electron workflows and preview
 
 The local Astryx review surface runs the real renderer with an in-memory synthetic
