@@ -129,7 +129,7 @@ The subsections below summarize internal workflows owned by [MAINTAINER_WORKFLOW
 
 ### Orca setup
 
-Configure Orca repository setup (`npm --prefix desktop ci`) and Codex startup in [Orca setup](MAINTAINER_WORKFLOW.md#orca-setup).
+[`orca.yaml`](../orca.yaml) installs the dependencies in each new Orca worktree. See [Orca setup](MAINTAINER_WORKFLOW.md#orca-setup) for its approval and for agent startup.
 
 
 ### GitHub Issues and Orca Tasks

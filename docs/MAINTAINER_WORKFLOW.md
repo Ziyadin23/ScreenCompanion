@@ -10,9 +10,9 @@ External contributors do not need Orca or a private workspace. Start with [Contr
 
 In Orca, start Codex directly in the issue worktree.
 
-Configure the SC repository setup script as `npm --prefix desktop ci` and select agent startup after successful setup. Inspect the saved repository settings and the setup terminal before starting implementation. A running agent does not establish successful dependency installation. A nonzero setup exit blocks implementation: record the failure in the task owner/card and repair setup before continuing. An explicit setup skip is appropriate only when the task does not need dependencies or the same checkout has a recorded successful installation.
+The root [`orca.yaml`](../orca.yaml) runs `npm --prefix desktop ci` in each new worktree and starts the agent after successful setup. Orca skips this command until you approve it in Orca, and again after the command changes. On the command line, `--setup run` runs it without the approval. Keep the setup script in the Orca repository settings empty, because a local script replaces the one in `orca.yaml`. Keep other repository and account settings unchanged.
 
-The setup script is a local Orca setting; a fresh Orca registration must configure it using these instructions. Use a documented CLI setter when available, otherwise the repository settings UI. Keep other repository and account settings unchanged.
+Inspect the setup terminal before starting implementation. A running agent does not establish successful dependency installation. A nonzero setup exit blocks implementation: record the failure in the task owner/card and repair setup before continuing. An explicit setup skip is appropriate only when the task does not need dependencies or the same checkout has a recorded successful installation.
 
 ## GitHub Issues and Orca Tasks
 
