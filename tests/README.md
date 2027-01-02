@@ -297,6 +297,42 @@ open. Historical recorder results retain their candidate/surface limits in
 [verification](../docs/VERIFICATION.md). For actual exclusion claims, follow the
 [named-recorder procedure](../docs/VERIFICATION.md#capture-exclusion-checks).
 
+### README pictures
+
+The README pictures in [`assets/screenshots/`](../assets/screenshots/) come from
+the [Astryx preview](#electron-workflows-and-preview). Start it with
+`npm run preview` and add the preview state to `http://127.0.0.1:43155`.
+Use only the built-in sample text when you replace them.
+
+| Picture | Preview state | Window size |
+| --- | --- | --- |
+| `answer-panel.png` | `?surface=input` with the offline example answer | 420 × 180 |
+| `offline-example.png` | `?surface=setup`, then **Try an example** | 560 × 480 |
+| `settings-panel.png` | `/`, then **Panel** | 760 × 680 |
+
+Take each picture of the `.preview-frame` element with Playwright Chromium.
+Set `deviceScaleFactor: 2` and `omitBackground: true`. Use page styles to give
+the element the window size, a 1 px `#36383f` border and a 12 px corner radius.
+Put the element at the top left of the page. Make the page background
+transparent and the element background `#1c1d20`.
+Then reduce the PNG to 256 colors.
+
+The preview has its own answer text. To show the offline example answer in the
+panel, run this before you open the page:
+
+```js
+await page.addInitScript(() => {
+  let api;
+  Object.defineProperty(window, 'sc', {
+    get: () => api,
+    set: (bridge) => {
+      api = { ...bridge, getState: async () => ({ ...await bridge.getState(),
+        answer: 'x = 4\nSubtract 6 from both sides, then divide by 2.' }) };
+    }
+  });
+});
+```
+
 ### Hyprland panel geometry
 
 On Fedora 44, install Hyprland, KWin, Bubblewrap, GNOME Keyring and the D-Bus session tools.
