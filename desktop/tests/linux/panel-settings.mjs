@@ -87,6 +87,9 @@ test('Hyprland panel geometry and Settings visibility', async t => {
     return child;
   };
   const hypr = (...args) => JSON.parse(execFileSync('hyprctl', ['-j', ...args], { env, encoding: 'utf8' }));
+  // Hyprland starts and reloads with 'ok' even when it rejects the file, for example legacy syntax on a Lua-only build.
+  const assertConfigAccepted = () => assert.equal(execFileSync('hyprctl', ['configerrors'], { env, encoding: 'utf8' }).trim(), '',
+    `Hyprland should accept the ${legacyConfig ? 'legacy' : 'Lua'} test configuration`);
   const dispatch = (operation, legacyName, legacyArgs) => assert.equal(execFileSync('hyprctl',
     ['dispatch', ...(legacyConfig ? [legacyName, legacyArgs] : [operation])], { env, encoding: 'utf8' }).trim(), 'ok');
   const setFloating = (address, floating) => dispatch(
@@ -245,9 +248,7 @@ test('Hyprland panel geometry and Settings visibility', async t => {
       try { return hypr('monitors').length; }
       catch { return 0; }
     }, { timeout: 15_000 }).toBe(1);
-    // Hyprland falls back to its defaults when it cannot parse the file, for example legacy syntax on a Lua-only build.
-    assert.equal(execFileSync('hyprctl', ['configerrors'], { env, encoding: 'utf8' }).trim(), '',
-      `Hyprland should accept the ${legacyConfig ? 'legacy' : 'Lua'} test configuration`);
+    assertConfigAccepted();
     execFileSync('dbus-update-activation-environment',
       Object.keys(env).filter(name => name !== 'PATH' && name !== 'DBUS_SESSION_BUS_ADDRESS'), { env });
     const panel = await launch('preview', '--synthetic-ui');
@@ -611,6 +612,7 @@ process.stdout.write('HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n\
     const setFloatRule = async (enabled, mapSize) => {
       await writeFile(config, compositorConfig(enabled, mapSize));
       assert.equal(execFileSync('hyprctl', ['reload'], { env, encoding: 'utf8' }).trim(), 'ok');
+      assertConfigAccepted();
     };
     for (const [action, chosen] of [['Back', [554, 252]], ['Save', [480, 144]]]) {
       await t.test(`A native resize before the first panel paint after ${action} survives restart`, async () => {
