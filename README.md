@@ -147,7 +147,7 @@ Change them in **Settings → Answer & shortcuts → Keyboard shortcuts**. Linux
 - **Recordings on Linux.** SC windows can appear in recordings and screen shares.
 - **Recordings and screen shares on Windows.** SC asks Windows to leave its windows out of recordings and screen shares. This is not guaranteed. In one Microsoft Edge recording with beta.16, the tested SC windows did not appear. Other recorders were not tested with beta.16. Check your saved video or the stream that others receive. The tray icon stays visible.
 - **Answers.** An AI model can be wrong. Live answer accuracy still needs testing.
-- **Not tested yet.** On Windows, with the current betas: other recorders, screen shares, a new user account, a clean computer and two monitors with different scales. On Linux: two physical monitors. Windows 10 is not supported.
+- **Not tested yet.** On Windows, with beta.16: other recorders, screen shares, a new user account, a clean computer and two monitors with different scales. On Linux: two physical monitors. Windows 10 is not supported.
 
 Read the full [privacy details](docs/USER_GUIDE.md#privacy), the [test results and platform support](docs/VERIFICATION.md#platform-support) and [what to do when a request fails](docs/USER_GUIDE.md#diagnose-a-failure).
 

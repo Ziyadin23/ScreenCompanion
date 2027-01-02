@@ -16,7 +16,7 @@ This page is a short overview. [GitHub issues](https://github.com/Ziyadin23/Scre
 
 SC supports Windows 11 x64 and Fedora 44 x86-64 with KDE Plasma or Hyprland on Wayland. [Platform support](VERIFICATION.md#platform-support)
 
-Eight application changes merged after the beta.25 RPM was built. The next build needs a new version. [Issue #245](https://github.com/Ziyadin23/ScreenCompanion/issues/245) owns it.
+Application changes merged after the beta.25 RPM was built, so the next build needs a new version. [Issue #245](https://github.com/Ziyadin23/ScreenCompanion/issues/245) owns it.
 
 ## Active plans
 
