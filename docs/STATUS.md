@@ -1,6 +1,6 @@
 # SC project status
 
-Snapshot updated **2027-01-01 UTC**. Application source is **0.5.0-beta.25**.
+Snapshot updated **2027-01-02 UTC**. Application source is **0.5.0-beta.25**.
 
 This page is a short overview. [GitHub issues](https://github.com/Ziyadin23/ScreenCompanion/issues) own the open work, and [verification](VERIFICATION.md) owns the test results. The [status page of 2026-12-03](history/status-2026-12-03.md) keeps the earlier workstreams and their evidence.
 
@@ -16,7 +16,7 @@ This page is a short overview. [GitHub issues](https://github.com/Ziyadin23/Scre
 
 SC supports Windows 11 x64 and Fedora 44 x86-64 with KDE Plasma or Hyprland on Wayland. [Platform support](VERIFICATION.md#platform-support)
 
-Six application changes merged after the beta.25 RPM was built. The next build needs a new version. [Issue #245](https://github.com/Ziyadin23/ScreenCompanion/issues/245) owns it.
+Eight application changes merged after the beta.25 RPM was built. The next build needs a new version. [Issue #245](https://github.com/Ziyadin23/ScreenCompanion/issues/245) owns it.
 
 ## Active plans
 
@@ -35,17 +35,17 @@ Six application changes merged after the beta.25 RPM was built. The next build n
 | Windows | [#7](https://github.com/Ziyadin23/ScreenCompanion/issues/7) recorder exclusion · [#8](https://github.com/Ziyadin23/ScreenCompanion/issues/8) live answer quality (paid calls are paused) · [#12](https://github.com/Ziyadin23/ScreenCompanion/issues/12) two monitors with different scales · [#39](https://github.com/Ziyadin23/ScreenCompanion/issues/39) clean Windows 11 machine |
 | Linux | [#14](https://github.com/Ziyadin23/ScreenCompanion/issues/14) capture with two physical monitors · [#232](https://github.com/Ziyadin23/ScreenCompanion/issues/232) out-of-date Hyprland test baseline |
 | Pipeline and icon | [#57](https://github.com/Ziyadin23/ScreenCompanion/issues/57) pipeline checks · [#52](https://github.com/Ziyadin23/ScreenCompanion/issues/52) icon checks |
-| Product and docs | [#174](https://github.com/Ziyadin23/ScreenCompanion/issues/174) portable ZIP readme · [#178](https://github.com/Ziyadin23/ScreenCompanion/issues/178) cold-start time |
+| Product and docs | [#178](https://github.com/Ziyadin23/ScreenCompanion/issues/178) cold-start time |
 
 Issues #7, #8, #12, #39, #52 and #57 started with beta.6 to beta.13. Their old plans are [archived](plans/archive) as superseded. Test the current candidate when you continue one of them.
 
 ## Recent completions
 
+- **2027-01-02** — The README has pictures and a shorter structure ([#223](https://github.com/Ziyadin23/ScreenCompanion/issues/223)). The portable ZIP readme works without the repository ([PR #249](https://github.com/Ziyadin23/ScreenCompanion/pull/249)). Settings keeps the whole focus outline ([PR #250](https://github.com/Ziyadin23/ScreenCompanion/pull/250)). Hosted checks run the browser preview tests ([PR #247](https://github.com/Ziyadin23/ScreenCompanion/pull/247)). This page is shorter, and the superseded plans are archived ([PR #246](https://github.com/Ziyadin23/ScreenCompanion/pull/246)).
 - **2026-12-22** — Setup, Settings and the answer panel use more Astryx components and motion ([PR #239](https://github.com/Ziyadin23/ScreenCompanion/pull/239)). Setup recovery, Settings Save errors and the Linux capture check are stricter ([PR #241](https://github.com/Ziyadin23/ScreenCompanion/pull/241)).
 - **2026-12-10** — Setup stays usable after a shortcut failure ([PR #237](https://github.com/Ziyadin23/ScreenCompanion/pull/237)). Save keeps the global shortcuts registered ([PR #236](https://github.com/Ziyadin23/ScreenCompanion/pull/236)). Windows failures keep their specific messages ([PR #238](https://github.com/Ziyadin23/ScreenCompanion/pull/238)). Linux capture reads the current main frame ([PR #240](https://github.com/Ziyadin23/ScreenCompanion/pull/240)).
 - **2026-12-07** — The panel size and position rules moved into one module ([PR #231](https://github.com/Ziyadin23/ScreenCompanion/pull/231)). The README shows the download count ([PR #234](https://github.com/Ziyadin23/ScreenCompanion/pull/234)).
 - **2026-12-03** — Plain Markdown plans replaced OpenSpec ([PR #220](https://github.com/Ziyadin23/ScreenCompanion/pull/220)), and the unused LangGraph workflow was removed ([PR #218](https://github.com/Ziyadin23/ScreenCompanion/pull/218)).
-- **2026-11-29** — The first public Fedora beta was published, and beta.24 was delivered locally ([PR #188](https://github.com/Ziyadin23/ScreenCompanion/pull/188), [PR #193](https://github.com/Ziyadin23/ScreenCompanion/pull/193)).
 
 ## Status meanings
 
