@@ -33,7 +33,7 @@ function freePort() {
   });
 }
 
-// shortcut-recovery loads out/renderer. The other suites load out/preview from one server.
+// shortcut-recovery and settings-entry-focus load out/renderer. The other suites load out/preview from one server.
 // A development server is not used: its first page load can restart while dependencies are optimized.
 const builds = await Promise.all([
   run('production build', [bin('electron-vite/bin/electron-vite.js'), 'build']),
@@ -50,7 +50,7 @@ try {
   const results = await Promise.all([
     run('panels, setup and updates', [playwright, 'test', '--config', 'playwright.preview.config.ts'], env),
     run('setup font scaling', [playwright, 'test', '--config', 'tests/preview/playwright.config.ts'], env),
-    run('setup menu and service', ['--test', ...[...nodeTests, 'setup-service.mjs'].map(name => `tests/preview/${name}`)], env),
+    run('setup menu, service and focus', ['--test', ...[...nodeTests, 'setup-service.mjs'].map(name => `tests/preview/${name}`)], env),
     run('shortcut recovery', ['--test', 'tests/preview/shortcut-recovery.test.mjs'])
   ]);
   console.log(`\n${results.map(({ name, passed }) => `${passed ? 'passed' : 'FAILED'}  ${name}`).join('\n')}`);
