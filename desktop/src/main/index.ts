@@ -69,7 +69,7 @@ let activationPending = false;
 let captureLinux: (() => Promise<import('../contracts').CapturedFrame>) | undefined;
 
 function trayImage(working: boolean): Electron.NativeImage {
-  trayIcons ??= createTrayImages(nativeImage.createFromPath(appIconPath));
+  trayIcons ??= createTrayImages();
   return working ? trayIcons.working : trayIcons.idle;
 }
 function activeWindow(): BrowserWindow | null {

@@ -106,7 +106,8 @@ input, textarea { caret-color: var(--ui-accent); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(var(--spacing-2)); } }
 .dialog-header { gap: var(--spacing-3); align-items: center; justify-content: space-between; min-height: calc(var(--spacing-8) * 2); padding: var(--spacing-4) var(--spacing-6); flex-shrink: 0; }
 .dialog-title { align-items: center; gap: var(--spacing-3); }
-.app-mark { display: block; width: var(--size-element-sm); height: var(--size-element-sm); flex-shrink: 0; }
+/* About 4px on the left of the artwork is empty. The margin puts the mark itself on the content edge. */
+.app-mark { display: block; width: var(--size-element-sm); height: var(--size-element-sm); margin-inline-start: calc(var(--spacing-1) * -1); flex-shrink: 0; }
 .dialog-header h1 { margin: 0; font-weight: 600; }
 .dialog-header > :last-child:not(:first-child) { color: var(--dialog-muted); font-size: var(--text-supporting-size); font-variant-numeric: tabular-nums; }
 .settings-layout { display: grid; grid-template-columns: calc(var(--spacing-10) * 4 + var(--spacing-4)) minmax(0, 1fr); flex: 1; min-height: 0; border-top: var(--border-width) solid var(--dialog-border); }

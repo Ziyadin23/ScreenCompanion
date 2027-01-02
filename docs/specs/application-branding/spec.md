@@ -15,11 +15,11 @@ SC SHALL use the approved icon for Windows application, portable and installer e
 - **AND** existing application identity, install paths and taskbar visibility behavior remain unchanged
 
 ### Requirement: Application identity and working state
-SC SHALL display the approved artwork in setup, Settings, the application window and tray. The tray SHALL retain a visible working-state distinction and its existing actions. Decorative marks SHALL not duplicate adjacent accessible names.
+SC SHALL display the approved artwork in setup, Settings, the application window and tray. The tray SHALL retain a visible working-state distinction, without changing the mark, and its existing actions. Decorative marks SHALL not duplicate adjacent accessible names.
 
 #### Scenario: Setup and settings headers
 - **WHEN** setup or Settings is displayed
-- **THEN** the approved icon appears beside the existing title without changing layout or controls
+- **THEN** the approved mark appears beside the existing title without changing layout or controls
 
 #### Scenario: Active request
 - **WHEN** SC begins or completes a request
