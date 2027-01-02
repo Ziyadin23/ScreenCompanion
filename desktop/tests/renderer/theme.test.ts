@@ -14,9 +14,9 @@ function luminance(hex: string | undefined): number {
 it.each([
   ['dialog canvas', '--color-background-body'],
   ['control fill', '--color-background-surface']
-])('keeps the emphasized control border at 3:1 against the %s', (_label, backgroundToken) => {
+])('keeps the control border at 3:1 against the %s', (_label, backgroundToken) => {
   const { tokens } = themes[defaultThemeSlug];
-  const border = luminance(tokens['--color-border-emphasized']);
+  const border = luminance(tokens['--color-border-control']);
   const background = luminance(tokens[backgroundToken]);
   const ratio = (Math.max(border, background) + 0.05) / (Math.min(border, background) + 0.05);
   expect(ratio).toBeGreaterThanOrEqual(3);

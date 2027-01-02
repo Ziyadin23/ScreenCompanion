@@ -216,7 +216,7 @@ export const scCompactTheme = {
     "--color-warning-muted": "light-dark(#fae19e, #e2b6233D)",
     "--color-border": "#36383f",
     "--color-border-emphasized": "#6f727d",
-    "--color-border-control": "light-dark(#d4d4d4, #525252)",
+    "--color-border-control": "#6f727d",
     "--color-skeleton": "light-dark(#d4d4d4, #525252)",
     "--color-track": "light-dark(#c6c6c6, #5e5e5e)",
     "--color-shadow": "light-dark(#0000001A, #0000004D)",
