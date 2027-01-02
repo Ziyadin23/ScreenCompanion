@@ -8,7 +8,7 @@ const git = (args, options) => execFileSync('git', args, { ...options, encoding:
 
 function isDocOnlyFile(file) {
   if (!file || /[\r\n]/.test(file)) return false;
-  if (file.startsWith('desktop/tests/fixtures/') || file.startsWith('tools/')) return false;
+  if (file.startsWith('desktop/tests/fixtures/')) return false;
   if (!file.startsWith('.') && file.endsWith('.md')) return true;
   return (
     file === 'docs/plans/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json' ||
@@ -16,8 +16,7 @@ function isDocOnlyFile(file) {
     /^\.github\/ISSUE_TEMPLATE\/[^/]+\.yml$/.test(file) ||
     file === '.github/PULL_REQUEST_TEMPLATE.md' ||
     /^\.impeccable\/surfaces\/.*\.md$/.test(file) ||
-    /^\.(agents|claude)\/skills\/.+\.md$/.test(file) ||
-    /^\.opencode\/.+\.md$/.test(file)
+    /^\.claude\/agents\/[^/]+\.md$/.test(file)
   );
 }
 
@@ -139,21 +138,19 @@ function selftest() {
     'docs/plans/archive/dated-work/proposal.md', 'docs/specs/work/spec.md']), true);
   assert.equal(documentationOnly(['CONTRIBUTING.md', 'SECURITY.md', 'ARCHITECTURE.md', 'CODE_OF_CONDUCT.md',
     'CONTRIBUTORS.md', 'DESIGN.md', 'PRODUCT.md',
-    'desktop/AGENTS.md', 'desktop/GEMINI.md', 'desktop/native/VERIFICATION.md', 'assets/brand/sboku/README.md',
+    'desktop/AGENTS.md', 'desktop/native/VERIFICATION.md', 'assets/brand/sboku/README.md',
     '.impeccable/surfaces/desktop-src-renderer-app-tsx.md']), true);
   assert.equal(documentationOnly(['docs/plans/archive/2026-12-03-add-local-langgraph-workflow/protection-proposal.json']), true);
   assert.equal(documentationOnly(['.github/CODEOWNERS', '.github/ISSUE_TEMPLATE/bug_report.yml',
     '.github/ISSUE_TEMPLATE/config.yml', '.github/PULL_REQUEST_TEMPLATE.md',
-    '.agents/skills/sample/SKILL.md',
-    '.claude/skills/sample/SKILL.md', '.opencode/guide.md', '.opencode/nested/rules.md']), true);
+    '.claude/agents/sc-reviewer.md']), true);
   for (const file of ['package.json', 'desktop/src/main/index.ts', 'desktop/package.json', 'desktop/package-lock.json',
     '.editorconfig', '.vscode/settings.json', '.devcontainer/devcontainer.json',
     '.gitattributes', '.github/workflows/desktop.yml', '.github/workflows/release.yml', '.github/dependabot.yml',
     '.node-version', '.github/scripts/workflow-checks.mjs',
-    '.agents/skills/sample/run.sh', '.claude/skills/sample/script.py',
-    'tools/example/run.mjs', 'tools/example/README.md',
+    'orca.yaml', '.claude/settings.json', '.claude/agents/sample.sh',
     'docs/retro/reproduce.cjs', 'desktop/tests/fixtures/input.json', 'desktop/tests/fixtures/input.md',
-    'desktop/scripts/README-PORTABLE.txt', '.impeccable/design.json', '.opencode/config.json',
+    'desktop/scripts/README-PORTABLE.txt', '.impeccable/surfaces/sample.json',
     'docs/plans/work/report.mjs', 'docs/plans/work/example.json', 'docs/specs/work/config.yaml',
     'unknown', 'CONTRIBUTING.md.ts', 'README.md\nsource.ts', 'foo\nREADME.md', '.private/notes.md']) {
     assert.equal(documentationOnly(['docs/a.md', file]), false, file);
@@ -167,13 +164,12 @@ function selftest() {
     '.github/scripts/workflow-checks.mjs', '.github/workflows/desktop.yml', '.node-version']) {
     assert.equal(isWindowsInteropFile(file), true, file);
   }
-  for (const file of ['desktop/src/main/index.ts', 'desktop/vitest.config.ts', 'README.md',
-    'tools/example/run.mjs']) {
+  for (const file of ['desktop/src/main/index.ts', 'desktop/vitest.config.ts', 'README.md']) {
     assert.equal(isWindowsInteropFile(file), false, file);
   }
 
   assert.equal(checkMarkdown('.impeccable/surfaces/desktop-src-renderer-app-tsx.md'), true);
-  assert.equal(checkMarkdown('.agents/skills/sample/SKILL.md'), true);
+  assert.equal(checkMarkdown('.claude/agents/sc-reviewer.md'), true);
   assert.equal(checkMarkdown('.github/PULL_REQUEST_TEMPLATE.md'), true);
   assert.equal(checkMarkdown('.private/notes.md'), false);
   assert.equal(checkMarkdown('desktop/tests/fixtures/input.md'), false);
@@ -260,13 +256,6 @@ function selftest() {
     commit();
     assert.deepEqual(routeChanges('HEAD^', 'HEAD', { gitOptions: fixture }), {
       application: true, windowsInterop: true,
-    });
-
-    mkdirSync(join(root, 'tools', 'example'), { recursive: true });
-    writeFileSync(join(root, 'tools', 'example', 'README.md'), '# Tool\n');
-    commit();
-    assert.deepEqual(routeChanges('HEAD^', 'HEAD', { gitOptions: fixture }), {
-      application: true, windowsInterop: false,
     });
 
     mkdirSync(join(root, '.github', 'scripts'), { recursive: true });

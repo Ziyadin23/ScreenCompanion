@@ -1,0 +1,4 @@
+# Setup for new Orca worktrees. See docs/MAINTAINER_WORKFLOW.md#orca-setup.
+scripts:
+  setup: npm --prefix desktop ci
+setupAgentStartupPolicy: wait-for-setup
