@@ -215,6 +215,13 @@ input or Retry button can receive keyboard focus and respond to a pointer.
 At browser font sizes of 16 and 24 pixels, it checks the full Retry and
 heading labels, keyboard access to longer messages, and the Save and Back controls.
 
+After the same build, run `node --test desktop/tests/preview/settings-entry-focus.test.mjs`
+to check keyboard focus during the Settings entry animation. The test holds the
+animation at a fixed time, so its result does not depend on machine speed. It
+checks that the whole focus ring stays visible when the animation ends, that the
+animation does not replay when focus leaves the fields after it ends, and that
+reduced motion removes it.
+
 The compact theme extends the installed Neutral package. After editing its
 source, run `npm --prefix desktop run theme:build` and retain the generated theme
 artifacts together. The browser preview is excluded from Electron production

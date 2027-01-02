@@ -188,6 +188,8 @@ progress::-webkit-progress-value { background: var(--color-icon-accent); }
 .advanced-settings + .inline-actions { margin-top: var(--spacing-4); }
 .panel-preview .appearance-preview { min-height: calc(var(--spacing-10) * 2); }
 .settings-fields { animation: page-in 160ms ease-out; }
+/* Focus scrolls to a control's current position, so end the slide first. With `animation: none` it would replay when focus leaves. */
+.settings-fields:focus-within { animation-duration: 0s; }
 @keyframes page-in { from { opacity: 0; transform: translateY(var(--spacing-1)); } }
 .choice-list { animation: list-in 120ms ease-out; transform-origin: top; }
 .choice-above .choice-list { transform-origin: bottom; }
