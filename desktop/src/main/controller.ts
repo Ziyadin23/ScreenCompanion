@@ -152,8 +152,8 @@ export class ApplicationController {
       try { await this.deps.platform.applyShortcuts(defaults, false, this.onAction); }
       catch {
         throw new AppError('SHORTCUTFAILED', phase === 'startup'
-          ? 'SC could not register its keyboard shortcuts. Restart SC to try again.'
-          : 'SC could not register its keyboard shortcuts. Use the panel controls or the tray menu, then restart SC to try again.');
+          ? 'SC could not register its keyboard shortcuts. Another app may use the same keys. Close that app, then start SC again.'
+          : 'SC could not register its keyboard shortcuts. Another app may use the same keys. Close that app, then restart SC. Until then, use the panel controls or the tray menu.');
       }
       if (this.exiting) return;
       for (const { field } of SHORTCUT_FIELDS) settings[field] = defaults[field];
