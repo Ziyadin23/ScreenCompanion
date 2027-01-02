@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { PROVIDERS, type DesktopAction, type VaultData } from '../../src/contracts';
 import { defaultModels, defaultSettings } from '../../src/contracts/defaults';
 import { modelPipeline, rememberModelPipeline } from '../../src/contracts/model-pipelines';
-import { ShortcutRestoreError } from '../../src/platform/shortcuts';
+import { SHORTCUT_FIELDS, shortcutsByAction, type ShortcutBindings } from '../../src/contracts/shortcut-display';
+import { ShortcutError, ShortcutRestoreError } from '../../src/platform/shortcuts';
 import { canResizePanel } from '../../src/main/controller';
 import { settingsDraftSchema } from '../../src/main/validation';
-import { SettingsError } from '../../src/storage';
+import { SettingsError, validateSettings } from '../../src/storage';
 import { controllerFixture as fixture, deferred } from './controller-fixture';
 
 describe('production lifecycle with injected native boundaries', () => {
@@ -569,6 +570,54 @@ describe('production lifecycle with injected native boundaries', () => {
     expect(f.controller.getState()).toMatchObject({ surface: 'settings', settingsDirty: true, shortcuts: previous });
     await f.controller.saveSettings(draft);
     expect(f.controller.getState()).toMatchObject({ surface: 'answer', settingsDirty: false, shortcuts: { capture: draft.values.Capture } });
+  });
+  describe('after startup could not register the saved shortcuts', () => {
+    const custom = Object.fromEntries(SHORTCUT_FIELDS.map(({ field }, index) => [field, { Modifiers: 6, Key: 49 + index }])) as ShortcutBindings;
+    const defaults = shortcutsByAction(defaultSettings(''));
+    async function startWithOccupiedShortcut(shortcuts = custom) {
+      const f = fixture({ ...defaultSettings('synthetic-key'), CommandsShown: true, ...shortcuts }, 'Thorough', 'windows', 'production', undefined,
+        settings => validateSettings(settings, 'windows'));
+      f.applyShortcuts.mockRejectedValueOnce(new ShortcutError('Synthetic occupied binding'));
+      await f.controller.initialize();
+      expect(f.controller.getState()).toMatchObject({ shortcuts: defaults, error: { message: 'Synthetic occupied binding' } });
+      await f.controller.command({ type: 'settings' });
+      return f;
+    }
+    it('keeps the saved shortcuts in the vault through Saves that do not touch them', async () => {
+      const f = await startWithOccupiedShortcut();
+      for (const size of [14, 16]) {
+        const draft = f.controller.getSettingsDraft();
+        draft.values.Appearance.TextSizePoints = size;
+        await expect(f.controller.saveSettings(draft)).resolves.toBe('saved');
+        expect(f.save.mock.lastCall![0]).toMatchObject({ ...custom, Appearance: { TextSizePoints: size } });
+        expect(f.controller.getState().shortcuts).toEqual(defaults);
+        await f.controller.command({ type: 'settings' });
+      }
+    });
+    it('keeps the saved shortcuts for the next Save when a write fails', async () => {
+      const f = await startWithOccupiedShortcut();
+      f.save.mockRejectedValueOnce(new Error('synthetic storage failure'));
+      await expect(f.controller.saveSettings(f.controller.getSettingsDraft())).rejects.toMatchObject({ code: 'SAVEFAILED' });
+      await expect(f.controller.saveSettings(f.controller.getSettingsDraft())).resolves.toBe('saved');
+      expect(f.save.mock.lastCall![0]).toMatchObject(custom);
+    });
+    it('saves the displayed shortcuts once the user changes one of them', async () => {
+      const f = await startWithOccupiedShortcut();
+      const Capture = { Modifiers: 3, Key: 81 };
+      const draft = f.controller.getSettingsDraft();
+      draft.values.Capture = Capture;
+      draft.shortcutEdits = ['Capture'];
+      await f.controller.saveSettings(draft);
+      expect(shortcutsByAction(f.save.mock.lastCall![0])).toEqual({ ...defaults, capture: Capture });
+      await f.controller.command({ type: 'settings' });
+      await f.controller.saveSettings(f.controller.getSettingsDraft());
+      expect(shortcutsByAction(f.save.mock.lastCall![0])).toEqual({ ...defaults, capture: Capture });
+    });
+    it('replaces saved shortcuts that are invalid in themselves', async () => {
+      const f = await startWithOccupiedShortcut({ ...custom, Test: custom.Capture });
+      await expect(f.controller.saveSettings(f.controller.getSettingsDraft())).resolves.toBe('saved');
+      expect(shortcutsByAction(f.save.mock.lastCall![0])).toEqual(defaults);
+    });
   });
   it('forwards a SettingsError from Save without replacing its message', async () => {
     const failure = new SettingsError('The saved settings are invalid, damaged, or unavailable for this Windows user.');
