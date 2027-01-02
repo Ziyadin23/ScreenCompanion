@@ -31,6 +31,7 @@ let profile: string;
 let scaleFactor: number;
 let measuredTextHeight: number;
 let panel: TestWindow;
+let firstWindow: TestWindow | undefined;
 let panelFloating: boolean;
 let panelPaint: Promise<void> | null;
 let nextGeometryResponse: Promise<void> | null;
@@ -40,7 +41,7 @@ let instanceOwner: symbol | null;
 let exitFromTray: (() => void) | undefined;
 let startupRendererFailure: 'load' | 'crash' | null;
 let exerciseKeyring: boolean;
-let applyShortcutsFailure: string | null;
+let applyShortcutsFailures: string[];
 let beforeAcquireInstance: (() => void) | undefined;
 const appendSwitch = vi.fn<(name: string, value: string) => void>();
 const getSwitchValue = vi.fn<(name: string) => string>(() => '');
@@ -162,6 +163,7 @@ vi.mock('electron', () => ({
   clipboard: { writeText: clipboardWrite, readText: async () => clipboardText },
   BrowserWindow: function (...args: ConstructorParameters<typeof TestWindow>) {
     panel = new TestWindow(...args);
+    firstWindow ??= panel;
     return panel;
   },
   dialog: { showMessageBoxSync, showErrorBox },
@@ -223,9 +225,8 @@ vi.mock('../../src/platform', async () => {
     const instance = Symbol();
     return { ...createPreviewPlatform(), ...cryptor,
       applyShortcuts: async () => {
-        if (applyShortcutsFailure) {
-          const message = applyShortcutsFailure;
-          applyShortcutsFailure = null;
+        const message = applyShortcutsFailures.shift();
+        if (message) {
           const { ShortcutError } = await import('../../src/platform/shortcuts');
           throw new ShortcutError(message);
         }
@@ -299,7 +300,8 @@ beforeEach(async () => {
   exitFromTray = undefined;
   startupRendererFailure = null;
   exerciseKeyring = false;
-  applyShortcutsFailure = null;
+  applyShortcutsFailures = [];
+  firstWindow = undefined;
   beforeAcquireInstance = undefined;
   appendSwitch.mockClear();
   getSwitchValue.mockReset().mockReturnValue('');
@@ -639,6 +641,45 @@ it.skipIf(platform !== 'linux').for([true, false])('keeps a diagnostic reference
     expect(showErrorBox.mock.calls[0]?.[1]).toContain(recovery);
     expect(showErrorBox.mock.calls[0]?.[1]).not.toContain('STARTUP-KEYRING');
     expect(process.exitCode).toBe(1);
+  } finally { process.exitCode = exitCode; log.mockRestore(); }
+});
+
+it('names only the controls that remain when shortcuts fail after Setup and at the next start', async () => {
+  // The saved and the default shortcuts both fail each time.
+  const occupied = Array<string>(2).fill('Windows could not register a shortcut; it may be reserved or already in use.');
+  const exitCode = process.exitCode;
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const onQuit = vi.fn();
+  app.once('quit', onQuit);
+  await rm(join(profile, 'SC', platform === 'linux' ? 'sc.linux.key' : 'sc.user.key'));
+  try {
+    vi.resetModules();
+    await import('../../src/main/index');
+    await vi.waitFor(async () => expect((await invoke('getState') as AppState).surface).toBe('setup'));
+    applyShortcutsFailures = [...occupied];
+    await invoke('setup', { apiKey: 'synthetic-setup-key', provider: 'OpenAI' });
+    // Linux shows Setup in a second window. The answer is in the first window.
+    panel = firstWindow!;
+    const { error, surface, visible } = await invoke('getState') as AppState;
+    expect({ surface, visible, code: error?.code }).toEqual({ surface: 'answer', visible: true, code: 'SHORTCUTS-SHORTCUTFAILED' });
+    expect(exitFromTray).toBeTypeOf('function');
+    expect(onQuit).not.toHaveBeenCalled();
+    expect(error?.message).toMatch(/restart SC\. Until then, use the panel controls or the tray menu\.$/u);
+    await close();
+
+    applyShortcutsFailures = [...occupied];
+    // Linux falls back to the native dialog that Windows always uses.
+    startupRendererFailure = 'load';
+    showMessageBoxSync.mockReset().mockReturnValueOnce(1);
+    vi.resetModules();
+    const exited = once(app, 'quit');
+    await import('../../src/main/index');
+    await exited;
+    expect(process.exitCode).toBe(1);
+    const startup = showMessageBoxSync.mock.calls[0]?.[0];
+    expect(startup?.detail).toMatch(/^Code: STARTUP-SHORTCUTFAILED\n/u);
+    expect(startup?.message).not.toMatch(/panel|tray/iu);
+    expect(startup?.message).toMatch(/Close that app, then start SC again\.$/u);
   } finally { process.exitCode = exitCode; log.mockRestore(); }
 });
 
@@ -1221,7 +1262,7 @@ it('returns Settings Save failure messages for AppError, SettingsError, Shortcut
     .resolves.toEqual({ error: 'The saved settings are invalid, damaged, or unavailable for this Windows user.' });
 
   const occupied = 'Windows could not register a shortcut; it may be reserved or already in use.';
-  applyShortcutsFailure = occupied;
+  applyShortcutsFailures = [occupied];
   await expect(invoke('saveSettings', draft)).resolves.toEqual({ error: occupied });
 
   await expect(invoke('saveSettings', { session: draft.session })).resolves.toEqual({ error: genericSaveError });
